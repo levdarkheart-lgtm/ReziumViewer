@@ -148,11 +148,10 @@ The following map links the retained per-issue source evidence.
   same pushed `fa12e198ba` baseline. The owner confirmed the floor and fence on
   69619 and again on combined 69660. Retain the [material repair history](metal/work/active/issue-12-gltf-overrides.md)
   and its distinct 69619 identity alongside the combined-candidate evidence.
-- #20 explicitly covers PPD-656/657 and is now integrated at045df56bc3 after owner
-  approval. PPD-655 help text is corrected in the same source; accelerated paint
-  remains opt-in. Retained component/loopback proof does not establish in-world
-  performance or broad owner scene acceptance. The new CEF ledger is linked from
-  the register.
+- #20 fixed CEF frame lifetime and sizing (PPD-656/657) and corrected the
+  setting description (PPD-655) in `045df56bc3`. [Issue 191](metal/work/active/issue-191-cef-default.md)
+  enables accelerated paint by default on supported Macs. In-world assessment
+  and performance comparisons remain open.
 - PPD-658 and PPD-659 are transition tooling repairs with local verification in
   [TRANSITION.md](maintenance/TRANSITION.md). They are not viewer rendering fixes.
 - Most older PPDs have no GitHub counterpart. Their specific missing proof/actions
