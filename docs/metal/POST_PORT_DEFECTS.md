@@ -16186,7 +16186,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - Discovered: 2026-11-29
 - Original reference: Integrated Apple-first source 7f5668579b31c97e573bf9f12f522954b1da53f5 and installed 69619.
 - Evidence: The [fork setting](../../indra/newview/app_settings/settings_alchemy.xml) says on by default and declares 0. Upstream commit 43e3ae0c56143a952f53872916f857f9c4db156d switched the default off for Windows stalls. The installed Metal 69619 settings declare 0, and the normal saved profile has no override.
-- Next action: Correct the help text independently of any default change. Qualify moving browser content after addressing PPD-656 and PPD-657. Preserve the open PPD-092 and PPD-128 runtime validation.
+- Next action: Verify the browser setting and its restart behavior in the viewer. Keep PPD-092 and PPD-128 open for live assessment.
 - Verification: On the M1 Max the Release IOSurface media-ingress test passes all 16 assertions with Metal API and GPU validation. This covers Metal import and copy. No live viewer browser session was started or measured.
 - Owner verification: pending
 - Push approval: granted
@@ -16199,6 +16199,8 @@ or claim a runtime speedup from correcting conservative accounting alone.
 
 - 2026-11-29: Owner approved the isolated code review. Merged into codex/apple-silicon-metal at 045df56bc39e5534463907300fc36cc7fc30df3e and closed [GitHub issue #20](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/20). Accelerated paint remains opt-in while live assessment is pending.
 
+- 2026-12-26: The owner requested [the new default](work/active/issue-191-cef-default.md) and authorized its merge. The Boolean and help text change together. Live assessment remains open.
+
 ## PPD-656 — Accelerated CEF frame contents can outlive their callback lease
 
 - Status: ready_for_owner
@@ -16207,7 +16209,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - Discovered: 2026-11-29
 - Original reference: Apple-first source 7f5668579b31c97e573bf9f12f522954b1da53f5 with Dullahan ba893db7aa and CEF 154.0.34.
 - Evidence: The [Darwin producer](../../indra/media_plugins/cef/media_plugin_cef.cpp) sends CEF's pooled IOSurface directly and returns. CEF's bundled cef_render_handler.h OnAcceleratedPaint contract (lines 151–167) requires copying the pixels into a client-owned texture before returning. The [viewer copy](../../indra/newview/llcefaccelinterop.cpp) occurs later on the receiving process's Metal queue.
-- Next action: Use a helper-owned frame copy that finishes before the callback returns and keep delivered storage stable until the viewer retires it. Qualify real moving CEF frames before enabling by default.
+- Next action: Check moving CEF video in-world for stale or corrupted frames during tab changes and teardown.
 - Verification: No copy or completion acknowledgement exists on the Darwin callback path. The Mach send right transfers surface access but does not prevent the CEF producer from reusing the callback's contents. The existing exact-size IOSurface fixture passes and does not execute a CEF callback.
 - Owner verification: pending
 - Push approval: granted
@@ -16220,6 +16222,8 @@ or claim a runtime speedup from correcting conservative accounting alone.
 
 - 2026-11-29: Owner approved the isolated code review. Merged into codex/apple-silicon-metal at 045df56bc39e5534463907300fc36cc7fc30df3e and closed [GitHub issue #20](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/20). Accelerated paint remains opt-in while live assessment is pending.
 
+- 2026-12-26: [Issue 191](work/active/issue-191-cef-default.md) changes the default at the owner's request. It preserves the helper-owned copy and leaves live playback verification open.
+
 ## PPD-657 — Accelerated CEF rejects unpadded browser frames against padded Metal targets
 
 - Status: ready_for_owner
@@ -16228,7 +16232,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - Discovered: 2026-11-29
 - Original reference: Apple-first source 7f5668579b31c97e573bf9f12f522954b1da53f5 accelerated CEF path.
 - Evidence: [Media plugin sizing](../../indra/llplugin/llpluginclassmedia.cpp) keeps unrounded requested media dimensions where autoscaling is off. The CEF producer sizes the browser to those dimensions. The [viewer texture allocation](../../indra/newview/llviewermedia.cpp) uses texture getters that round both dimensions up to powers of two. Native import uses the actual IOSurface extent and the copier rejects any size mismatch.
-- Next action: Qualify an actual CEF non-power-of-two surface and resize. Reconcile native pixel extent and allocation while preserving the media texture's sampling and hit-test coordinate contracts.
+- Next action: Resize an odd-sized browser in the viewer and verify image orientation, padding and pointer alignment.
 - Verification: An actual 1000 × 600 IOSurface paired with a 1024 × 1024 destination reaches the copier's explicit rejection. The example is a source-contract counterexample. A real CEF pane has not been run at that size.
 - Owner verification: pending
 - Push approval: granted
@@ -16240,6 +16244,8 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - 2026-11-29: The padded viewer copy passes 154 assertions for two non-power-of-two extents and exact row and padding behavior. [Issue #20](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/20) also passes real Chromium at 301 × 193 and 417 × 231 with the final receiver. Owner authorized publication of the dedicated issue branch at 8b492ebea9bbdcdcc908bdbb9e1efde949991ea8 for source review. Owner assessment is pending.
 
 - 2026-11-29: Owner approved the isolated code review. Merged into codex/apple-silicon-metal at 045df56bc39e5534463907300fc36cc7fc30df3e and closed [GitHub issue #20](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/20). Accelerated paint remains opt-in while live assessment is pending.
+
+- 2026-12-26: [Issue 191](work/active/issue-191-cef-default.md) retains the padded texture handling. Live resizing and input checks remain open.
 
 ## PPD-658 — Local build wrapper omits mandatory OpenHTJ2K dependency provenance
 

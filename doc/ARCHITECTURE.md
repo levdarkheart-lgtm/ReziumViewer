@@ -132,8 +132,12 @@ received storage through its own Metal copy completion without a viewer-side
 wait. Per-browser bounded receive slots, send-right validation and retirement
 reject stale frames. Odd content extents copy into the used rectangle of padded
 media backing, with unused padding cleared. CPU paint retains its prior path.
-Accelerated paint stays off by default. [The source-pinned CEF ledger](../docs/metal/work/active/issue-20-cef-accelerated-paint.md)
-records actual loopback/Metal proof and unmeasured in-world/performance limits.
+
+`ALCefAcceleratedPaint` defaults to on. At browser creation, the viewer requests
+accelerated paint only if Metal import is supported and the surface receiver
+registers the browser. Otherwise it selects CPU paint. To opt out, set the
+control to false and restart the viewer. See the [default change](../docs/metal/work/active/issue-191-cef-default.md)
+and [CEF frame tests](../docs/metal/work/active/issue-20-cef-accelerated-paint.md).
 
 ## Shader and decoder contracts
 

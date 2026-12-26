@@ -3198,19 +3198,19 @@
       "id": "PPD-655",
       "title": "Accelerated CEF paint help contradicts the shipped default",
       "status": "ready_for_owner",
-      "next_action": "Correct the help text independently of any default change. Qualify moving browser content after addressing PPD-656 and PPD-657. Preserve the open PPD-092 and PPD-128 runtime validation."
+      "next_action": "Verify the browser setting and its restart behavior in the viewer. Keep PPD-092 and PPD-128 open for live assessment."
     },
     {
       "id": "PPD-656",
       "title": "Accelerated CEF frame contents can outlive their callback lease",
       "status": "ready_for_owner",
-      "next_action": "Use a helper-owned frame copy that finishes before the callback returns and keep delivered storage stable until the viewer retires it. Qualify real moving CEF frames before enabling by default."
+      "next_action": "Check moving CEF video in-world for stale or corrupted frames during tab changes and teardown."
     },
     {
       "id": "PPD-657",
       "title": "Accelerated CEF rejects unpadded browser frames against padded Metal targets",
       "status": "ready_for_owner",
-      "next_action": "Qualify an actual CEF non-power-of-two surface and resize. Reconcile native pixel extent and allocation while preserving the media texture's sampling and hit-test coordinate contracts."
+      "next_action": "Resize an odd-sized browser in the viewer and verify image orientation, padding and pointer alignment."
     },
     {
       "id": "PPD-658",
