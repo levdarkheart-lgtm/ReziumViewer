@@ -62,11 +62,6 @@
 			Tasto di comando schema plugin di esempio
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Media supportati da LibVLC
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Nessuno -

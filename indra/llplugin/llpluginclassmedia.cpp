@@ -124,7 +124,7 @@ void LLPluginClassMedia::reset()
 {
     mVideoEpoch = mVideoFrame = 0;
     mVideoURI.clear();
-    mVideoFallback = mVideoPaused = false;
+    mMediaFailure = MediaFailure::NONE;
     LL_PROFILE_ZONE_SCOPED;
     if(mPlugin)
     {
@@ -461,7 +461,7 @@ void LLPluginClassMedia::nextVideoEpoch(LLPluginMessage& message)
 {
     if (!isNativeVideo()) return;
     resetDirty();
-    mVideoFallback = false;
+    mMediaFailure = MediaFailure::NONE;
     if (++mVideoEpoch == 0) ++mVideoEpoch;
     message.setValueU32("video_epoch", mVideoEpoch);
 }
@@ -822,10 +822,10 @@ void LLPluginClassMedia::loadURI(const std::string &uri)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA, "load_uri");
     nextVideoEpoch(message);
-    mVideoPaused = false;
     if (isNativeVideo())
     {
-        mCurrentTime = 0;
+        mCurrentTime = mDuration = mCurrentRate = mLoadedDuration = 0;
+        mProgressPercent = 0;
         mVideoURI = uri;
     }
 
@@ -1132,9 +1132,13 @@ void LLPluginClassMedia::receivePluginMessage(const LLPluginMessage &message)
             if (message.hasValue("token")) releaseVideoFrame(message.getValueU32("token"));
             return;
         }
-        if (isNativeVideo() && message_name == "video_fallback")
+        if (isNativeVideo() && message_name == "playback_failed")
         {
-            mVideoFallback = message.getValueU32("video_epoch") == mVideoEpoch;
+            if (message.getValueU32("video_epoch") == mVideoEpoch)
+            {
+                mMediaFailure = message.getValueBoolean("unsupported")
+                    ? MediaFailure::UNSUPPORTED : MediaFailure::UNAVAILABLE;
+            }
             return;
         }
         if(message_name == "texture_params")
@@ -1737,7 +1741,6 @@ void LLPluginClassMedia::stop()
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "stop");
     nextVideoEpoch(message);
-    mVideoPaused = false;
     if (isNativeVideo()) mCurrentTime = 0;
     sendMessage(message);
 }
@@ -1745,7 +1748,6 @@ void LLPluginClassMedia::stop()
 void LLPluginClassMedia::start(float rate)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "start");
-    mVideoPaused = false;
 
     message.setValueReal("rate", rate);
 
@@ -1755,7 +1757,6 @@ void LLPluginClassMedia::start(float rate)
 void LLPluginClassMedia::pause()
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "pause");
-    mVideoPaused = true;
     sendMessage(message);
 }
 
@@ -1781,13 +1782,12 @@ void LLPluginClassMedia::setLoop(bool loop)
 
 void LLPluginClassMedia::setVolume(float volume)
 {
-    // VLC's volume is integer, 0 to 100 range. When converted from float,
-    // changes below 0.01 won't be noticed by VLC.
     // CEF's audio range is DWORD, 0 to 65535. But changes so small are
     // inaudible and don't warrant the overhead, so use a bigger epsilon
     // to avoid extra messages and locking.
     constexpr float VOLUME_EPSILON = 0.002f;
-    if (std::abs(volume - mRequestedVolume) > VOLUME_EPSILON)
+    if (std::abs(volume - mRequestedVolume) > VOLUME_EPSILON ||
+        (volume == 0.f && mRequestedVolume != 0.f))
     {
         mRequestedVolume = volume;
 

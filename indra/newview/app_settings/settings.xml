@@ -5408,17 +5408,6 @@
     <key>Value</key>
     <integer>1</integer>
   </map>
-  <key>MediaPluginForceVLC</key>
-  <map>
-    <key>Comment</key>
-    <string>Play media on Linux with the VLC plugin rather than GStreamer, where the viewer was built with it (AL_BUILD_VLC_PLUGIN).</string>
-    <key>Persist</key>
-    <integer>1</integer>
-    <key>Type</key>
-    <string>Boolean</string>
-    <key>Value</key>
-    <integer>0</integer>
-  </map>
   <key>MediaControlFadeTime</key>
   <map>
     <key>Comment</key>

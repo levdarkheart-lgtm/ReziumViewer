@@ -60,17 +60,17 @@ bool upload(ALMetalDevice& device, LLPluginClassMedia& media)
     return bytes[0] <= 12 && bytes[2] >= 240 && bytes[top] >= 240 && bytes[top + 2] <= 12;
 }
 
-bool play(ALMetalDevice& device, const std::filesystem::path& path, const std::string& url,
-          bool native, bool reject)
+bool play(ALMetalDevice& device, const std::filesystem::path& path, const std::string& base)
 {
     LLPluginClassMediaOwner owner;
     LLPluginClassMedia media(&owner);
     media.setSize(320, 192);
     if (!media.init(path.string(), path.parent_path().string(), path.filename().string(), false) ||
-        media.isNativeVideo() != native) return false;
+        !media.isNativeVideo()) return false;
     media.setPriority(LLPluginClassMedia::PRIORITY_HIGH);
     media.setVolume(0);
-    media.loadURI(url);
+    bool recovered = false;
+    media.loadURI(base + "/invalid.mp4");
     media.start();
     const auto deadline = std::chrono::steady_clock::now() + 10s;
     int count = 0;
@@ -79,10 +79,18 @@ bool play(ALMetalDevice& device, const std::filesystem::path& path, const std::s
         pump();
         media.idle();
         if (media.isPluginExited()) return false;
-        if (media.needsVideoFallback()) return reject && count == 0;
+        if (media.mediaFailure() != LLPluginClassMedia::MediaFailure::NONE)
+        {
+            if (recovered || count || media.mediaFailure() != LLPluginClassMedia::MediaFailure::UNSUPPORTED)
+                return false;
+            media.loadURI(base + "/test.mp4");
+            if (media.mediaFailure() != LLPluginClassMedia::MediaFailure::NONE) return false;
+            media.start();
+            recovered = true;
+        }
         if (media.textureValid() && media.getDirty())
         {
-            if (reject || !upload(device, media)) return false;
+            if (!recovered || !upload(device, media)) return false;
             if (++count == 2) return true;
         }
     }
@@ -93,7 +101,7 @@ bool play(ALMetalDevice& device, const std::filesystem::path& path, const std::s
 
 int main(int argc, char** argv)
 {
-    if (argc != 4) return 2;
+    if (argc != 3) return 2;
     LLCommon::initClass();
     std::string error;
     auto device = ALMetalDevice::create(&error);
@@ -101,16 +109,13 @@ int main(int argc, char** argv)
     gRenderCapabilities.initializeMetal(device->info());
     LLImageGL::setMetalDevice(device.get());
     LLImageGL::setMetalTextureAuthority(true);
-    const std::string base = argv[3];
-    bool ok = play(*device, argv[1], base + "/test.mp4", true, false) &&
-              play(*device, argv[1], base + "/legacy.mp4", true, true) &&
-              play(*device, argv[2], base + "/legacy.mp4", false, false);
+    bool ok = play(*device, argv[1], argv[2]);
     for (int i = 0; i < 100; ++i) pump();
     LLPluginProcessParent::shutdown();
     LLImageGL::setMetalTextureAuthority(false);
     LLImageGL::setMetalDevice(nullptr);
     device.reset();
     LLCommon::cleanupClass();
-    if (ok) std::cout << "PASS native and compatibility media parents and Metal readback" << std::endl;
+    if (ok) std::cout << "PASS native media error recovery and Metal readback" << std::endl;
     return ok ? 0 : 1;
 }

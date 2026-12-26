@@ -62,11 +62,6 @@
 			Beispiel-Plugin-Schema auslösen
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Von LibVLC unterstützte Medien
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Keine -

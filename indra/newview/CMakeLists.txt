@@ -2216,23 +2216,11 @@ if(AL_BUILD_VIEWER)
     copy_input_dependencies
     DEPENDS
       $<TARGET_NAME_IF_EXISTS:media_plugin_cef>
-      $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:$<TARGET_NAME_IF_EXISTS:media_plugin_avfoundation>>
+      $<TARGET_NAME_IF_EXISTS:media_plugin_avfoundation>
       $<TARGET_NAME_IF_EXISTS:media_plugin_gstreamer10>
-      $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:$<TARGET_NAME_IF_EXISTS:media_plugin_libvlc>>
       $<TARGET_NAME_IF_EXISTS:media_plugin_example>
   )
   add_dependencies(${AL_VIEWER_BINARY_NAME} copy_input_dependencies)
-
-  if(TARGET media_plugin_avfoundation)
-    set_property(SOURCE llviewermedia.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-      $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:AL_AVFOUNDATION_PREVIEW=1>)
-  endif()
-
-  # The About floater names the LibVLC the VLC plugin was built with, where
-  # it was built; Linux plays media with GStreamer and has no VLC by default.
-  if(AL_BUILD_VLC_PLUGIN)
-    set_property(SOURCE llappviewer.cpp APPEND PROPERTY COMPILE_DEFINITIONS LL_LIBVLC=1)
-  endif()
 
   # Resolve the channel's application/package identity before configuring
   # platform bundle metadata. ViewerInstall also owns the install rules, but
@@ -2485,6 +2473,14 @@ ${settings_install}</map>
   # applied to the build directory the viewer already sits in. The install's
   # manifest, which the next install anywhere overwrites, is kept per
   # configuration as the list of what ships.
+  if(DARWIN)
+    # cmake --install overlays the last build. Remove the obsolete helper
+    # from this target's staging area before the outer bundle is signed.
+    add_custom_command(TARGET ${AL_VIEWER_BINARY_NAME} POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E rm -rf
+        "$<TARGET_BUNDLE_DIR:${AL_VIEWER_BINARY_NAME}>/Contents/Resources/media_plugin_libvlc.app"
+      VERBATIM)
+  endif()
   set(staged_manifest "${CMAKE_CURRENT_BINARY_DIR}/install_manifest_staged_$<CONFIG>.txt")
   add_custom_command(
     TARGET ${AL_VIEWER_BINARY_NAME}
@@ -2917,7 +2913,7 @@ if(AL_BUILD_TESTS)
       find_program(AL_VIDEO_TEST_FFMPEG ffmpeg)
       if(AL_VIDEO_TEST_FFMPEG)
         set(video_tests "${INDRA_SOURCE_DIR}/media_plugins/avfoundation/tests")
-        # Use the staged helpers. VLC needs its private codec modules and rpaths.
+        # Exercise the actual helper installed in the viewer bundle.
         set(video_hosts "$<TARGET_BUNDLE_DIR:${AL_VIEWER_BINARY_NAME}>/Contents/Resources")
         add_executable(media_video_roundtrip "${video_tests}/roundtrip.cpp")
         target_link_libraries(media_video_roundtrip PRIVATE al::flags llplugin llrender almetal)
@@ -2925,10 +2921,9 @@ if(AL_BUILD_TESTS)
           COMMAND "${Python3_EXECUTABLE}" "${video_tests}/playback.py"
                   "${video_hosts}/media_plugin_avfoundation.app/Contents/MacOS/media_plugin_avfoundation"
                   "$<TARGET_FILE:media_video_roundtrip>"
-                  "${video_hosts}/media_plugin_libvlc.app/Contents/MacOS/media_plugin_libvlc"
                   "${AL_VIDEO_TEST_FFMPEG}")
         set_tests_properties(media/avfoundation_playback PROPERTIES
-          CONFIGURATIONS "Release;RelWithDebInfo;OptDebug" TIMEOUT 65 LABELS "media;metal")
+          TIMEOUT 90 LABELS "media;metal")
       else()
         message(STATUS "Skipping optional AVFoundation playback test (ffmpeg fixture encoder unavailable)")
       endif()
@@ -2942,10 +2937,6 @@ if(AL_BUILD_TESTS)
       VERBATIM)
     add_executable(almedia_zoom_tests "${media_zoom_source}")
     target_link_libraries(almedia_zoom_tests PRIVATE al::flags)
-    if(TARGET media_plugin_avfoundation)
-      target_compile_definitions(almedia_zoom_tests PRIVATE
-        $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:AL_AVFOUNDATION_PREVIEW=1>)
-    endif()
     add_test(NAME newview/media_zoom COMMAND almedia_zoom_tests)
     set_tests_properties(newview/media_zoom PROPERTIES TIMEOUT 10 LABELS "alchemy-bin")
 

@@ -68,11 +68,6 @@
 			プラグインスキームトリガーの例
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			LibVLCがサポートしているメディア
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			－なし－

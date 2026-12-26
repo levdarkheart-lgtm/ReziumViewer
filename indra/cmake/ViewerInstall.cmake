@@ -7,7 +7,7 @@
 #
 # The tree per platform:
 #   Windows  <prefix>/AlchemyX.exe, data trees beside it, llplugin/ for the
-#            media plugins and the CEF and VLC payloads.
+#            media plugins and the CEF payload.
 #   Linux    <prefix>/bin/alchemy-bin, bin/llplugin/, lib/ for the shared
 #            libraries, data trees at the root, the launcher and etc/
 #            scripts, and share/ with the desktop entry and its icons.
@@ -107,7 +107,7 @@ endif()
 
 set(al_vcpkg_dir "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
 
-# On Windows, llwebrtc and the VLC plugin have no Debug build.
+# On Windows, llwebrtc has no Debug build.
 if(WINDOWS)
   set(al_release_configurations CONFIGURATIONS OptDebug RelWithDebInfo Release)
 else()
@@ -311,26 +311,21 @@ endif()
 
 # ---------------------------------------------------------------------------
 # Media plugins. Each is its own host executable; the CEF one carries the CEF
-# runtime beside it, the VLC one its codec plugins.
+# runtime beside it.
 
 if(LINUX)
-  foreach(plugin media_plugin_cef media_plugin_libvlc media_plugin_gstreamer10 media_plugin_example)
+  foreach(plugin media_plugin_cef media_plugin_gstreamer10 media_plugin_example)
     if(TARGET ${plugin})
       set_target_properties(${plugin} PROPERTIES INSTALL_RPATH "$ORIGIN;$ORIGIN/../../lib")
     endif()
   endforeach()
 endif()
 
-foreach(plugin media_plugin_cef media_plugin_libvlc media_plugin_avfoundation media_plugin_gstreamer10)
+foreach(plugin media_plugin_cef media_plugin_avfoundation media_plugin_gstreamer10)
   if(TARGET ${plugin})
-    set(configurations "")
-    if(plugin STREQUAL "media_plugin_libvlc" OR plugin STREQUAL "media_plugin_avfoundation")
-      set(configurations ${al_release_configurations})
-    endif()
     install(
       TARGETS ${plugin}
       COMPONENT plugins
-      ${configurations}
       RUNTIME DESTINATION "${AL_INSTALL_PLUGINDIR}"
       LIBRARY DESTINATION "${AL_INSTALL_PLUGINDIR}"
       BUNDLE DESTINATION "${AL_INSTALL_PLUGINDIR}"
@@ -339,7 +334,6 @@ foreach(plugin media_plugin_cef media_plugin_libvlc media_plugin_avfoundation me
       install(
         FILES $<TARGET_RUNTIME_DLLS:${plugin}>
         DESTINATION "${AL_INSTALL_PLUGINDIR}"
-        ${configurations}
         COMPONENT plugins
       )
     endif()
@@ -473,37 +467,6 @@ if(TARGET media_plugin_cef)
   endif()
 endif()
 
-if(TARGET media_plugin_libvlc)
-  include(LibVLCPlugin)
-  if(WINDOWS)
-    install(
-      DIRECTORY "${VLC_PLUGINS_DIR}/"
-      DESTINATION "${AL_INSTALL_PLUGINDIR}/plugins"
-      ${al_release_configurations}
-      COMPONENT plugins
-    )
-  elseif(DARWIN)
-    set(vlc_frameworks_dir "${AL_INSTALL_PLUGINDIR}/media_plugin_libvlc.app/Contents/Frameworks")
-    file(GLOB vlc_libraries "${al_vcpkg_dir}/lib/libvlc*.dylib*")
-    install(FILES ${vlc_libraries} DESTINATION "${vlc_frameworks_dir}" COMPONENT plugins)
-    # Not plugins.dat: VLC trusts its cache only while every plugin keeps the
-    # size and time it was cached with, and signing changes both. A data file
-    # under Frameworks would also need a signature of its own, which lives in
-    # extended attributes that archives and update packages drop.
-    install(
-      DIRECTORY "${VLC_PLUGINS_DIR}/"
-      DESTINATION "${vlc_frameworks_dir}/plugins"
-      COMPONENT plugins
-      FILES_MATCHING
-      PATTERN "*.dylib"
-      # Video callbacks select vmem/window-none. Exclude only windowed GL
-      # outputs and their GL converter; keep decoders and CPU converters.
-      PATTERN "libvout_macosx_plugin.dylib" EXCLUDE
-      PATTERN "libcaopengllayer_plugin.dylib" EXCLUDE
-      PATTERN "libglconv_cvpx_plugin.dylib" EXCLUDE
-    )
-  endif()
-endif()
 
 # ---------------------------------------------------------------------------
 # Data. The trees the viewer reads at run time, by the file types it reads.

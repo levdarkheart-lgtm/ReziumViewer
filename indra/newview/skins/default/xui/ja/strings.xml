@@ -67,7 +67,6 @@ libcurlのバージョン：[LIBCURL_VERSION]
 J2Cデコーダーのバージョン：[J2C_VERSION]
 オーディオドライバのバージョン：[AUDIO_DRIVER_VERSION]
 [LIBCEF_VERSION]
-LibVLCのバージョン：[LIBVLC_VERSION]
 ボイスサーバーのバージョン：[VOICE_VERSION]
 	</string>
 	<string name="AboutTraffic">

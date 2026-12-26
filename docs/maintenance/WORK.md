@@ -1,5 +1,5 @@
 # Maintenance transition work
-- [Issue 65 · Apple video playback](../metal/work/active/issue-65-native-video.md) · Check direct MP4 permissions, A/V sync, fallback and multiple surfaces in an owner-approved session before changing defaults.
+- [Issue 65 · Direct media](../metal/work/active/issue-65-native-video.md) · Check parcel and object permissions, notifications, playback controls, audible sync, browser coexistence and simultaneous surfaces in-world.
 - [Issue 191 · CEF browser paint](../metal/work/active/issue-191-cef-default.md) · Compare moving content, resize and tab closure in-world with accelerated paint on and off.
 - [Issue 187 · Rezium Viewer](../metal/work/active/issue-187-rezium-viewer.md) · Merged in [PR 188](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/188). [Issue 189](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/189) updates [repository links](../metal/work/active/issue-189-repository.md) after the rename.
 - [Issue 184 · Viewer statistics](../metal/work/active/issue-184-statistics.md) · PPD-876 · Owner approved integration and Alpha 32 after build 70334. Focused checks passed. See the ledger for remaining UI coverage.

@@ -68,14 +68,6 @@ option(AL_BUILD_DULLAHAN_EXAMPLE "Build the Dullahan OpenGL example application"
 # Plugin Build Options
 option(AL_BUILD_EXAMPLE_PLUGIN "Build the example media plugin, a reference for writing one" OFF)
 option(AL_BUILD_CEF_PLUGIN "Build support for SLPlugin CEF web plugin." ON)
-# GStreamer plays media on Linux. VLC there is built only when asked for, and
-# used only with MediaPluginForceVLC.
-if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-  set(al_vlc_plugin_default OFF)
-else()
-  set(al_vlc_plugin_default ON)
-endif()
-option(AL_BUILD_VLC_PLUGIN "Build support for SLPlugin VLC media plugin." ${al_vlc_plugin_default})
 cmake_dependent_option(
   AL_BUILD_GSTREAMER_PLUGIN
   "Build support for SLPlugin Gstreamer media plugin."

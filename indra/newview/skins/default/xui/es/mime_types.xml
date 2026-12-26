@@ -62,11 +62,6 @@
 			Plugin Ejemplo desencadenador de esquema
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Medios compatibles con LibVLC
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Ninguno -

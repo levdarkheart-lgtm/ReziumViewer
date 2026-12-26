@@ -770,7 +770,7 @@ void streamPacketsReady(void* context, UInt32 bytes, UInt32 count, const void* d
     if (_parserFailure)
     {
         // Preserve natively supported formats that the packet parser cannot
-        // identify, using AVFoundation rather than a VLC/foreign-codec path.
+        // identify, using AVFoundation.
         if (!_queueStarted) [self useNativePlayer];
         else [self fail:[NSString stringWithFormat:@"parse:%d", static_cast<int>(_parserFailure)] retry:YES];
         return;

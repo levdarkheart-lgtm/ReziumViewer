@@ -19,7 +19,7 @@ def main() -> None:
     source = (args.source_file or tests.parent / "llviewermedia.cpp").read_text()
     fixture = (tests / "media_zoom_fixture.cpp").read_text()
     methods = "\n\n".join(extract_method(source, signature) for signature in (
-        "bool LLViewerMediaImpl::initializePlugin(const std::string& media_type, bool fallback)",
+        "bool LLViewerMediaImpl::initializePlugin(const std::string& media_type)",
         "void LLViewerMediaImpl::setPageZoomFactor( double factor )",
     ))
     args.emit_source.write_text(fixture.replace("// @MEDIA_ZOOM_METHODS@", methods))

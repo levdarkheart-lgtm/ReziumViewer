@@ -1,5 +1,5 @@
 # Current maintenance state
-- [Issue 65 · Apple video playback](../work/active/issue-65-native-video.md) · Opt-in H.264 preview with a bounded shared frame. VLC remains the default. In-world playback and cost qualification remain open.
+- [Issue 65 · Direct media](../work/active/issue-65-native-video.md) · Local AVFoundation candidate replaces VLC. CEF web media and native parcel music remain separate. In-world review pending.
 - [Issue 191 · CEF browser paint](../work/active/issue-191-cef-default.md) · Enabled by default when Metal import and browser registration succeed. Live assessment remains open.
 - [Issue 187 · Rezium Viewer](../work/active/issue-187-rezium-viewer.md) · Merged in [PR 188](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/188). [Issue 189](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/189) updates [repository links](../work/active/issue-189-repository.md) after the rename.
 - [Issue 184 · Viewer statistics](../work/active/issue-184-statistics.md) · PPD-876 · Owner approved integration and Alpha 32 after build 70334. Focused checks passed. See the ledger for remaining UI coverage.

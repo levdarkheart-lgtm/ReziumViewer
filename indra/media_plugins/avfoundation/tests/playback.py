@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import uuid
+import xml.etree.ElementTree as ET
 
 import llsd
 
@@ -37,7 +38,7 @@ def segment(size):
 
 
 @contextlib.contextmanager
-def serve(files):
+def serve(files, types=None):
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
             data = files.get(self.path)
@@ -54,7 +55,7 @@ def serve(files):
                     return
             self.send_response(206 if byte_range else 200)
             self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Type", (types or {}).get(self.path, "video/mp4"))
             if byte_range:
                 self.send_header("Content-Range", f"bytes {start}-{end}/{len(data)}")
             self.send_header("Content-Length", str(end - start + 1))
@@ -106,8 +107,8 @@ class Host:
             msg = llsd.parse_binary_nohdr(self.read(length, deadline))
             if msg["name"] == name and match(msg["params"]):
                 return msg["params"]
-            if msg["name"] == "video_fallback" and name != "video_fallback":
-                raise AssertionError("unexpected fallback")
+            if msg["name"] == "playback_failed" and name != "playback_failed":
+                raise AssertionError("unexpected playback failure")
         raise TimeoutError(name)
 
     def size(self, name, width, height):
@@ -155,10 +156,10 @@ def launch(binary):
                 process.wait()
 
 
-def fixture(folder, codec="libx264", audio="aac"):
+def fixture(folder, encoder):
     # A moving white bar encodes the exact frame number. Red above blue
     # catches channel order and row flips. Neither app nor fixture needs audio output.
-    path = folder / (codec + "-" + audio + ".mp4")
+    path = folder / "test.mp4"
 
     def picture(index):
         row = bytearray(320 * 3)
@@ -166,10 +167,10 @@ def fixture(folder, codec="libx264", audio="aac"):
         row[3 * column:3 * (column + 8)] = b"\xff" * 24
         return (b"\xff\0\0" * (320 * 48) + bytes(row) * 96 + b"\0\0\xff" * (320 * 48))
 
-    subprocess.run([sys.argv[4] if len(sys.argv) > 4 else "ffmpeg", "-v", "error", "-f", "rawvideo", "-pixel_format", "rgb24",
+    subprocess.run([encoder, "-v", "error", "-f", "rawvideo", "-pixel_format", "rgb24",
                     "-video_size", "320x192", "-framerate", "24", "-i", "-",
                     "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo:d=3",
-                    "-c:v", codec, "-pix_fmt", "yuv420p", "-g", "24", "-c:a", audio,
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-g", "24", "-c:a", "aac",
                     "-movflags", "+faststart", str(path)], check=True, timeout=15,
                    input=b"".join(map(picture, range(72))))
     return path.read_bytes()
@@ -256,21 +257,25 @@ def exercise(binary, url):
 
         # Keep a held frame intact even when another item is rejected.
         snapshot = pixels[:]
-        for epoch, path in enumerate(["/legacy.mp4", "/invalid.mp4", "/legacy.wmv"], 6):
-            h.send("media", "load_uri", uri=url+path, video_epoch=hex(epoch))
-            rejected = h.wait("video_fallback")
+        for epoch, (uri, unsupported) in enumerate([(url+"/invalid.mp4", True),
+                                                   ("rtsp://127.0.0.1/test", True),
+                                                   (url+"/missing.mp4", False)], 6):
+            h.send("media", "load_uri", uri=uri, video_epoch=hex(epoch))
+            rejected = h.wait("playback_failed")
             assert rejected["video_epoch"] == hex(epoch)
+            assert rejected["unsupported"] is unsupported, rejected
             assert pixels[:] == snapshot
-        h.send("media", "load_uri", uri=url+"/soundtrack.mp4", video_epoch=hex(9))
+        h.send("media", "load_uri", uri=url+"/", video_epoch=hex(9))
         h.send("media_time", "start")
-        assert h.wait("video_fallback")["video_epoch"] == hex(9)
-        assert pixels[:] == snapshot
+        progress = h.wait("updated", lambda p: p.get("video_epoch") == hex(9) and p["current_time"] > 0.05)
+        assert "left" not in progress and pixels[:] == snapshot
+        print("PASS extensionless HTTP MP3 playback with no video writes")
         h.send("media", "load_uri", uri=url+"/invalid.mp4", video_epoch=hex(10))
         h.send("media", "load_uri", uri=url+"/test.mp4", video_epoch=hex(11))
         h.ack(restarted)
         last = h.frame(11)
         verify_image(pixels, last)
-        print("PASS MPEG-4 Part 2 and alternate audio rejection, malformed input, replacement, cancellation")
+        print("PASS unsupported format/protocol, missing URL, replacement and cancellation")
         h.send("media", "set_priority", priority="hidden")
         snapshot = pixels[:]
         h.send("media", "load_uri", uri=url+"/test.mp4", video_epoch=hex(12))
@@ -287,17 +292,36 @@ def exercise(binary, url):
         time.sleep(0.15)
         assert pixels[:] == snapshot
         h.size(name, 320, 192)
-        assert h.wait("video_fallback")["video_epoch"] == hex(12)
+        assert h.wait("playback_failed")["video_epoch"] == hex(12)
     print("PASS removal while leased, invalid segment and clean shutdown")
 
 
-if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as temp:
-        files = {"/test.mp4": fixture(Path(temp)), "/legacy.mp4": fixture(Path(temp), "mpeg4"),
-                 "/soundtrack.mp4": fixture(Path(temp), audio="alac"), "/invalid.mp4": b"invalid video"}
-        with serve(files) as base:
-            exercise(Path(sys.argv[1]).resolve(), base)
+def check_routes(binary):
+    ui = binary.parents[3] / "skins/default/xui/en"
+    routes = ET.parse(ui / "mime_types_mac.xml").getroot()
+    for entry in routes.findall("mimetype"):
+        if entry.findtext("impl", "").strip() == "media_plugin_avfoundation":
+            assert entry.findtext("label", "").strip(), entry.get("name")
+    assert routes.findtext("defaultimpl").strip() == "media_plugin_cef"
+    assert routes.findtext("mimetype[@name='text/html']/impl").strip() == "media_plugin_cef"
+    for mime in ["audio/mpeg", "video/mp4", "video/x-ms-wmv", "application/vnd.apple.mpegurl"]:
+        assert routes.findtext(f"mimetype[@name='{mime}']/impl").strip() == "media_plugin_avfoundation"
+    assert routes.findtext("scheme[@name='rtsp']/impl").strip() == "media_plugin_avfoundation"
+    notifications = ET.parse(ui / "notifications.xml").getroot()
+    for notice in ["NativeMediaUnsupported", "NativeMediaUnavailable"]:
+        assert notifications.find(f"notification[@name='{notice}']") is not None
+    print("PASS packaged web, native, RTSP and playback failure routes")
 
-            if len(sys.argv) >= 4:
-                subprocess.run([sys.argv[2], sys.argv[1], sys.argv[3], base],
-                               check=True, timeout=38)
+
+if __name__ == "__main__":
+    binary = Path(sys.argv[1]).resolve()
+    check_routes(binary)
+    encoder = sys.argv[3] if len(sys.argv) > 3 else "ffmpeg"
+    with tempfile.TemporaryDirectory() as temp:
+        audio = subprocess.check_output([encoder, "-v", "error", "-f", "lavfi", "-i",
+                                         "anullsrc=r=44100:cl=stereo:d=4", "-f", "mp3", "-"], timeout=15)
+        files = {"/test.mp4": fixture(Path(temp), encoder), "/invalid.mp4": b"invalid video", "/": audio}
+        with serve(files, {"/": "audio/mpeg"}) as base:
+            exercise(binary, base)
+            if len(sys.argv) >= 3:
+                subprocess.run([sys.argv[2], str(binary), base], check=True, timeout=38)

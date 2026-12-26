@@ -62,11 +62,6 @@
 			Exemple de programme de déclenchement du Plugin
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Médias pris en charge par LibVLC
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Aucun -

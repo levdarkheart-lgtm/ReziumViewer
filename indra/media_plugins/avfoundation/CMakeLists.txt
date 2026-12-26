@@ -13,4 +13,5 @@ target_link_libraries(media_plugin_avfoundation PRIVATE al::flags media_plugin_b
   "-framework CoreMedia" "-framework CoreVideo" "-framework Accelerate"
   "-framework Foundation")
 set_target_properties(media_plugin_avfoundation PROPERTIES
+  MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
   BUILD_WITH_INSTALL_RPATH 1 INSTALL_RPATH "@executable_path/../../../../Frameworks")

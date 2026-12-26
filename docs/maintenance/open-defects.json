@@ -2928,7 +2928,7 @@
       "id": "PPD-592",
       "title": "Bundled optional VLC plugins reference absent frameworks",
       "status": "open",
-      "next_action": "Establish whether the viewer's libVLC media path selects either plugin; then resolve the actual dependency or exclude an unused plugin through the existing packaging policy while preserving media functionality. Do not attribute a viewer or MetalFX failure without runtime evidence."
+      "next_action": "Verify the VLC-free #65 candidate in-world and confirm accepted playback gaps before resolving this packaging defect."
     },
     {
       "id": "PPD-593",

@@ -1,6 +1,6 @@
 /**
  * @file media_plugin_avfoundation.mm
- * @brief Opt-in SDR H.264 media host for macOS. Uses the existing viewer
+ * @brief Direct audio and video playback on macOS. Uses the existing viewer
  *        BGRA upload path and never owns a viewer or Metal object.
  * SPDX-License-Identifier: LGPL-2.1-only
  */
@@ -28,26 +28,6 @@ constexpr auto START_TIMEOUT = std::chrono::seconds(15);
 enum class Result { pending, ready, rejected };
 using Completion = std::shared_ptr<std::atomic<Result>>;
 
-bool supportedTrack(AVAssetTrack* track)
-{
-    if (!track || !CGAffineTransformIsIdentity(track.preferredTransform) ||
-        track.formatDescriptions.count != 1) return false;
-
-    auto format = (__bridge CMVideoFormatDescriptionRef)track.formatDescriptions.firstObject;
-    if (CMFormatDescriptionGetMediaSubType(format) != kCMVideoCodecType_H264) return false;
-    auto size = CMVideoFormatDescriptionGetDimensions(format);
-    if (size.width <= 0 || size.height <= 0 || size.width > MAX_EDGE || size.height > MAX_EDGE) return false;
-    const auto visible = CMVideoFormatDescriptionGetCleanAperture(format, true);
-    const auto display = CMVideoFormatDescriptionGetPresentationDimensions(format, true, true);
-    if (!CGRectEqualToRect(visible, CGRectMake(0, 0, size.width, size.height)) ||
-        !CGSizeEqualToSize(display, visible.size)) return false;
-    auto primaries = CMFormatDescriptionGetExtension(format, kCMFormatDescriptionExtension_ColorPrimaries);
-    if (primaries && !CFEqual(primaries, kCMFormatDescriptionColorPrimaries_ITU_R_709_2)) return false;
-    auto transfer = CMFormatDescriptionGetExtension(format, kCMFormatDescriptionExtension_TransferFunction);
-    return !transfer || CFEqual(transfer, kCMFormatDescriptionTransferFunction_ITU_R_709_2) ||
-           CFEqual(transfer, kCMFormatDescriptionTransferFunction_sRGB);
-}
-
 class VideoHost final : public MediaPluginBase
 {
 public:
@@ -58,7 +38,8 @@ public:
 private:
     void open();
     void retire();
-    void fallback();
+    void fail(bool unsupported);
+    void ready();
     void tick();
     void seek(double seconds);
     void resize(const LLPluginMessage& request);
@@ -73,11 +54,12 @@ private:
     // presentation timestamp. It is never the viewer's shared memory.
     CVPixelBufferRef mLastFrame = nullptr;
     bool mRedraw = false;
-    Completion mCheck;
-    Completion mAudioCheck;
     Completion mSeek;
     std::string mURL;
     Clock::time_point mDeadline{};
+    Clock::time_point mNextAudioUpdate{};
+    bool mTracksChecked = false;
+    bool mAudioOnly = false;
     std::vector<U8> mScaled;
     U32 mEpoch = 0;
     U32 mSequence = 0;
@@ -87,6 +69,7 @@ private:
     bool mHidden = false;
     bool mInvalidLayout = false;
     bool mRejected = false;
+    bool mUnsupported = false;
     U32 mRejectedEpoch = 0;
     bool mPresented = false;
     bool mNeedsSeek = false;
@@ -108,8 +91,8 @@ void VideoHost::retire()
     mPlayer = nil;
     mOutput = nil;
     mAsset = nil;
-    mCheck.reset();
-    mAudioCheck.reset();
+    mTracksChecked = mAudioOnly = false;
+    mNextAudioUpdate = {};
     mSeek.reset();
     mPresented = false;
     mNeedsSeek = false;
@@ -117,13 +100,17 @@ void VideoHost::retire()
     // releases that token or removes the mapped segment.
 }
 
-void VideoHost::fallback()
+void VideoHost::fail(bool unsupported)
 {
     if (mRejected && mRejectedEpoch == mEpoch) return;
     retire();
     mRejected = true;
+    mUnsupported = unsupported;
+    mPlaying = false;
+    setStatus(STATUS_ERROR);
     mRejectedEpoch = mEpoch;
-    LLPluginMessage message("media", "video_fallback");
+    LLPluginMessage message("media", "playback_failed");
+    message.setValueBoolean("unsupported", unsupported);
     message.setValueU32("video_epoch", mEpoch);
     sendMessage(message);
 }
@@ -133,40 +120,43 @@ void VideoHost::open()
     retire();
     mRejected = false;
     mPosition = mDuration = 0;
-    if (mInvalidLayout || mURL.find('\0') != std::string::npos) return fallback();
+    if (mInvalidLayout || mURL.find('\0') != std::string::npos) return fail(true);
     NSURL* url = [NSURL URLWithString:[NSString stringWithUTF8String:mURL.c_str()]];
     NSString* scheme = url.scheme.lowercaseString;
     if ((![scheme isEqualToString:@"https"] && ![scheme isEqualToString:@"http"]) ||
-        !url.host.length || url.user || url.password || ![url.pathExtension.lowercaseString isEqualToString:@"mp4"])
+        !url.host.length || url.user || url.password)
     {
-        fallback();
-        return;
+        return fail(true);
     }
 
+    // Do not infer the codec from the suffix. In particular a radio station
+    // may use the root URL, and a playlist may not have static asset tracks.
     setStatus(STATUS_LOADING);
     mDeadline = Clock::now() + START_TIMEOUT;
     mAsset = [AVURLAsset URLAssetWithURL:url options:@{
         AVURLAssetReferenceRestrictionsKey: @(AVAssetReferenceRestrictionForbidAll)
     }];
-    auto check = mCheck = std::make_shared<std::atomic<Result>>(Result::pending);
-    [mAsset loadTracksWithMediaType:AVMediaTypeVideo completionHandler:^(NSArray<AVAssetTrack*>* tracks, NSError* error) {
-        const bool ok = !error && tracks.count == 1 && supportedTrack(tracks.firstObject);
-        check->store(ok ? Result::ready : Result::rejected);
+    if (!mAsset) return fail(true);
+    auto* item = [AVPlayerItem playerItemWithAsset:mAsset];
+    mOutput = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
+        (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA)
     }];
-    // A playable picture alone is insufficient. Leave other soundtracks and
-    // multi-track selection to the compatibility handler.
-    auto audio = mAudioCheck = std::make_shared<std::atomic<Result>>(Result::pending);
-    [mAsset loadTracksWithMediaType:AVMediaTypeAudio completionHandler:^(NSArray<AVAssetTrack*>* tracks, NSError* error) {
-        bool ok = !error && tracks.count <= 1;
-        if (ok && tracks.count)
-        {
-            NSArray* formats = tracks.firstObject.formatDescriptions;
-            ok = formats.count == 1 &&
-                 CMFormatDescriptionGetMediaSubType((__bridge CMFormatDescriptionRef)formats.firstObject) ==
-                     kAudioFormatMPEG4AAC;
-        }
-        audio->store(ok ? Result::ready : Result::rejected);
-    }];
+    [item addOutput:mOutput];
+    mPlayer = [AVPlayer playerWithPlayerItem:item];
+    mPlayer.muted = YES;
+    mPlayer.volume = mVolume;
+    mPlayer.actionAtItemEnd = AVPlayerActionAtItemEndPause;
+    if (!mPlayer) fail(false);
+}
+
+void VideoHost::ready()
+{
+    mPresented = true;
+    navigation("navigate_begin");
+    navigation("location_changed");
+    navigation("navigate_complete");
+    mPlayer.muted = NO;
+    setStatus(mPlaying ? STATUS_PLAYING : STATUS_PAUSED);
 }
 
 void VideoHost::seek(double seconds)
@@ -174,6 +164,7 @@ void VideoHost::seek(double seconds)
     if (!std::isfinite(seconds) || seconds < 0 || seconds > 1.e12) return;
     mRedraw = false;
     mPosition = seconds;
+    mNextAudioUpdate = {};
     mNeedsSeek = true;
     if (!mPlayer || mPlayer.currentItem.status != AVPlayerItemStatusReadyToPlay) return;
     [mPlayer pause];
@@ -241,7 +232,7 @@ bool VideoHost::writeFrame(CVPixelBufferRef frame)
         ok = vImageScale_ARGB8888(&source, &scaled, nullptr, kvImageHighQualityResampling) == kvImageNoError;
         source = scaled;
     }
-    // Same bottom-up, opaque BGRA byte layout as the VLC texture contract.
+    // The viewer consumes bottom-up, opaque BGRA pixels.
     if (ok) ok = vImageVerticalReflect_ARGB8888(&source, &target, kvImageNoFlags) == kvImageNoError;
     CVPixelBufferUnlockBaseAddress(frame, kCVPixelBufferLock_ReadOnly);
     return ok;
@@ -252,39 +243,46 @@ bool VideoHost::writeFrame(CVPixelBufferRef frame)
 void VideoHost::tick()
 {
     if (!mAsset) return;
-    if (mCheck)
-    {
-        const auto video = mCheck->load();
-        const auto audio = mAudioCheck->load();
-        if (video == Result::rejected || audio == Result::rejected) return fallback();
-        if (video == Result::pending || audio == Result::pending)
-        {
-            if (Clock::now() >= mDeadline) fallback();
-            return;
-        }
-        mCheck.reset();
-        mAudioCheck.reset();
-        auto* item = [AVPlayerItem playerItemWithAsset:mAsset];
-        mOutput = [[AVPlayerItemVideoOutput alloc] initWithPixelBufferAttributes:@{
-            (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA)
-        }];
-        [item addOutput:mOutput];
-        mPlayer = [AVPlayer playerWithPlayerItem:item];
-        mPlayer.muted = YES;
-        mPlayer.volume = mVolume;
-        mPlayer.actionAtItemEnd = AVPlayerActionAtItemEndPause;
-    }
     AVPlayerItem* item = mPlayer.currentItem;
-    if (item.status == AVPlayerItemStatusFailed || mPlayer.status == AVPlayerStatusFailed) return fallback();
+    if (item.status == AVPlayerItemStatusFailed || mPlayer.status == AVPlayerStatusFailed)
+    {
+        NSError* error = item.error ?: mPlayer.error;
+        const bool unsupported = [error.domain isEqualToString:AVFoundationErrorDomain] &&
+            (error.code == AVErrorFileFormatNotRecognized || error.code == AVErrorFileFailedToParse ||
+             error.code == AVErrorDecoderNotFound || error.code == AVErrorDecodeFailed ||
+             error.code == AVErrorOperationNotSupportedForAsset);
+        return fail(unsupported);
+    }
     if (item.status != AVPlayerItemStatusReadyToPlay || (mSeek && mSeek->load() == Result::pending))
     {
-        if (Clock::now() >= mDeadline) fallback();
+        if (Clock::now() >= mDeadline) fail(false);
         return;
+    }
+    if (!mTracksChecked)
+    {
+        // AVPlayer resolves remote and HLS tracks asynchronously. Never label
+        // a silent, unresolved item as an audio stream.
+        bool audio = false, video = false, decodable = false;
+        for (AVPlayerItemTrack* track in item.tracks)
+        {
+            AVMediaType type = track.assetTrack.mediaType;
+            if ([type isEqualToString:AVMediaTypeVideo])
+            {
+                video = true;
+                decodable |= track.assetTrack.decodable;
+            }
+            if (track.enabled && [type isEqualToString:AVMediaTypeAudio]) audio = true;
+        }
+        // Some containers open with no usable video decoder. Do not silently
+        // play just their soundtrack or wait for a frame that cannot arrive.
+        if (video && !decodable) return fail(true);
+        mTracksChecked = audio || video;
+        mAudioOnly = audio && !video && CGSizeEqualToSize(item.presentationSize, CGSizeZero);
     }
     if (mNeedsSeek) return seek(mPosition);
     if (mSeek)
     {
-        if (mSeek->load() != Result::ready) return fallback();
+        if (mSeek->load() != Result::ready) return fail(false);
         mSeek.reset();
         mPlayer.muted = !mPresented;
         if (mPlaying) [mPlayer play];
@@ -304,27 +302,33 @@ void VideoHost::tick()
         return update(false);
     }
 
-    if (!mPixels || (mHidden && mPresented) || mOutstanding)
+    if (mAudioOnly)
     {
-        mDeadline = Clock::now() + START_TIMEOUT;
+        if (!mPresented) ready();
+        if (Clock::now() >= mNextAudioUpdate)
+        {
+            update(false);
+            mNextAudioUpdate = Clock::now() + std::chrono::milliseconds(250);
+        }
         return;
     }
+    if (!mPixels || (mHidden && mPresented) || mOutstanding) return;
     const bool available = [mOutput hasNewPixelBufferForItemTime:now];
     if (mRedraw && mLastFrame && !available)
     {
         mRedraw = false;
-        if (!writeFrame(mLastFrame)) return fallback();
+        if (!writeFrame(mLastFrame)) return fail(true);
         return update(true);
     }
     if (!available)
     {
-        if (!mPresented && Clock::now() >= mDeadline) fallback();
+        if (!mPresented && Clock::now() >= mDeadline) fail(true);
         return;
     }
     CVPixelBufferRef frame = [mOutput copyPixelBufferForItemTime:now itemTimeForDisplay:nil];
     if (!frame)
     {
-        if (!mPresented && Clock::now() >= mDeadline) fallback();
+        if (!mPresented && Clock::now() >= mDeadline) fail(true);
         return;
     }
     CVPixelBufferRelease(mLastFrame);
@@ -332,17 +336,9 @@ void VideoHost::tick()
     // Allow a hidden source to start its authorized audio, without publishing
     // pixels until visible. A paused or ended item may need this first image.
     mRedraw = mHidden;
-    if (!mHidden && !writeFrame(frame)) return fallback();
+    if (!mHidden && !writeFrame(frame)) return fail(true);
 
-    if (!mPresented)
-    {
-        mPresented = true;
-        navigation("navigate_begin");
-        navigation("location_changed");
-        navigation("navigate_complete");
-        mPlayer.muted = NO;
-        setStatus(mPlaying ? STATUS_PLAYING : STATUS_PAUSED);
-    }
+    if (!mPresented) ready();
     update(!mHidden);
 }
 
@@ -360,7 +356,7 @@ void VideoHost::resize(const LLPluginMessage& request)
         segment->second.mSize < size_t(width) * height * 4)
     {
         mInvalidLayout = true;
-        if (mEpoch) fallback();
+        if (mEpoch) fail(true);
         return;
     }
     mInvalidLayout = false;
@@ -395,7 +391,7 @@ void VideoHost::receiveMessage(const std::string& bytes)
             versions["media"] = LLPLUGIN_MESSAGE_CLASS_MEDIA_VERSION;
             versions["media_time"] = LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME_VERSION;
             response.setValueLLSD("versions", versions);
-            response.setValue("plugin_version", "AVFoundation H.264 preview");
+            response.setValue("plugin_version", "AVFoundation");
             sendMessage(response);
         }
         else if (command == "idle") tick();
@@ -464,7 +460,7 @@ void VideoHost::receiveMessage(const std::string& bytes)
         if (command == "start")
         {
             mPlaying = true;
-            if (mRejected) return fallback();
+            if (mRejected) return fail(mUnsupported);
             if (!mAsset && !mURL.empty()) return open();
             if (mStatus == STATUS_DONE) seek(0);
             if (mPresented && !mSeek)
@@ -492,7 +488,7 @@ void VideoHost::receiveMessage(const std::string& bytes)
         else if (command == "seek")
         {
             mEpoch = request.getValueU32("video_epoch");
-            if (mRejected) return fallback();
+            if (mRejected) return fail(mUnsupported);
             seek(request.getValueReal("time"));
         }
         else if (command == "set_loop") mLoop = request.getValueBoolean("loop");

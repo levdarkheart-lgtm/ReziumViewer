@@ -14727,7 +14727,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - Discovered: 2026-11-24
 - Original reference: Matched control69456/f384e2c220 and candidate69457/68e59fc bundle identical libosx_notifications_plugin.dylib and libmacosx_plugin.dylib bytes.
 - Evidence: [Packaging observations](research/metalfx-spatial-20261124.md). Private package-vlc-dependency-check-01.json records actual Mach-O LC_LOAD_DYLIB names and matching control/candidate hashes: Growl.framework and Sparkle.framework are absent from both bundles.
-- Next action: Establish whether the viewer's libVLC media path selects either plugin; then resolve the actual dependency or exclude an unused plugin through the existing packaging policy while preserving media functionality. Do not attribute a viewer or MetalFX failure without runtime evidence.
+- Next action: Verify the VLC-free #65 candidate in-world and confirm accepted playback gaps before resolving this packaging defect.
 - Verification: Static missing dependencies are confirmed in both identical plugin pairs. The main viewer does not link them. Plugin selection, media impact and external-machine runtime failure are unproved. Exact review packaging preserves the tested application; no repair attempted.
 - Owner verification: pending
 - Push approval: not_granted
@@ -14735,6 +14735,8 @@ or claim a runtime speedup from correcting conservative accounting alone.
 ### History
 
 - 2026-11-24: Read-only portability inspection during owner-requested private DMG packaging finds the two inherited optional plugin references. Register before any repair. All346 Mach-O components are ARM64; main executable requires macOS26.0 and has no developer-machine absolute dependency. No viewer launch or media deletion is part of packaging.
+
+- 2026-12-26: The owner requested removing VLC and accepting unsupported formats with an explanation. The [local #65 candidate](work/active/issue-65-native-video.md) removes the package containing both plugins. No historical runtime failure is inferred. The earlier plan for older builds was to check plugin selection before changing dependencies or excluding an unused plugin.
 
 ## PPD-593 — Graphics presets omit the main resolution mode
 
