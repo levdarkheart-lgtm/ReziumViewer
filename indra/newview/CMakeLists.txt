@@ -2216,11 +2216,17 @@ if(AL_BUILD_VIEWER)
     copy_input_dependencies
     DEPENDS
       $<TARGET_NAME_IF_EXISTS:media_plugin_cef>
+      $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:$<TARGET_NAME_IF_EXISTS:media_plugin_avfoundation>>
       $<TARGET_NAME_IF_EXISTS:media_plugin_gstreamer10>
       $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:$<TARGET_NAME_IF_EXISTS:media_plugin_libvlc>>
       $<TARGET_NAME_IF_EXISTS:media_plugin_example>
   )
   add_dependencies(${AL_VIEWER_BINARY_NAME} copy_input_dependencies)
+
+  if(TARGET media_plugin_avfoundation)
+    set_property(SOURCE llviewermedia.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+      $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:AL_AVFOUNDATION_PREVIEW=1>)
+  endif()
 
   # The About floater names the LibVLC the VLC plugin was built with, where
   # it was built; Linux plays media with GStreamer and has no VLC by default.
@@ -2907,6 +2913,27 @@ if(AL_BUILD_TESTS)
     INCLUDES ${llui_headers}
   )
   if(Python3_Interpreter_FOUND)
+    if(AL_BUILD_VIEWER AND TARGET media_plugin_avfoundation)
+      find_program(AL_VIDEO_TEST_FFMPEG ffmpeg)
+      if(AL_VIDEO_TEST_FFMPEG)
+        set(video_tests "${INDRA_SOURCE_DIR}/media_plugins/avfoundation/tests")
+        # Use the staged helpers. VLC needs its private codec modules and rpaths.
+        set(video_hosts "$<TARGET_BUNDLE_DIR:${AL_VIEWER_BINARY_NAME}>/Contents/Resources")
+        add_executable(media_video_roundtrip "${video_tests}/roundtrip.cpp")
+        target_link_libraries(media_video_roundtrip PRIVATE al::flags llplugin llrender almetal)
+        add_test(NAME media/avfoundation_playback
+          COMMAND "${Python3_EXECUTABLE}" "${video_tests}/playback.py"
+                  "${video_hosts}/media_plugin_avfoundation.app/Contents/MacOS/media_plugin_avfoundation"
+                  "$<TARGET_FILE:media_video_roundtrip>"
+                  "${video_hosts}/media_plugin_libvlc.app/Contents/MacOS/media_plugin_libvlc"
+                  "${AL_VIDEO_TEST_FFMPEG}")
+        set_tests_properties(media/avfoundation_playback PROPERTIES
+          CONFIGURATIONS "Release;RelWithDebInfo;OptDebug" TIMEOUT 65 LABELS "media;metal")
+      else()
+        message(STATUS "Skipping optional AVFoundation playback test (ffmpeg fixture encoder unavailable)")
+      endif()
+    endif()
+
     set(media_zoom_source "${CMAKE_CURRENT_BINARY_DIR}/media_zoom_generated.cpp")
     add_custom_command(OUTPUT "${media_zoom_source}"
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/media_zoom_source.py"
@@ -2915,6 +2942,10 @@ if(AL_BUILD_TESTS)
       VERBATIM)
     add_executable(almedia_zoom_tests "${media_zoom_source}")
     target_link_libraries(almedia_zoom_tests PRIVATE al::flags)
+    if(TARGET media_plugin_avfoundation)
+      target_compile_definitions(almedia_zoom_tests PRIVATE
+        $<$<CONFIG:OptDebug,RelWithDebInfo,Release>:AL_AVFOUNDATION_PREVIEW=1>)
+    endif()
     add_test(NAME newview/media_zoom COMMAND almedia_zoom_tests)
     set_tests_properties(newview/media_zoom PROPERTIES TIMEOUT 10 LABELS "alchemy-bin")
 

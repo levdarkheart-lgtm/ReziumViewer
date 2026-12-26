@@ -11,9 +11,10 @@
 
 struct SavedSettings
 {
-    bool getBOOL(const char*) const { return false; }
+    bool proxy = false;
+    bool getBOOL(const char* key) const { return proxy && std::string(key) == "BrowserProxyEnabled"; }
 };
-constexpr SavedSettings gSavedSettings;
+SavedSettings gSavedSettings;
 struct Directories
 {
     std::string getCAFile() const { return "fixture-ca"; }
@@ -78,7 +79,8 @@ struct LLViewerMediaImpl
 
     bool fail_creation = false;
     std::vector<double> creation_requests;
-    bool initializePlugin(const std::string& media_type);
+    bool requested_native = false;
+    bool initializePlugin(const std::string& media_type, bool fallback = false);
     void setPageZoomFactor(double factor);
     void destroyMediaSource() { mMediaSource.reset(); }
     void updateVolume() {}
@@ -88,8 +90,9 @@ struct LLViewerMediaImpl
 // argument and create an external plugin with that initialization value.
 LLPluginClassMedia* newSourceFromMediaType(const std::string&, LLViewerMediaImpl* owner,
                                          int width, int height, double zoom,
-                                         const std::string&, bool)
+                                         const std::string&, bool, bool native)
 {
+    owner->requested_native = native;
     owner->creation_requests.push_back(zoom);
     if (owner->fail_creation) return nullptr;
     auto* plugin = new LLPluginClassMedia;
@@ -162,6 +165,20 @@ int main()
     check(deferred.creation_requests == std::vector<double>({2.0, 2.0}),
           "retry receives the same latest requested zoom");
     check(!deferred.mMediaSourceFailed, "successful creation clears failure state");
+
+    check(!deferred.requested_native, "web content never requests the video helper");
+    LLViewerMediaImpl video;
+    check(video.initializePlugin("video/mp4"), "direct MP4 creation succeeds");
+#ifdef AL_AVFOUNDATION_PREVIEW
+    check(video.requested_native, "preview build requests the Apple helper");
+#else
+    check(!video.requested_native, "default build keeps the original handler");
+#endif
+    check(video.initializePlugin("video/mp4", true) && !video.requested_native,
+          "fallback request cannot re-enter the native helper");
+    gSavedSettings.proxy = true;
+    check(video.initializePlugin("video/mp4") && !video.requested_native,
+          "proxy configuration preserves existing handler");
 
     std::cout << "Media zoom: " << checks << " checks, " << failures << " failures\n";
     return failures == 0 ? 0 : 1;

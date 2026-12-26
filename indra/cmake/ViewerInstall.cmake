@@ -321,10 +321,10 @@ if(LINUX)
   endforeach()
 endif()
 
-foreach(plugin media_plugin_cef media_plugin_libvlc media_plugin_gstreamer10)
+foreach(plugin media_plugin_cef media_plugin_libvlc media_plugin_avfoundation media_plugin_gstreamer10)
   if(TARGET ${plugin})
     set(configurations "")
-    if(plugin STREQUAL "media_plugin_libvlc")
+    if(plugin STREQUAL "media_plugin_libvlc" OR plugin STREQUAL "media_plugin_avfoundation")
       set(configurations ${al_release_configurations})
     endif()
     install(

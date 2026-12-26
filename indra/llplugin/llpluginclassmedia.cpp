@@ -87,6 +87,7 @@ bool LLPluginClassMedia::init(const std::string &launcher_filename, const std::s
     LL_DEBUGS("Plugin") << "dir: " << plugin_dir << LL_ENDL;
     LL_DEBUGS("Plugin") << "plugin: " << plugin_filename << LL_ENDL;
 
+    mVideoEpoch = plugin_filename == "media_plugin_avfoundation" ? 1 : 0;
     mPlugin = LLPluginProcessParent::create(this);
     mPlugin->setSleepTime(mSleepTime);
     mPlugin->setUseDaemon(mUseDaemon, mDaemonRendezvous);
@@ -121,6 +122,9 @@ bool LLPluginClassMedia::init(const std::string &launcher_filename, const std::s
 
 void LLPluginClassMedia::reset()
 {
+    mVideoEpoch = mVideoFrame = 0;
+    mVideoURI.clear();
+    mVideoFallback = mVideoPaused = false;
     LL_PROFILE_ZONE_SCOPED;
     if(mPlugin)
     {
@@ -446,9 +450,30 @@ bool LLPluginClassMedia::getDirty(LLRect *dirty_rect)
     return result;
 }
 
+void LLPluginClassMedia::releaseVideoFrame(U32 token)
+{
+    LLPluginMessage ack(LLPLUGIN_MESSAGE_CLASS_MEDIA, "frame_consumed");
+    ack.setValueU32("token", token);
+    sendMessage(ack);
+}
+
+void LLPluginClassMedia::nextVideoEpoch(LLPluginMessage& message)
+{
+    if (!isNativeVideo()) return;
+    resetDirty();
+    mVideoFallback = false;
+    if (++mVideoEpoch == 0) ++mVideoEpoch;
+    message.setValueU32("video_epoch", mVideoEpoch);
+}
+
 void LLPluginClassMedia::resetDirty(void)
 {
     mDirtyRect = LLRect::null;
+    if (mVideoFrame)
+    {
+        releaseVideoFrame(mVideoFrame);
+        mVideoFrame = 0;
+    }
 }
 
 std::string LLPluginClassMedia::translateModifiers(MASK modifiers)
@@ -796,6 +821,13 @@ void LLPluginClassMedia::setCookie(std::string uri, std::string name, std::strin
 void LLPluginClassMedia::loadURI(const std::string &uri)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA, "load_uri");
+    nextVideoEpoch(message);
+    mVideoPaused = false;
+    if (isNativeVideo())
+    {
+        mCurrentTime = 0;
+        mVideoURI = uri;
+    }
 
     message.setValue("uri", uri);
 
@@ -1093,6 +1125,18 @@ void LLPluginClassMedia::receivePluginMessage(const LLPluginMessage &message)
     if(message_class == LLPLUGIN_MESSAGE_CLASS_MEDIA)
     {
         std::string message_name = message.getName();
+        if (isNativeVideo() && message.hasValue("video_epoch") &&
+            message.getValueU32("video_epoch") != mVideoEpoch)
+        {
+            // A seek or replacement can overtake a frame in transit.
+            if (message.hasValue("token")) releaseVideoFrame(message.getValueU32("token"));
+            return;
+        }
+        if (isNativeVideo() && message_name == "video_fallback")
+        {
+            mVideoFallback = message.getValueU32("video_epoch") == mVideoEpoch;
+            return;
+        }
         if(message_name == "texture_params")
         {
             mRequestedTextureDepth = message.getValueS32("depth");
@@ -1141,6 +1185,19 @@ void LLPluginClassMedia::receivePluginMessage(const LLPluginMessage &message)
         }
         else if(message_name == "updated")
         {
+            if (isNativeVideo() && message.hasValue("left"))
+            {
+                const U32 token = message.getValueU32("token");
+                if (!token || token == mVideoFrame) return;
+                if (mVideoFrame || !textureValid() || message.getValue("segment") != mTextureSharedMemoryName ||
+                    message.getValueU32("video_epoch") != mVideoEpoch ||
+                    message.getValueS32("right") != mMediaWidth || message.getValueS32("bottom") != mMediaHeight)
+                {
+                    releaseVideoFrame(token);
+                    return;
+                }
+                mVideoFrame = token;
+            }
             if(message.hasValue("left"))
             {
                 LLRect newDirtyRect;
@@ -1679,12 +1736,16 @@ bool LLPluginClassMedia::pluginSupportsMediaTime(void)
 void LLPluginClassMedia::stop()
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "stop");
+    nextVideoEpoch(message);
+    mVideoPaused = false;
+    if (isNativeVideo()) mCurrentTime = 0;
     sendMessage(message);
 }
 
 void LLPluginClassMedia::start(float rate)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "start");
+    mVideoPaused = false;
 
     message.setValueReal("rate", rate);
 
@@ -1694,12 +1755,14 @@ void LLPluginClassMedia::start(float rate)
 void LLPluginClassMedia::pause()
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "pause");
+    mVideoPaused = true;
     sendMessage(message);
 }
 
 void LLPluginClassMedia::seek(float time)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "seek");
+    nextVideoEpoch(message);
 
     message.setValueReal("time", time);
     mCurrentTime = time; // assume that it worked and we will receive an update later

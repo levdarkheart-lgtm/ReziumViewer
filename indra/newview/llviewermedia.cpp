@@ -1738,6 +1738,11 @@ bool LLViewerMediaImpl::initializeMedia(const std::string& mime_type)
     bool mimeTypeChanged = (mMimeType != mime_type);
     bool pluginChanged = (LLMIMETypes::implType(mCurrentMimeType) != LLMIMETypes::implType(mime_type));
 
+#ifdef AL_AVFOUNDATION_PREVIEW
+    // The opt-in MP4 helper and the legacy VLC types share a MIME table
+    // entry. Crossing that boundary still requires a different host.
+    pluginChanged |= (mCurrentMimeType == "video/mp4") != (mime_type == "video/mp4");
+#endif
     if(!mMediaSource || pluginChanged)
     {
         // We don't have a plugin at all, or the new mime type is handled by a different plugin than the old mime type.
@@ -1821,7 +1826,7 @@ void LLViewerMediaImpl::setMediaType(const std::string& media_type)
 
 //////////////////////////////////////////////////////////////////////////////////////////
 /*static*/
-LLPluginClassMedia* LLViewerMediaImpl::newSourceFromMediaType(std::string media_type, LLPluginClassMediaOwner *owner /* may be NULL */, S32 default_width, S32 default_height, F64 zoom_factor, const std::string target, bool clean_browser)
+LLPluginClassMedia* LLViewerMediaImpl::newSourceFromMediaType(std::string media_type, LLPluginClassMediaOwner *owner /* may be NULL */, S32 default_width, S32 default_height, F64 zoom_factor, const std::string target, bool clean_browser, bool native_video)
 {
     if (gNonInteractive)
     {
@@ -1829,6 +1834,11 @@ LLPluginClassMedia* LLViewerMediaImpl::newSourceFromMediaType(std::string media_
     }
 
     std::string plugin_basename = LLMIMETypes::implType(media_type);
+    if (native_video && media_type == "video/mp4" && plugin_basename == "media_plugin_libvlc" &&
+        LLFile::isfile(gDirUtilp->getLLPluginFilename("media_plugin_avfoundation")))
+    {
+        plugin_basename = "media_plugin_avfoundation";
+    }
     LLPluginClassMedia* media_source = NULL;
 
     // HACK: we always try to keep a spare running webkit plugin around to improve launch times.
@@ -1988,7 +1998,7 @@ LLPluginClassMedia* LLViewerMediaImpl::newSourceFromMediaType(std::string media_
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
-bool LLViewerMediaImpl::initializePlugin(const std::string& media_type)
+bool LLViewerMediaImpl::initializePlugin(const std::string& media_type, bool fallback)
 {
     if(mMediaSource)
     {
@@ -2019,7 +2029,12 @@ bool LLViewerMediaImpl::initializePlugin(const std::string& media_type)
     // Save the MIME type that really caused the plugin to load
     mCurrentMimeType = mMimeType;
 
-    LLPluginClassMedia* media_source = newSourceFromMediaType(mMimeType, this, mMediaWidth, mMediaHeight, mZoomFactor, mTarget, mCleanBrowser);
+    bool native_video = false;
+#ifdef AL_AVFOUNDATION_PREVIEW
+    native_video = !fallback && mMimeType == "video/mp4" && !gSavedSettings.getBOOL("BrowserProxyEnabled");
+#endif
+    LLPluginClassMedia* media_source = newSourceFromMediaType(mMimeType, this, mMediaWidth, mMediaHeight,
+                                                            mZoomFactor, mTarget, mCleanBrowser, native_video);
 
     if (media_source)
     {
@@ -3080,6 +3095,24 @@ void LLViewerMediaImpl::update()
         return;
     }
 
+    if (mMediaSource->needsVideoFallback())
+    {
+        // Never redirect a newer navigation while its MIME lookup or
+        // permission checks are still in flight.
+        if (!mMimeProbe.expired() || mNavigateSuspendedDeferred ||
+            mMediaSource->videoURI() != LLURI::escapePathAndData(mMediaURL)) return;
+        // The helper has already muted and detached its player. Never replace
+        // the source from inside a plugin callback or retry native recursively.
+        mPreviousMediaTime = mMediaSource->getCurrentTime();
+        mPreviousMediaState = mMediaSource->videoPaused() ? MEDIA_PAUSED : MEDIA_PLAYING;
+        if (initializePlugin("video/mp4", true))
+        {
+            loadURI();
+            resetPreviousMediaState();
+        }
+        return;
+    }
+
     if(mMediaSource->isPluginExited())
     {
         resetPreviousMediaState();
@@ -3119,8 +3152,11 @@ void LLViewerMediaImpl::update()
 
     if (preMediaTexUpdate(media_tex, data, data_width, data_height, x_pos, y_pos, width, height))
     {
-        // Push update to worker thread
-        auto main_queue = LLImageGLThread::sEnabledMedia ? mMainQueue.lock() : nullptr;
+        // A leased video frame is valid until the acknowledgment below.
+        // Consume it synchronously into Metal-owned storage so no outstanding
+        // worker can read an unmapped segment after navigation or resize.
+        const bool leased = mMediaSource->isNativeVideo();
+        auto main_queue = LLImageGLThread::sEnabledMedia && !leased ? mMainQueue.lock() : nullptr;
         bool posted = false;
         if (main_queue)
         {
@@ -3184,6 +3220,7 @@ void LLViewerMediaImpl::update()
             {
                 media_tex->setPlaying(true);
             }
+            if (leased) mMediaSource->resetDirty();
         }
     }
 }
@@ -3227,7 +3264,7 @@ bool LLViewerMediaImpl::preMediaTexUpdate(LLViewerMediaTexture*& media_tex, U8*&
                     }
                 }
 
-                mMediaSource->resetDirty();
+                if (!retval || !mMediaSource->isNativeVideo()) mMediaSource->resetDirty();
             }
         }
     }
