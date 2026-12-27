@@ -991,6 +991,24 @@ void LLFolderViewItem::drawHighlight(bool showContent, bool hasKeyboardFocus,
     const bool folder_open = (getRect().getHeight() > mStyle->itemHeight + 4);
     const S32 FOCUS_LEFT = 1;
 
+    // Match selected Places rows to the Visited tab. Preserve the native
+    // outlines for drop targets and flashing inventory items.
+    const bool highlight = isHighlightAllowed();
+    if ((highlight || mIsMouseOverTitle) && !mDragAndDropTarget && !isFlashing() &&
+        ALViewerTheme::active() && mRoot && mRoot->getParentPanel())
+    {
+        const auto& list = mRoot->getParentPanel()->getName();
+        if (list == "favorites_list" || list == "landmarks_list")
+        {
+            const auto background = LLUI::getUIImage(highlight ? "ListItem_Select" : "ListItem_Over");
+            if (background)
+            {
+                background->draw(LLRect(FOCUS_LEFT, focus_top, getRect().getWidth() - 2, focus_bottom));
+                return;
+            }
+        }
+    }
+
     // Determine which background color to use for highlighting
     const LLUIColor& bgColor = isFlashing() ? flashColor : selectColor;
 
@@ -999,7 +1017,7 @@ void LLFolderViewItem::drawHighlight(bool showContent, bool hasKeyboardFocus,
     // Note: Always render "current" item or flashing item, only render other selected
     // items if mShowSingleSelection is false.
     //
-    if (isHighlightAllowed())
+    if (highlight)
     {
         gGL.getTextureSlot(0)->unbind();
 

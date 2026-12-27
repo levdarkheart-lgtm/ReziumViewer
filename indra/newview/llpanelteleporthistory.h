@@ -102,6 +102,9 @@ private:
     LLFlatListView*         mLastSelectedFlatlList;
     S32             mLastSelectedItemIndex;
     bool                mDirty;
+    bool                mByName = false;
+    std::string         mTodayLabel;
+    std::vector<S32>    mNameOrder;
     S32             mCurrentItem;
 
     typedef std::vector<LLAccordionCtrlTab*> item_containers_t;

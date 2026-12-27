@@ -31,6 +31,7 @@
 
 #include "llfloaterworldmap.h"
 #include "llpanelteleporthistory.h"
+#include <numeric>
 #include "llworldmap.h"
 #include "llteleporthistorystorage.h"
 #include "lltextutil.h"
@@ -445,6 +446,11 @@ bool LLTeleportHistoryPanel::postBuild()
     mCommitCallbackRegistrar.add("TeleportHistory.GearMenu.Action", boost::bind(&LLTeleportHistoryPanel::onGearMenuAction, this, _2));
     mEnableCallbackRegistrar.add("TeleportHistory.GearMenu.Enable", boost::bind(&LLTeleportHistoryPanel::isActionEnabled, this, _2));
 
+    mEnableCallbackRegistrar.add("TeleportHistory.GearMenu.CheckSort", [this](LLUICtrl*, const LLSD& value)
+    {
+        return mByName == (value.asString() == "sort_name");
+    });
+
     // init menus before list, since menus are passed to list
     mGearItemMenu = LLUICtrlFactory::getInstance()->createFromFile<LLToggleableMenu>("menu_teleport_history_item.xml", gMenuHolder, LLViewerMenuHolderGL::child_registry_t::instance());
     mGearItemMenu->setAlwaysShowMenu(true); // all items can be disabled if nothing is selected, show anyway
@@ -488,6 +494,7 @@ bool LLTeleportHistoryPanel::postBuild()
         if (mItemContainers.size() > 1)
         {
             LLAccordionCtrlTab* tab = mItemContainers.at(mItemContainers.size() - 1);
+            mTodayLabel = tab->getTitle();
             tab->setDisplayChildren(true);
             setAccordionCollapsedByUser(tab, false);
         }
@@ -716,10 +723,13 @@ void LLTeleportHistoryPanel::refresh()
     U32 added_items = 0;
     while (mCurrentItem >= 0)
     {
+        // Keep the storage index on each row. Teleport, map, removal and
+        // details must refer to the same visit in either ordering.
+        const S32 index = mByName ? mNameOrder[mCurrentItem] : mCurrentItem;
         // Filtering
         if (!filter_string.empty())
         {
-            std::string landmark_title(items[mCurrentItem].mTitle);
+            std::string landmark_title(items[index].mTitle);
             LLStringUtil::toUpper(landmark_title);
             if( std::string::npos == landmark_title.find(filter_string) )
             {
@@ -730,9 +740,16 @@ void LLTeleportHistoryPanel::refresh()
 
         // Checking whether date of item is earlier, than tab_boundary_date.
         // In that case, item should be added to another tab
-        const LLDate &date = items[mCurrentItem].mDate;
+        const LLDate &date = items[index].mDate;
 
-        if (date < tab_boundary_date)
+        if (mByName && !curr_flat_view)
+        {
+            auto* tab = mItemContainers.back();
+            tab->setVisible(true);
+            tab->setDisplayChildren(true);
+            curr_flat_view = getFlatListViewFromTab(tab);
+        }
+        else if (!mByName && date < tab_boundary_date)
         {
             // Getting apropriate tab_idx for this and subsequent items,
             // tab_boundary_date would be earliest possible date for this tab
@@ -771,12 +788,12 @@ void LLTeleportHistoryPanel::refresh()
             LLTeleportHistoryFlatItem* item =
                 LLTeleportHistoryFlatItemStorage::instance()
                 .getFlatItemForPersistentItem(mGearItemMenu,
-                                              items[mCurrentItem],
-                                              mCurrentItem,
+                                              items[index],
+                                              index,
                                               filter_string);
             if ( !curr_flat_view->addItem(item, LLUUID::null, ADD_BOTTOM, false) )
                 LL_ERRS() << "Couldn't add flat item to teleport history." << LL_ENDL;
-            if (mLastSelectedItemIndex == mCurrentItem)
+            if (mLastSelectedItemIndex == index)
                 curr_flat_view->selectItem(item, true);
         }
 
@@ -809,8 +826,9 @@ void LLTeleportHistoryPanel::refresh()
 void LLTeleportHistoryPanel::onTeleportHistoryChange(S32 removed_index)
 {
     mLastSelectedItemIndex = -1;
+    mNameOrder.clear();
 
-    if (-1 == removed_index)
+    if (mByName || -1 == removed_index || (mSelectionChanged && (!sFilterSubString.empty() || mDirty)))
         showTeleportHistory(); // recreate all items
     else
     {
@@ -900,7 +918,19 @@ void LLTeleportHistoryPanel::showTeleportHistory()
         mTeleportHistory = LLTeleportHistoryStorage::getInstance();
     }
 
-    mCurrentItem = static_cast<S32>(mTeleportHistory->getItems().size()) - 1;
+    const auto& visits = mTeleportHistory->getItems();
+    mCurrentItem = static_cast<S32>(visits.size()) - 1;
+    if (mByName && mNameOrder.size() != visits.size())
+    {
+        // refresh() consumes the order back to front in bounded batches.
+        // Stable ties put recent visits first. Reuse it across filter edits.
+        mNameOrder.resize(visits.size());
+        std::iota(mNameOrder.begin(), mNameOrder.end(), 0);
+        std::stable_sort(mNameOrder.begin(), mNameOrder.end(), [&visits](S32 a, S32 b)
+        {
+            return LLStringUtil::compareDictInsensitive(visits[a].mTitle, visits[b].mTitle) > 0;
+        });
+    }
 
     for (S32 n = static_cast<S32>(mItemContainers.size()) - 1; n >= 0; --n)
     {
@@ -1061,6 +1091,17 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
 {
     std::string command_name = userdata.asString();
 
+    if (command_name == "sort_name" || command_name == "sort_recent")
+    {
+        const bool by_name = command_name == "sort_name";
+        if (by_name != mByName && !mItemContainers.empty())
+        {
+            mByName = by_name;
+            mItemContainers.back()->setTitle(mByName ? getString("all_visits") : mTodayLabel);
+            showTeleportHistory();
+        }
+        return;
+    }
     if ("clear_history" == command_name)
     {
         onRemoveSelected(); // Keep the existing confirmation dialog.
@@ -1102,6 +1143,9 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
         }
     }
 
+    if (index < 0 || !mTeleportHistory || static_cast<size_t>(index) >= mTeleportHistory->getItems().size())
+        return;
+
     if ("teleport" == command_name)
     {
         confirmTeleport(index);
@@ -1122,6 +1166,8 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
     }
     else if ("remove" == command_name)
     {
+        mLastSelectedItemIndex = -1;
+        mNameOrder.clear();
         LLTeleportHistoryStorage::getInstance()->removeItem(index);
         LLTeleportHistoryStorage::getInstance()->save();
         showTeleportHistory();
@@ -1135,6 +1181,7 @@ bool LLTeleportHistoryPanel::isActionEnabled(const LLSD& userdata) const
     if (command_name == "collapse_all"
         || command_name == "expand_all")
     {
+        if (mByName) return false;
         auto tabs_cnt = mItemContainers.size();
 
         bool has_expanded_tabs = false;

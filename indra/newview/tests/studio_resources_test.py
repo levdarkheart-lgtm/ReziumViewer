@@ -206,6 +206,91 @@ class StudioResources(unittest.TestCase):
             self.assertGreater(contrast(rgba("Separator"), rgba("Inactive")),
                                contrast(rgba("ChatRule"), rgba("Inactive")))
 
+    def test_studio_profile(self):
+        layout = ET.parse(STUDIO / XUI / "floater_profile.xml").getroot()
+        tabs = layout.find("./panel/tab_container")
+        self.assertEqual(tabs.get("fill_width"), "true")
+        original = ET.parse(DEFAULT / XUI / "floater_profile.xml")
+        self.assertEqual([p.get("class") for p in tabs],
+                         [p.get("class") for p in original.find("./panel/tab_container")])
+        self.assertEqual(original.find("./panel/tab_container/panel").get("filename"),
+                         "panel_profile_secondlife.xml")
+        bio = ET.parse(STUDIO / XUI / tabs[0].get("filename"))
+        header = bio.find("./panel[@name='studio_identity']")
+        self.assertLessEqual(int(header.get("height")), int(tabs.get("top")))
+        photo = header.find(".//profile_image")
+        self.assertEqual(photo.get("circular"), "true")
+        self.assertEqual(photo.get("interactable"), "true")
+        self.assertEqual(photo.get("width"), photo.get("height"))
+        controls = [header.find(f"./*[@name='{n}']") for n in
+                    ("studio_message", "studio_friend", "agent_actions_menu")]
+        for left, right in zip(controls, controls[1:]):
+            self.assertGreaterEqual(int(right.get("right")) - int(right.get("width")) -
+                                    int(left.get("right")), 6)
+        name = header.find("./text[@name='display_name']")
+        self.assertEqual(name.get("use_ellipses"), "true")
+        self.assertGreaterEqual(int(layout.get("min_width")) + int(name.get("right")) -
+                                int(name.get("left")), 180)
+        for key in ("show_in_search", "hide_age", "save_description_changes",
+                    "discard_description_changes", "sl_description_edit", "partner_link",
+                    "studio_copy", "clipboard_avatar_params", "studio_empty_groups",
+                    "can_see_online", "cant_see_online", "can_see_on_map", "cant_see_on_map",
+                    "can_edit_objects", "cant_edit_objects"):
+            self.assertIsNotNone(bio.find(f".//*[@name='{key}']"), key)
+        self.assertEqual(bio.find(".//group_list").get("show_selection_border"), "false")
+        group = ET.parse(STUDIO / XUI / "panel_studio_profile_group.xml")
+        self.assertEqual(group.find("./icon[@name='group_badge']").get("height"), "32")
+        for key in ("info_btn", "profile_btn", "visibility_show_btn", "visibility_hide_btn", "notices_btn"):
+            self.assertIsNotNone(group.find(f"./button[@name='{key}']"))
+
+    def test_studio_places(self):
+        places = ET.parse(STUDIO / XUI / "panel_places.xml")
+        self.assertEqual(places.find(".//tab_container").get("fill_width"), "true")
+        self.assertEqual(places.find(".//filter_editor").get("search_button_visible"), "true")
+        for key in ("map_btn", "teleport_btn", "close_btn", "save_btn", "cancel_btn", "trash_btn",
+                    "options_gear_btn", "sorting_menu_btn", "add_menu_btn", "overflow_btn"):
+            self.assertIsNotNone(places.find(f".//*[@name='{key}']"), key)
+        footer = places.find(".//layout_panel[@name='studio_places_actions']")
+        for key in ("studio_map", "studio_details", "studio_teleport"):
+            self.assertEqual(footer.find(f"./button[@name='{key}']").get("enabled"), "false")
+        menu = ET.parse(STUDIO / XUI / "menu_teleport_history_item.xml")
+        for event in ("on_click", "on_enable"):
+            self.assertIsNotNone(menu.find(f".//{event}[@parameter='clear_history']"))
+        item = ET.parse(STUDIO / XUI / "panel_teleport_history_item.xml").getroot()
+        pin = item.find("./icon[@name='landmark_icon']")
+        self.assertEqual(pin.get("image_name"), "StudioChatLocation")
+        self.assertEqual(int(pin.get("height")) + 2 * int(pin.get("top")), int(item.get("height")))
+        time = item.find("./text[@name='timestamp']")
+        for key in ("region", "studio_region"):
+            label = item.find(f"./text[@name='{key}']")
+            self.assertEqual(label.get("use_ellipses"), "true")
+            self.assertGreaterEqual(int(time.get("right")) - int(time.get("width")) -
+                                    int(label.get("right")), 8)
+        history = ET.parse(STUDIO / XUI / "panel_teleport_history.xml")
+        sections = history.findall(".//flat_list_view")
+        self.assertGreater(len(sections), 1)
+        for section in sections:
+            self.assertEqual(section.get("show_selection_border"), "false")
+        self.assertIsNone(ET.parse(DEFAULT / XUI / "panel_places.xml").find(".//*[@name='studio_places_actions']"))
+
+    def test_studio_landmarks_and_history_order(self):
+        menu = ET.parse(STUDIO / XUI / "menu_teleport_history_gear.xml")
+        for key in ("sort_name", "sort_recent"):
+            for event in ("on_click", "on_check"):
+                self.assertIsNotNone(menu.find(f".//menu_item_check.{event}[@parameter='{key}']"))
+        for key in ("expand_all", "collapse_all"):
+            self.assertIsNotNone(menu.find(f".//menu_item_call.on_click[@parameter='{key}']"))
+        images = entries(STUDIO / "textures/textures.xml")
+        for name, icon in (("favorites", "StudioFavorite"), ("landmarks", "StudioLandmark")):
+            panel = ET.parse(STUDIO / XUI / f"panel_{name}.xml").find("places_inventory_panel")
+            self.assertEqual(panel.get("allow_multi_select"), "true")
+            side = int(panel.get("item.icon_width"))
+            self.assertGreaterEqual(int(panel.get("item.item_height")) - side, 8)
+            for key in (icon, icon + "Visited"):
+                for theme in (STUDIO, MIDNIGHT):
+                    image = (theme / "textures" / images[key].get("file_name")).read_bytes()
+                    self.assertEqual(struct.unpack(">II", image[16:24]), (2 * side, 2 * side))
+
     def test_profile_photo(self):
         layout = ET.parse(STUDIO / XUI / "floater_profile_texture.xml").getroot()
         self.assertEqual(layout.get("can_close"), "true")

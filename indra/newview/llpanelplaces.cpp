@@ -722,8 +722,7 @@ void LLPanelPlaces::updateTabToolbar()
     mRemoveSelectedBtn->setToolTip(getString(inventory ? "tooltip_trash_items" : "tooltip_trash_history"));
     if (mSelectionActions)
     {
-        mSortingMenuButton->setImageOverlay(inventory ? "Conv_toolbar_sort" : "StudioFold");
-        mSortingMenuButton->setToolTip(getString(inventory ? "studio_sort" : "studio_expand"));
+        mSortingMenuButton->setToolTip(getString("studio_sort"));
     }
 }
 
@@ -1281,7 +1280,16 @@ void LLPanelPlaces::createTabs()
         }
     }
 
-    mTabContainer->selectFirstTab();
+    // A specific landmark or visit supplied to onOpen still takes precedence.
+    if (mSelectionActions && teleport_history_panel &&
+        !LLTeleportHistoryStorage::getInstance()->getItems().empty())
+    {
+        mTabContainer->selectTabPanel(teleport_history_panel);
+    }
+    else
+    {
+        mTabContainer->selectFirstTab();
+    }
 
     mActivePanel = ALViewType::as<LLPanelPlacesTab>(mTabContainer->getCurrentPanel());
 

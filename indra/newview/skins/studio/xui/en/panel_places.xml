@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <panel background_visible="false" default_tab_group="1" follows="all" height="570" label="Places" layout="topleft" min_height="350" name="places panel" top="0" left="0" width="356">
-    <string name="studio_sort" value="Sort places" />
-    <string name="studio_expand" value="Expand or collapse visits" />
+    <string name="studio_sort" value="Sort places and organize visits" />
     <string name="landmarks_tab_title" value="Landmarks" />
     <string name="teleport_history_tab_title" value="Visited" />
     <string name="favorites_tab_title" value="Favorites" />
