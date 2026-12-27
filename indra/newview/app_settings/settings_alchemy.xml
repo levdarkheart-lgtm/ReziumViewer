@@ -2962,6 +2962,17 @@
             <key>Value</key>
             <integer>-1</integer>
         </map>
+        <key>RenderMetalSoftTextShadows</key>
+        <map>
+            <key>Comment</key>
+            <string>Use one Metal shadow quad per eligible soft-shadow glyph. Ordinary drop shadows are unchanged.</string>
+            <key>Persist</key>
+            <integer>1</integer>
+            <key>Type</key>
+            <string>Boolean</string>
+            <key>Value</key>
+            <integer>1</integer>
+        </map>
         <key>EmojiUseDarkPalette</key>
         <map>
             <key>Comment</key>

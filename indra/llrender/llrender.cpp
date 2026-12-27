@@ -3458,8 +3458,8 @@ void LLRender::setUITextShadowMode(U32 mode)
     llassert(mode <= 2);
     if (mUITextShadowMode != mode)
     {
-        // The GL uniform writers call this before changing their program
-        // value, so queued geometry is drained under the old constant.
+        // Each native UI batch snapshots its shadow mode. Drain queued
+        // underline, shadow or foreground vertices under the old mode.
         flush();
         mUITextShadowMode = mode;
     }
