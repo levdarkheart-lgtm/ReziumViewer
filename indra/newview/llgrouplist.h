@@ -105,7 +105,7 @@ class LLGroupListItem final : public LLPanel
 public:
     AL_VIEW_TYPE(LLGroupListItem, LLPanel);
 
-    LLGroupListItem(bool for_agent, bool show_icons);
+    LLGroupListItem(bool for_agent, bool show_icons, bool profile_row = false);
     ~LLGroupListItem();
     /*virtual*/ bool postBuild() override;
     /*virtual*/ void setValue(const LLSD& value) override;

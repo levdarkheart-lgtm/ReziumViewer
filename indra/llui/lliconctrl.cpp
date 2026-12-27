@@ -167,7 +167,8 @@ void LLIconCtrl::draw()
     {
         const F32 alpha = mUseDrawContextAlpha ? getDrawContext().mAlpha : getCurrentTransparency();
         const LLColor4 color = mColor.get() % alpha;
-        if (!mCircularPortrait || getRect().getWidth() > 64 || getRect().getHeight() > 64 ||
+        if (!mCircularPortrait || ((getRect().getWidth() > 64 || getRect().getHeight() > 64) &&
+                                   getName() != "2nd_life_pic") ||
             !(getValue().isUUID() || mImagep->getName().starts_with("Generic_")) ||
             !drawPortrait(*mImagep, getLocalRect(), color))
         {

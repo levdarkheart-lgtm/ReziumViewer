@@ -188,4 +188,12 @@
   <texture name="Notices_Unread" file_name="chrome/Notices_Unread@2x.png" preload="false" />
   <texture name="OptionsMenu_Off" file_name="chrome/OptionsMenu_Off@2x.png" preload="false" />
   <texture name="Web_Profile_Off" file_name="chrome/Web_Profile_Off@2x.png" preload="false" />
+  <texture name="StudioMessage" file_name="chrome/StudioMessage@2x.png" preload="false" />
+  <texture name="StudioInfo" file_name="chrome/StudioInfo@2x.png" preload="false" />
+  <texture name="StudioMap" file_name="chrome/StudioMap@2x.png" preload="false" />
+  <texture name="StudioDetails" file_name="chrome/StudioDetails@2x.png" preload="false" />
+  <texture name="StudioCopy" file_name="chrome/StudioCopy@2x.png" preload="false" />
+  <texture name="StudioPermissions" file_name="chrome/StudioPermissions@2x.png" preload="false" />
+  <texture name="StudioGroup" file_name="chrome/StudioGroup.png" preload="false" />
+  <texture name="StudioTrash" file_name="chrome/StudioTrash@2x.png" preload="false" />
 </textures>

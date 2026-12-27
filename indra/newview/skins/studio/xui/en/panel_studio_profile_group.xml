@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel name="group_list_item" top="0" left="0" height="40" width="360" follows="top|right|left" layout="topleft">
+    <icon name="hovered_icon" top="0" left="0" height="40" width="360" follows="top|right|left" layout="topleft" image_name="ListItem_Over" visible="false" />
+    <icon name="selected_icon" top="0" left="0" height="40" width="360" follows="top|right|left" layout="topleft" image_name="ListItem_Select" visible="false" />
+    <icon name="group_badge" layout="topleft" top="4" left="0" width="32" height="32" image_name="StudioGroup" color="StudioAccent" mouse_opaque="false" />
+    <group_icon name="group_icon" image_name="Generic_Group" mouse_opaque="true" use_draw_context_alpha="false" top="5" left="0" width="30" height="30" visible="false" />
+    <text name="group_name" value="Unknown" follows="left|right" layout="topleft" parse_urls="false" text_color="ScrollUnselectedColor" use_ellipses="true" top="11" left="42" right="-98" height="19" font="SansSerif" />
+    <button name="notices_btn" tool_tip="Group Notices" follows="right|top" image_pressed="Group_Notices" image_unselected="Group_Notices" tab_stop="false" visible="false" right="-76" top="10" width="20" height="20" />
+    <button name="visibility_hide_btn" tool_tip="Hide group on my profile" follows="right|top" image_pressed="Profile_Group_Visibility_Off_Pressed" image_unselected="Profile_Group_Visibility_Off" tab_stop="false" visible="false" right="-52" top="10" width="20" height="20" />
+    <button name="visibility_show_btn" tool_tip="Show group on my profile" follows="right|top" image_pressed="Profile_Group_Visibility_On_Pressed" image_unselected="Profile_Group_Visibility_On" tab_stop="false" visible="false" right="-52" top="10" width="20" height="20" />
+    <button name="info_btn" tool_tip="More info" follows="right|top" image_pressed="Toolbar_Middle_Selected" image_unselected="Transparent" tab_stop="false" right="-29" top="10" width="20" height="20" image_hover_unselected="Toolbar_Middle_Over" image_selected="Toolbar_Middle_Selected" image_disabled="Transparent" image_pressed_selected="Toolbar_Middle_Selected" image_overlay="StudioInfo" />
+    <button name="profile_btn" tool_tip="View profile" follows="right|top" layout="topleft" image_overlay="StudioDetails" tab_stop="false" right="-3" top="10" width="20" height="20" image_unselected="Transparent" image_hover_unselected="Toolbar_Middle_Over" image_selected="Toolbar_Middle_Selected" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" />
+</panel>

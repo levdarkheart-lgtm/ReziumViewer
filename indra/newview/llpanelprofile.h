@@ -191,6 +191,7 @@ private:
     LLComboBox*         mHideAgeCombo;
     LLProfileImageCtrl* mSecondLifePic;
     LLPanel*            mSecondLifePicLayout;
+    LLPanel*            mStudioHeader = nullptr;
     LLTextEditor*       mDescriptionEdit;
     LLMenuButton*       mAgentActionMenuButton;
     LLButton*           mSaveDescriptionChanges;

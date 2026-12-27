@@ -164,7 +164,10 @@ void LLFloaterProfile::createClassified()
 void LLFloaterProfile::onAvatarNameCache(const LLUUID& agent_id, const LLAvatarName& av_name)
 {
     mNameCallbackConnection.disconnect();
-    setTitle(av_name.getCompleteName());
+    if (!findChildView("studio_identity"))
+    {
+        setTitle(av_name.getCompleteName());
+    }
 }
 
 // eof

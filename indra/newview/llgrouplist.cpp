@@ -302,7 +302,8 @@ void LLGroupList::setGroups(const std::map< std::string,LLUUID> group_list)
 
 void LLGroupList::addNewItem(const LLUUID& id, const std::string& name, const LLUUID& icon_id, EAddPosition pos, bool visible_in_profile)
 {
-    LLGroupListItem* item = new LLGroupListItem(mForAgent, mShowIcons);
+    LLGroupListItem* item = new LLGroupListItem(mForAgent, mShowIcons,
+        getParent() && getParent()->getName() == "studio_profile_groups");
 
     item->setGroupID(id);
     item->setName(name, mNameFilter);
@@ -427,7 +428,7 @@ bool LLGroupList::onContextMenuItemEnable(const LLSD& userdata)
 /*          LLGroupListItem implementation                              */
 /************************************************************************/
 
-LLGroupListItem::LLGroupListItem(bool for_agent, bool show_icons)
+LLGroupListItem::LLGroupListItem(bool for_agent, bool show_icons, bool profile_row)
 :   LLPanel(),
 mGroupIcon(NULL),
 mGroupNameBox(NULL),
@@ -439,7 +440,11 @@ mVisibilityShowBtn(NULL),
 mGroupID(LLUUID::null),
 mForAgent(for_agent)
 {
-    if (show_icons)
+    if (profile_row && !show_icons)
+    {
+        buildFromFile("panel_studio_profile_group.xml");
+    }
+    else if (show_icons)
     {
         buildFromFile( "panel_group_list_item.xml");
     }

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<floater name="avatarinfo" height="544" width="688" layout="topleft" can_close="true" can_resize="true" help_topic="panel_my_profile_tab" min_height="534" min_width="644" positioning="centered" save_rect="true" title="Profile">
+    <panel name="panel_profile_view" top="0" left="0" height="544" width="688" follows="all" class="panel_profile">
+        <tab_container name="panel_profile_tabs" follows="all" layout="topleft" halign="center" tab_min_width="94" tab_position="top" tab_max_width="94" fill_width="true" tab_height="30" label_pad_bottom="2" font="SansSerif" font.size="Medium" top="125" left="18" width="652" height="413">
+            <panel name="panel_profile_secondlife" label="Bio" layout="topleft" class="panel_profile_secondlife" filename="panel_studio_profile_bio.xml" help_topic="profile_secondlife_tab" />
+            <panel name="panel_profile_web" label="Feed" layout="topleft" class="panel_profile_web" filename="panel_profile_web.xml" help_topic="profile_web_tab" />
+            <panel name="panel_profile_picks" label="Picks" layout="topleft" class="panel_profile_picks" filename="panel_profile_picks.xml" help_topic="profile_picks_tab" />
+            <panel name="panel_profile_classifieds" label="Classifieds" layout="topleft" class="panel_profile_classifieds" filename="panel_profile_classifieds.xml" help_topic="profile_classified_tab" />
+            <panel name="panel_profile_firstlife" label="Real Life" layout="topleft" class="panel_profile_firstlife" filename="panel_profile_firstlife.xml" help_topic="profile_firstlife_tab" />
+            <panel name="panel_profile_notes" label="My Notes" layout="topleft" class="panel_profile_notes" filename="panel_profile_notes.xml" help_topic="profile_notes_tab" />
+        </tab_container>
+    </panel>
+</floater>
