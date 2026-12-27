@@ -152,7 +152,7 @@ LLStatusBar::LLStatusBar(const LLRect& rect)
         updateBalancePanelPosition();
         const S32 search_width = roomy ? 164 : 110;
         place(mSearchPanel, search_width, 22, 0);
-        mFilterEdit->reshape(search_width, 22);
+        mFilterEdit->setShape(mSearchPanel->getLocalRect());
         updateMenuSearchPosition();
     }
 }

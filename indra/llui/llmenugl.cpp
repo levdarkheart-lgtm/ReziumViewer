@@ -1691,7 +1691,7 @@ void LLMenuItemBranchDownGL::draw( void )
     {
         color = mDisabledColor.get();
     }
-    const S32 baseline = getRect().getHeight() > 20
+    const S32 baseline = MENU_BAR_HEIGHT > 20 && getRect().getHeight() == MENU_BAR_HEIGHT
         ? (getRect().getHeight() - getFont()->getLineHeight()) / 2
         : LABEL_BOTTOM_PAD_PIXELS;
     // Through the cache, as the items inside a menu are. These are the names

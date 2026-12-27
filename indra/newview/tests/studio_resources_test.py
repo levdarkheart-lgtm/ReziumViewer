@@ -95,6 +95,50 @@ class StudioResources(unittest.TestCase):
         self.assertGreater(windows, 0)
         print(f"Checked active and inactive backgrounds of {windows} window layouts")
 
+    def test_notification_geometry(self):
+        for name, icon, detail in (("stream_info", "music_icon", "stream_details"),
+                                   ("online_status", "avatar_icon", "presence_label")):
+            root = ET.parse(STUDIO / XUI / f"panel_{name}_toast.xml").getroot()
+            def box(key):
+                child = root.find(f"./*[@name='{key}']")
+                top, height = (int(child.get(attr)) for attr in ("top", "height"))
+                return int(child.get("left")), top, top + height
+            x, y, bottom = box(icon)
+            title_x, top, baseline = box("message")
+            detail_x, start, end = box(detail)
+            self.assertEqual(y + bottom, int(root.get("height")))
+            self.assertEqual(title_x - (x + bottom - y), x)
+            self.assertEqual(top, y)
+            self.assertGreaterEqual(detail_x, title_x)
+            self.assertGreaterEqual(start, baseline)
+            self.assertLessEqual(abs(end - bottom), 1)
+            for item in ("message", detail):
+                text = root.find(f"./text[@name='{item}']")
+                self.assertEqual(int(text.get("right")), -x)
+                self.assertEqual(text.get("use_ellipses"), "true")
+        chat = ET.parse(STUDIO / XUI / "panel_chat_item.xml")
+        portrait = chat.find("avatar_icon")
+        margin = int(portrait.get("left"))
+        self.assertEqual(int(chat.find("text_chat").get("left")), 2 * margin + int(portrait.get("width")))
+
+    def test_portrait_and_folder_slots(self):
+        for name in ("avatar_list_item", "conversation_list_item", "chat_header"):
+            root = ET.parse(STUDIO / XUI / f"panel_{name}.xml").getroot()
+            avatar = root.find("avatar_icon")
+            side = int(avatar.get("width"))
+            self.assertEqual(side, int(avatar.get("height")))
+            self.assertGreaterEqual(side, 30)
+            self.assertEqual(side + 2 * int(avatar.get("top")), int(root.get("height")))
+        for kind in ("folder_view_item", "inbox_folder_view_item", "inbox_folder_view_folder"):
+            item = ET.parse(STUDIO / XUI / "widgets" / f"{kind}.xml").getroot()
+            self.assertEqual(int(item.get("icon_width")), 24)
+            self.assertEqual(int(item.get("item_height")), 24 + 2 * int(item.get("item_top_pad")))
+        textures = entries(STUDIO / "textures/textures.xml")
+        for key in ("Inv_FolderOpen", "Inv_FolderClosed", "StudioMusic", "StudioObjectSender", "StudioPresence"):
+            png = Path("textures") / textures[key].get("file_name")
+            for layer in (STUDIO, MIDNIGHT):
+                self.assertTrue((layer / png).is_file(), (key, layer))
+
     def test_shared_contracts(self):
         def layout(name):
             return ET.parse(STUDIO / XUI / name).getroot()

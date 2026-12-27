@@ -31,6 +31,7 @@
 #include "alparamfingerprint.h"
 #include "alstudio.h"
 #include "alportrait.h"
+#include "lllayoutstack.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
 
@@ -335,6 +336,9 @@ static int checkAppearance(const std::string& theme)
     for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600)})
     {
         root.reshape(size.mX, size.mY);
+        // Classic centers its progress panel with nested stacks. Mirror
+        // the frame layout pass before inspecting child screen positions.
+        LLLayoutStack::updateClass();
         const LLRect bounds = progress->calcScreenRect();
         const auto checkControl = [&](const char* name)
         {
@@ -353,6 +357,28 @@ static int checkAppearance(const std::string& theme)
             const auto* quit = progress->findChildView("cancel_btn");
             expect(bar && quit && bar->calcScreenRect().mRight < quit->calcScreenRect().mLeft,
                    "progress clear of Quit");
+        }
+    }
+    if (studio)
+    {
+        MainPanel toast;
+        if (!toast.buildFromFile("panel_stream_info_toast.xml")) return 1;
+        auto* badge = toast.findChildView("music_icon");
+        auto* station = toast.findChildView("message");
+        auto* detail = toast.findChildView("stream_details");
+        if (!badge || !station || !detail) return 1;
+        for (auto width : {264, 312, 200})
+        {
+            toast.reshape(width, toast.getRect().getHeight());
+            const auto icon = badge->getRect();
+            const auto title = station->getRect();
+            const auto info = detail->getRect();
+            expect(icon.getWidth() == icon.getHeight() && icon.mLeft == 12 &&
+                   icon.getCenterY() == toast.getLocalRect().getCenterY(), "stream badge alignment");
+            expect(title.mLeft == info.mLeft && title.mLeft == icon.mRight + 12 &&
+                   title.mRight == width - 12 && info.mRight == title.mRight &&
+                   title.mBottom >= info.mTop && title.mTop == icon.mTop &&
+                   std::abs(info.mBottom - icon.mBottom) <= 1, "stream text alignment");
         }
     }
     // All wedges face the same way, the core covers a disc, and the
