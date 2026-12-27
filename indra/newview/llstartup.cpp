@@ -1139,12 +1139,19 @@ bool idle_startup()
         // STATE_LOGIN_SHOW state if we've gone backwards
         mLoginStatePastUI = true;
 
-        // Don't do anything.  Wait for the login view to call the login_callback,
-        // which will push us to the next state.
-
-        // display() function will be the one to run do_startup_frame()
-        // Sleep so we don't spin the CPU
-        ms_sleep(1);
+        // A static login screen can otherwise redraw hundreds of times a
+        // second in the foreground. Budget only the time left after rendering
+        // and event handling. Do not accumulate missed frames or pace login
+        // progress, world rendering or background iterations a second time.
+        using Clock = std::chrono::steady_clock;
+        static auto last_login_frame = Clock::now();
+        constexpr auto interval = std::chrono::microseconds(1'000'000 / 60);
+        const auto remaining = last_login_frame + interval - Clock::now();
+        if (remaining > Clock::duration::zero())
+        {
+            ms_sleep(static_cast<U32>(std::chrono::ceil<std::chrono::milliseconds>(remaining).count()));
+        }
+        last_login_frame = Clock::now();
         return false;
     }
 
