@@ -39,6 +39,7 @@
 #include "linden_common.h"
 
 #include "llmenugl.h"
+#include "alstudio.h"
 
 #include "llgl.h"
 #include "llmath.h"
@@ -1690,17 +1691,16 @@ void LLMenuItemBranchDownGL::draw( void )
     {
         color = mDisabledColor.get();
     }
-    // Munus are all of the same size, so fixed offset works here,
-    // but it won't work if somebody decides to use different font
-    // todo: adjust logic to work of rect and font height
-    //
+    const S32 baseline = getRect().getHeight() > 20
+        ? (getRect().getHeight() - getFont()->getLineHeight()) / 2
+        : LABEL_BOTTOM_PAD_PIXELS;
     // Through the cache, as the items inside a menu are. These are the names
     // along the top of the window, drawn on every frame the viewer runs, and
     // going to the font direct meant shaping every one of them on every one of
     // those frames. A colour that changes on hover is rewritten over the
     // glyphs rather than reshaping them.
     mLabelBuffer.setSource(&mLabel, mLabel.getGeneration());
-    mLabelBuffer.renderBytes( getFont(), mLabel.getString(), 0, (F32)getRect().getWidth() / 2.f, (F32)LABEL_BOTTOM_PAD_PIXELS, color,
+    mLabelBuffer.renderBytes( getFont(), mLabel.getString(), 0, (F32)getRect().getWidth() / 2.f, (F32)baseline, color,
                    LLFontGL::HCENTER, LLFontGL::BOTTOM, LLFontGL::NORMAL, LLFontGL::NO_SHADOW, S32_MAX, S32_MAX, NULL, false, false);
 
 
@@ -1720,7 +1720,7 @@ void LLMenuItemBranchDownGL::draw( void )
             S32 x_offset = ll_round((F32)getRect().getWidth() / 2.f - (F32)labelWidth() / 2.f);
             S32 x_begin = x_offset + labelWidth(0, key_begin);
             S32 x_end = x_offset + labelWidth(0, key_end);
-            gl_line_2d(x_begin, LABEL_BOTTOM_PAD_PIXELS, x_end, LABEL_BOTTOM_PAD_PIXELS);
+            gl_line_2d(x_begin, baseline, x_end, baseline);
         }
     }
 }
@@ -3718,7 +3718,8 @@ bool LLMenuBarGL::appendMenu( LLMenuGL* menu )
     p.disabled_color=LLUIColorTable::instance().getColor("MenuItemDisabledColor");
     p.highlight_bg_color=LLUIColorTable::instance().getColor("MenuItemHighlightBgColor");
     p.highlight_fg_color=LLUIColorTable::instance().getColor("MenuItemHighlightFgColor");
-    p.font = menu->getFont();
+    p.font = ALViewerTheme::active() && getName() == "Main Menu"
+        ? LLFontGL::getFontSansSerif() : menu->getFont();
 
     LLMenuItemBranchDownGL* branch = LLUICtrlFactory::create<LLMenuItemBranchDownGL>(p);
     success &= branch->addToAcceleratorList(&mAccelerators);

@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llstatusbar.h"
+#include "alstudio.h"
 
 // viewer includes
 #include "alpanelaopulldown.h"
@@ -123,6 +124,37 @@ LLStatusBar::LLStatusBar(const LLRect& rect)
     setMouseOpaque(false);
 
     buildFromFile("panel_status_bar.xml");
+    if (ALViewerTheme::active())
+    {
+        // Lay out right to left once. The existing top/right anchors then
+        // track window resizes and the balance keeps its live width.
+        reshape(rect.getWidth(), rect.getHeight());
+        const S32 height = rect.getHeight();
+        const bool roomy = rect.getWidth() >= 1280;
+        S32 end = rect.getWidth() - 8;
+        auto place = [&](LLView* view, S32 width, S32 h, S32 gap)
+        {
+            LLRect box;
+            box.setLeftTopAndSize(end - width, (height + h) / 2, width, h);
+            view->setShape(box);
+            end -= width + gap;
+        };
+        place(mTextFPS, 54, 22, 4);
+        for (auto name : {"quick_settings_btn", "volume_btn", "media_toggle_btn",
+                          "ao_btn", "presets_icon_graphic", "presets_icon_camera"})
+        {
+            place(getChildView(name), roomy ? 19 : 16, roomy ? 19 : 16, roomy ? 10 : 6);
+        }
+        mTextTime->setFont(LLFontGL::getFontSansSerif());
+        place(mTextTime, roomy ? 106 : 92, 18, 8);
+        place(mBalanceBG, mBalanceBG->getRect().getWidth(), 22, 12);
+        mBoxBalance->setFont(LLFontGL::getFontSansSerif());
+        updateBalancePanelPosition();
+        const S32 search_width = roomy ? 164 : 110;
+        place(mSearchPanel, search_width, 22, 0);
+        mFilterEdit->reshape(search_width, 22);
+        updateMenuSearchPosition();
+    }
 }
 
 LLStatusBar::~LLStatusBar()

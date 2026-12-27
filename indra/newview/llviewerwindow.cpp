@@ -2637,6 +2637,19 @@ void LLViewerWindow::initWorldUI()
     LLNavigationBar* navbar = LLNavigationBar::getInstance();
     if (!gStatusBar)
     {
+        // The pre-login strip is independent. Only grow the world header
+        // once the viewer has switched from the login menu to the main one.
+        if (ALViewerTheme::active())
+        {
+            MENU_BAR_HEIGHT = 30;
+            const S32 width = mStatusBarContainer->getRect().getWidth();
+            mStatusBarContainer->reshape(width, MENU_BAR_HEIGHT);
+            mNavBarContainer->setOrigin(0, -mNavBarContainer->getRect().getHeight());
+            auto* holder = mStatusBarContainer->getChildView("menu_bar_holder");
+            holder->setShape(mStatusBarContainer->getLocalRect());
+            gMenuBarView->setRect(holder->getLocalRect());
+            gMenuBarView->arrangeAndClear();
+        }
         // Status bar
         gStatusBar = new LLStatusBar(mStatusBarContainer->getLocalRect());
         gStatusBar->setFollows(FOLLOWS_LEFT | FOLLOWS_TOP | FOLLOWS_RIGHT);
