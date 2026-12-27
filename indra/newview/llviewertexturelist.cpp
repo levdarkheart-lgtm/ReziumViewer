@@ -31,6 +31,7 @@
 
 #include "llviewertexturelist.h"
 #include "alretinaicon.h"
+#include "alrecentportraits.h"
 #include "alstudio.h"
 
 #include "altexturepressurequeue.h"
@@ -110,6 +111,7 @@ struct TexturePublicationCensus
     U64 redundant_raw_input_bytes = 0;
 };
 static TexturePublicationCensus sTexturePublicationCensus;
+static ALPortrait::Recent sRecentPortraits;
 
 LLViewerTextureList gTextureList;
 
@@ -396,6 +398,7 @@ void LLViewerTextureList::shutdown()
     updateNativeStreamingBacklog();
     mFastCacheList.clear();
     mFastCachePending.clear();
+    sRecentPortraits.clear();
 
     mImages.clear();
 
@@ -1196,11 +1199,22 @@ void LLViewerTextureList::updateImageDecodePriority(LLViewerFetchedTexture* imag
     S32 num_refs = imagep->getNumRefs();
     if (num_refs <= min_refs && flush_images)
     {
-        if (imagep->getLastReferencedTimer()->getElapsedTimeF32() > lazy_flush_timeout)
+        const F32 idle = imagep->getLastReferencedTimer()->getElapsedTimeF32();
+        if (idle > lazy_flush_timeout)
         {
-            // Remove the unused image from the image list
-            deleteImage(imagep);
-            return;
+            // A status notification often follows closing Friends. Reuse
+            // the scaled image without retaining failed loads or pinning
+            // world textures that happen to have the same asset ID.
+            const bool keep = imagep->getTextureListType() == TEX_LIST_SCALE &&
+                imagep->getBoostLevel() == LLViewerTexture::BOOST_ICON &&
+                imagep->hasGPUTexture() && !imagep->isMissingAsset() &&
+                sRecentPortraits.keep(imagep->getID(), imagep->getWidth(), imagep->getHeight(),
+                                      idle, LLViewerTexture::sDesiredDiscardBias > BIAS_TRS_ON_SCREEN);
+            if (!keep)
+            {
+                deleteImage(imagep);
+                return;
+            }
         }
     }
     else
@@ -1871,6 +1885,10 @@ void LLUIImageList::cleanUp()
 LLUIImagePtr LLUIImageList::getUIImageByID(const LLUUID& image_id, S32 priority)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_TEXTURE;
+    if (priority == LLGLTexture::BOOST_ICON && ALViewerTheme::active())
+    {
+        sRecentPortraits.requested(image_id);
+    }
     // use id as image name
     std::string image_name = image_id.asString();
 

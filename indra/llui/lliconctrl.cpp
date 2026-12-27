@@ -41,6 +41,7 @@
 #include "llwindow.h"
 
 #include "llgltexture.h"
+#include "llimagegl.h"
 
 static LLDefaultChildRegistry::Register<LLIconCtrl> r("icon");
 
@@ -97,7 +98,26 @@ namespace
 bool drawPortrait(const LLUIImage& photo, const LLRect& rect, const LLColor4& color)
 {
     const auto& texture = photo.getImage();
-    if (!texture || texture->getWidth(0) <= 0 || texture->getHeight(0) <= 0) return false;
+    if (!texture) return false;
+    const auto* backing = texture->getGLTexture();
+    if (!backing || !backing->getHasGPUTexture())
+    {
+        // Preserve the texture slot's revival order even while drawing
+        // the local placeholder. Keep the requested image on the control.
+        texture->forceImmediateUpdate();
+        texture->setActive();
+        backing = texture->getGLTexture();
+        if (!backing || !backing->getHasGPUTexture())
+        {
+            if (const auto fallback = LLUI::getUIImage("StudioPortrait"))
+            {
+                fallback->draw(rect, color);
+                return true;
+            }
+            return false;
+        }
+    }
+    if (texture->getWidth(0) <= 0 || texture->getHeight(0) <= 0) return false;
     const F32 w = photo.getWidth(), h = photo.getHeight();
     if (w <= 0.f || h <= 0.f) return false;
 

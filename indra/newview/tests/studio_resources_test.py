@@ -135,6 +135,15 @@ class StudioResources(unittest.TestCase):
                 self.assertGreaterEqual(width, 2 * int(slot.get("width")))
                 self.assertEqual(png[25], 6)  # RGBA
 
+    def test_portrait_placeholder(self):
+        image = entries(STUDIO / "textures/textures.xml")["StudioPortrait"]
+        self.assertEqual(image.get("preload"), "true")
+        for palette in (STUDIO, MIDNIGHT):
+            with self.subTest(palette=palette):
+                png = (palette / "textures" / image.get("file_name")).read_bytes()
+                self.assertEqual(struct.unpack(">II", png[16:24]), (128, 128))
+                self.assertEqual(png[25], 6)
+
     def test_notification_geometry(self):
         for name, icon, detail in (("stream_info", "music_icon", "stream_details"),
                                    ("online_status", "avatar_icon", "presence_label")):

@@ -32,6 +32,7 @@
 #include "alstudio.h"
 #include "almenulabel.h"
 #include "alportrait.h"
+#include "alrecentportraits.h"
 #include "alretinaicon.h"
 #include "lllayoutstack.h"
 #include "alxuischema.h"
@@ -396,6 +397,28 @@ static int checkAppearance(const std::string& theme)
     expect(ALPortrait::pixels(32, 1.f) == 32 && ALPortrait::pixels(30, 2.f) == 60 &&
            ALPortrait::pixels(32, 2.f) == 64 && ALPortrait::pixels(40, 2.f) == 80 &&
            ALPortrait::pixels(64, 3.f) == 128, "portrait backing pixel budget");
+    ALPortrait::Recent recent;
+    const auto first = LLUUID::generateNewID();
+    const auto second = LLUUID::generateNewID();
+    expect(!recent.keep(first, 80, 80, 31.f, false), "unrequested photo");
+    recent.requested(first);
+    recent.requested(second);
+    for (size_t i = 2; i < ALPortrait::Recent::capacity; ++i)
+    {
+        recent.requested(LLUUID::generateNewID());
+    }
+    recent.requested(first);
+    recent.requested(LLUUID::null);
+    expect(recent.keep(second, 80, 80, 31.f, false), "repeat and null use no extra slot");
+    recent.requested(LLUUID::generateNewID());
+    expect(recent.keep(first, 128, 128, 599.f, false) &&
+           !recent.keep(second, 80, 80, 31.f, false), "least recently requested photo evicted");
+    expect(!recent.keep(first, 80, 80, 600.f, false) &&
+           !recent.keep(first, 80, 80, 31.f, true) &&
+           !recent.keep(first, 0, 80, 31.f, false) &&
+           !recent.keep(first, 80, 129, 31.f, false), "idle, pressure and size limits");
+    recent.clear();
+    expect(!recent.keep(first, 80, 80, 31.f, false), "portrait cache shutdown");
     // All wedges face the same way, the core covers a disc, and the
     // antialias fringe ends in transparent vertices at unit radius.
     const auto& mesh = ALPortrait::triangles();
