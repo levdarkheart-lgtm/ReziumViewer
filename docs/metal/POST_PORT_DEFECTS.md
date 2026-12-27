@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-904 -->
+<!-- next-defect-id: PPD-906 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21870,3 +21870,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered before repair. The older session also had CEF tab recovery warnings. No causal connection established.
 - 2026-12-27 · Separate notes and media controls. Shared parcel URLs transfer on explicit selection and do not get a second automatic player. ASan/UBSan routing checks passed. The native audio suite passed against loopback. Authenticated playback is pending.
+
+## PPD-904 — Studio Conversations mixes toolbar, selection and compact rail styles
+
+- Status: open
+- Confirmation: reported
+- Owner: Conversations layout
+- Discovered: 2026-12-27
+- Original reference: The 70469 owner screenshots show a separate raised control strip, rectangular outlined selection, mismatched nearby icon, offset expand button and ellipsized title in the narrow rail. See PPD-881, 887, 891 and 894.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Match the People selection and toolbar heights, align both compact states and preserve the original controls.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the owner review before implementation.
+
+## PPD-905 — Unread conversations need a distinct persistent portrait indicator
+
+- Status: open
+- Confirmation: reported
+- Owner: Conversation notifications
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 requests an animated tracing ring on each unread sender. The selected and flashing sessions currently share a highlight path.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Connect a motion-aware indicator to the unread lifecycle, including inactive, compact and reopened sessions.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the owner review before implementation.

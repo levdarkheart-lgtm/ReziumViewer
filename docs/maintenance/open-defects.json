@@ -4099,6 +4099,18 @@
       "title": "Parcel music button starts nearby media and duplicates shared streams",
       "status": "ready_for_owner",
       "next_action": "Listen on the owner parcel and check a different video, pause and retry, permissions, crossing and empty music state."
+    },
+    {
+      "id": "PPD-904",
+      "title": "Studio Conversations mixes toolbar, selection and compact rail styles",
+      "status": "open",
+      "next_action": "Match the People selection and toolbar heights, align both compact states and preserve the original controls."
+    },
+    {
+      "id": "PPD-905",
+      "title": "Unread conversations need a distinct persistent portrait indicator",
+      "status": "open",
+      "next_action": "Connect a motion-aware indicator to the unread lifecycle, including inactive, compact and reopened sessions."
     }
   ]
 }
