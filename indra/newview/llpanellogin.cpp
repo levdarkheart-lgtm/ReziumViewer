@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llpanellogin.h"
+#include "allogingallery.h"
 #include "lllayoutstack.h"
 
 #include "indra_constants.h"        // for key and mask constants
@@ -325,6 +326,8 @@ LLPanelLogin::LLPanelLogin(const LLRect &rect,
     // get the web browser control
     mWebBrowser = getChild<LLMediaCtrl>("login_html");
     mWebBrowser->addObserver(this);
+    mLayoutConnection = gSavedSettings.getControl("ReziumCinematicLogin")->getSignal()->connect(
+        [](LLControlVariable*, const LLSD&, const LLSD&) { LLPanelLogin::loadLoginPage(); });
 
     loadLoginPage();
 
@@ -773,6 +776,7 @@ void LLPanelLogin::updateLocationSelectorsVisibility()
             grid_txt->setVisible(show_server);
         }
         sInstance->collapseGridPanel(!show_server);
+        if (sInstance->mGallery) sInstance->mGallery->arrange();
     }
 }
 
@@ -942,9 +946,35 @@ void LLPanelLogin::loadLoginPage()
 
     gViewerWindow->setMenuBackgroundColor(false, !LLGridManager::getInstance()->isInProductionGrid());
 
+    // A named grid or an explicit login page must keep its own content.
+    auto* panel = sInstance;
+    bool cinematic = gSavedSettings.getBOOL("ReziumCinematicLogin") && force_login_url.empty() &&
+                     LLGridManager::instance().isInProductionGrid() &&
+                     login_page.asString() == "https://viewer-splash-v2.secondlife.com/";
+    if (cinematic && panel->mWebBrowser)
+    {
+        if (!panel->mGallery)
+        {
+            panel->mWebBrowser->unloadMediaSource();
+            panel->mForceRefresh = false;
+            panel->mGallery = new ALLoginGallery(*panel);
+            panel->addChild(panel->mGallery);
+            panel->getChildView("main_stack")->setVisible(false);
+        }
+        return;
+    }
+    bool restoring = panel->mGallery != nullptr;
+    if (restoring)
+    {
+        panel->mGallery->restoreForm();
+        delete panel->mGallery;
+        panel->mGallery = nullptr;
+        panel->getChildView("main_stack")->setVisible(true);
+    }
+
     if (sInstance->mWebBrowser)
     {
-        if (sInstance->mWebBrowser->getCurrentNavUrl() != login_uri.asString())
+        if (restoring || sInstance->mWebBrowser->getCurrentNavUrl() != login_uri.asString())
         {
             LL_DEBUGS("AppInit") << "loading:    " << login_uri << LL_ENDL;
             sInstance->mWebBrowser->navigateTo(login_uri.asString(), "text/html");

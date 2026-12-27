@@ -9,6 +9,19 @@
   bg_opaque_color="DkGrayLogin"
   background_opaque="true"
   width="1024">
+  <panel.string name="hot">Hot Spots</panel.string>
+  <panel.string name="new">New</panel.string>
+  <panel.string name="featured">Featured</panel.string>
+  <panel.string name="events">Events ↗</panel.string>
+  <panel.string name="status">Status ↗</panel.string>
+  <panel.string name="online">[COUNT] online in Second Life · At opening</panel.string>
+  <panel.string name="offline_count">Online count unavailable</panel.string>
+  <panel.string name="one_person">1 person</panel.string>
+  <panel.string name="people">[COUNT] people</panel.string>
+  <panel.string name="unknown_count">Count unavailable</panel.string>
+  <panel.string name="loading">Finding destinations…</panel.string>
+  <panel.string name="no_results">No destinations. Choose a tab to retry.</panel.string>
+  <panel.string name="visit">Log in and visit</panel.string>
   <panel.string
     name="forgot_password_url">
     http://secondlife.com/account/request.php

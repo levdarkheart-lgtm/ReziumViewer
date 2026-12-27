@@ -713,6 +713,9 @@ if(AL_BUILD_VIEWER)
     llpanellandmarkinfo.cpp
     llpanellandmarks.cpp
     llpanellandmedia.cpp
+    alloginart.mm
+    allogindata.cpp
+    allogingallery.cpp
     llpanellogin.cpp
     llpanelloginlistener.cpp
     llpanelmaininventory.cpp
@@ -1604,6 +1607,9 @@ if(AL_BUILD_VIEWER)
     llpanellandmarkinfo.h
     llpanellandmarks.h
     llpanellandmedia.h
+    alloginart.h
+    allogindata.h
+    allogingallery.h
     llpanellogin.h
     llpanelloginlistener.h
     llpanelmaininventory.h
@@ -2200,13 +2206,14 @@ if(AL_BUILD_VIEWER)
       DEPENDS alnativeimtranslation.swift alnativeimtranslation.h VERBATIM)
     add_custom_target(alnativeimtranslation DEPENDS "${al_im_translation_archive}")
     add_dependencies(${AL_VIEWER_BINARY_NAME} alnativeimtranslation)
+    set_source_files_properties(alloginart.mm PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     find_library(IOSURFACE_FRAMEWORK IOSurface)
     find_library(COREGRAPHICS_FRAMEWORK CoreGraphics)
     target_link_libraries(
       ${AL_VIEWER_BINARY_NAME}
       PRIVATE almetal "${al_im_translation_archive}" ${IOSURFACE_FRAMEWORK} ${COREGRAPHICS_FRAMEWORK}
         "-L${al_im_swift_runtime}" "-L/usr/lib/swift" "-Wl,-rpath,/usr/lib/swift"
-        "-framework AppKit" "-framework SwiftUI" "-framework Translation" "-framework NaturalLanguage"
+        "-framework ImageIO" "-framework AppKit" "-framework SwiftUI" "-framework Translation" "-framework NaturalLanguage"
     )
   endif()
 
@@ -2536,6 +2543,11 @@ elseif(AL_BUILD_TESTS)
 endif()
 
 if(AL_BUILD_TESTS)
+  add_executable(allogindata_test tests/allogindata_test.cpp allogindata.cpp alloginart.mm)
+  target_link_libraries(allogindata_test PRIVATE al::flags llcommon
+      "-framework ImageIO" "-framework AppKit" "-framework CoreGraphics")
+  add_test(NAME newview/login_gallery COMMAND allogindata_test)
+
   add_executable(alnativeimtranslationpolicy_test tests/alnativeimtranslationpolicy_test.cpp)
   target_link_libraries(alnativeimtranslationpolicy_test PRIVATE al::flags)
   add_test(NAME newview/native_im_translation_policy COMMAND alnativeimtranslationpolicy_test)

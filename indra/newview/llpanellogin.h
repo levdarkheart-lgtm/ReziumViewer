@@ -33,6 +33,7 @@
 
 class LLLineEditor;
 class LLUIImage;
+class ALLoginGallery;
 class LLPanelLoginListener;
 class LLSLURL;
 class LLCredential;
@@ -159,7 +160,9 @@ private:
     LLLayoutPanel* mGridPanel;
     LLLayoutStack* mLoginStack;
 
-    LLMediaCtrl* mWebBrowser;
+    LLMediaCtrl* mWebBrowser = nullptr;
+    ALLoginGallery* mGallery = nullptr;
+    boost::signals2::scoped_connection mLayoutConnection;
 };
 
 #endif
