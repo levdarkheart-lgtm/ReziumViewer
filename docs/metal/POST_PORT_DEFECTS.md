@@ -21481,6 +21481,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Observed aligned menus, search, wallet, clock, media and FPS on the live Graphite header at full window width. Narrower sizes and interactions remain open.
 - 2026-12-27 · Reopened after the owner supplied a 70422 Graphite crop. At 2× the 60 pixel bar has 22–23 pixels above the English labels and 20 below the baseline, 16 below the two descenders. Lettering centers by brightness are at y = 31.99–32.95 from the top. Prior full-window review missed this offset. The draw path truncates a line box in logical points before the font adds its descent.
+- 2026-12-27 · Owner's later Search Menus crop shows the magnifier high in its field. The XUI creates an 18 point editor and top-following controls. Studio grows it to 22 after construction. Include both magnifier and clear targets in the header check.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
