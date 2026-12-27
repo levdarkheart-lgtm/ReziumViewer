@@ -61,6 +61,18 @@ class StudioResources(unittest.TestCase):
             self.assertIn("Studio"+key, textures)
             self.assertIn("Studio"+key+"Hover", textures)
 
+    def test_traditional_header_clears_the_login_menu(self):
+        menu = ET.parse(DEFAULT / XUI / "menu_login.xml").getroot()
+        panel = ET.parse(DEFAULT / XUI / "panel_login.xml").find(".//*[@name='ui_container']")
+        logo = panel.find("./icon[@name='rezium_logo']")
+        self.assertEqual(2 * int(logo.get("left")) + int(logo.get("width")), int(panel.get("width")))
+        bottom = int(menu.get("height")) + 8
+        for key in ("rezium_logo", "rezium_title", "rezium_tagline", "text_field_bg1"):
+            element = panel.find(f"./*[@name='{key}']")
+            top = int(element.get("top"))
+            self.assertGreaterEqual(top, bottom, key)
+            bottom = top + int(element.get("height"))
+
     def test_login_controls_share_the_window_palette(self):
         images = entries(STUDIO / "textures/textures.xml")
         for login, common in (("PushButton_Login", "StudioPrimary"), ("PushButton_Sign", "PushButton_Off"),
