@@ -21784,3 +21784,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Registered from the running 70434 owner review without adjusting their scene, Look, light or profile.
+- 2026-12-27 · Intermediate 70447. Real XUI at 260 points leaves a negative 20 point gap between Layout and Log scale and gives the worst HDR line only 244 of its required 260 points. Correct before owner review.
+
+## PPD-900 — Incomplete water transaction during the 70434 owner session
+
+- Status: open
+- Confirmation: reported
+- Owner: Native world water submission
+- Discovered: 2026-12-27
+- Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
+- Next action: Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report.
+- Verification: Log and source review only. No causal link to the appearance of the coat, the sky or grading.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
