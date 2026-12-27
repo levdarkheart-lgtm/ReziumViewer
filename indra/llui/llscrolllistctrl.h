@@ -322,8 +322,8 @@ public:
     void setDrawStripes(bool b)                 { mDrawStripes = b; }
     void setColumnPadding(const S32 c)          { mColumnPadding = c; }
     S32  getColumnPadding() const               { return mColumnPadding; }
-    void setRowPadding(const S32 c)             { mColumnPadding = c; }
-    S32  getRowPadding() const                  { return mColumnPadding; }
+    void setRowPadding(const S32 c)             { mRowPadding = c; }
+    S32  getRowPadding() const                  { return mRowPadding; }
     void setCommitOnKeyboardMovement(bool b)    { mCommitOnKeyboardMovement = b; }
     void setCommitOnSelectionChange(bool b)     { mCommitOnSelectionChange = b; }
 // [SL:KB] - Patch: Control-ScrollList | Checked: Catznip-3.3

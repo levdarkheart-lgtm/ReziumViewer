@@ -78,6 +78,46 @@ static const LLUUID PARCEL_AUDIO_LIST_ITEM_UUID = LLUUID("DF4B020D-8A24-4B95-AB5
 //
 
 
+namespace
+{
+// Keep the selected row, its hit area and its text on the same centerline.
+// The base scroll list places text on the bottom edge of the padded row.
+class MediaSourceCell final : public LLScrollListText
+{
+public:
+    AL_VIEW_TYPE(MediaSourceCell, LLScrollListText);
+    MediaSourceCell(S32 width, S32 padding, const char* icon)
+        : LLScrollListText(Params().width(width)), mInset(padding / 2), mIcon(LLUI::getUIImage(icon))
+    {
+        setWidth(width);
+    }
+
+    void setWidth(S32 width) override
+    {
+        LLScrollListText::setWidth(width);
+        setTextWidth(llmax(0, width - TEXT_OFFSET - 8));
+    }
+
+    void draw(const LLColor4& color, const LLColor4& highlight) override
+    {
+        if (mIcon && getWidth() >= TEXT_OFFSET)
+            mIcon->draw(8, mInset + (getHeight() - 16) / 2, 16, 16, mUseColor ? mColor : color);
+        if (getTextWidth() > 0)
+        {
+            LLUI::pushMatrix();
+            LLUI::translate(TEXT_OFFSET, mInset);
+            LLScrollListText::draw(color, highlight);
+            LLUI::popMatrix();
+        }
+    }
+
+private:
+    static constexpr S32 TEXT_OFFSET = 31;
+    const S32 mInset;
+    LLUIImagePtr mIcon;
+};
+}
+
 LLPanelNearByMedia::LLPanelNearByMedia()
 :   mMediaList(NULL),
       mEnableAllCtrl(NULL),
@@ -342,6 +382,13 @@ LLScrollListItem* LLPanelNearByMedia::addListItem(const LLUUID &id)
     LLScrollListItem* new_item = mMediaList->addElement(row);
     if (NULL != new_item)
     {
+        if (ALViewerTheme::active() && !mDebugInfoVisible)
+        {
+            const char* icon = id == PARCEL_AUDIO_LIST_ITEM_UUID ? "ParcelMusic" :
+                               id == PARCEL_MEDIA_LIST_ITEM_UUID ? "NearbyMedia" : "StudioWebSource";
+            const S32 width = new_item->getColumn(NAME_COLUMN)->getWidth();
+            new_item->setColumn(NAME_COLUMN, new MediaSourceCell(width, mMediaList->getRowPadding(), icon));
+        }
         LLScrollListCheck* scroll_list_check = new_item->getColumn<LLScrollListCheck>(CHECKBOX_COLUMN);
         if (scroll_list_check)
         {

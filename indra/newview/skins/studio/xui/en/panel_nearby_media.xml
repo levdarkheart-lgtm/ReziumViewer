@@ -34,39 +34,39 @@
                left="16" right="-16" top="249" height="28">
             <layout_stack name="media_controls" follows="all" orientation="horizontal" animate="false"
                           left="0" top="0" width="344" height="28" border_size="8" mouse_opaque="false">
-                <layout_panel name="play" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="play" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
                     <button name="play_btn" image_overlay="Play_Off" top="0" left="0" height="28" width="36" tool_tip="Play selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Play" />
                     </button>
                 </layout_panel>
-                <layout_panel name="pause" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="pause" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
                     <button name="pause_btn" image_overlay="Pause_Off" top="0" left="0" height="28" width="36" tool_tip="Pause selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Pause" />
                     </button>
                 </layout_panel>
-                <layout_panel name="stop" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="stop" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
                     <button name="stop_btn" image_overlay="Stop_Off" top="0" left="0" height="28" width="36" tool_tip="Stop selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Stop" />
                     </button>
                 </layout_panel>
-                <layout_panel name="volume_slider_ctrl" auto_resize="true" min_width="100" width="156" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="volume_slider_ctrl" auto_resize="true" min_width="100" width="156" mouse_opaque="false">
                     <slider_bar name="volume_slider" left="0" top="0" width="156" height="28" increment="0.01"
                                 follows="left|right|top" tool_tip="Volume for selected source">
                         <slider_bar.commit_callback function="SelectedMediaCtrl.Volume" />
                     </slider_bar>
                 </layout_panel>
-                <layout_panel name="mute" auto_resize="false" min_width="28" width="28" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="mute" auto_resize="false" min_width="28" width="28" mouse_opaque="false">
                     <button name="mute_btn" image_selected="AudioMute_Off" image_unselected="Audio_Off" scale_image="false"
                             is_toggle="true" left="0" top="0" height="28" width="28" tool_tip="Mute selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Mute" />
                     </button>
                 </layout_panel>
-                <layout_panel name="zoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="zoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
                     <button name="zoom_btn" image_overlay="Zoom_Off" left="0" top="0" height="28" width="36" tool_tip="Zoom into selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Zoom" />
                     </button>
                 </layout_panel>
-                <layout_panel name="unzoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="unzoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
                     <button name="unzoom_btn" image_overlay="UnZoom_Off" left="0" top="0" height="28" width="36" tool_tip="Zoom back">
                         <button.commit_callback function="SelectedMediaCtrl.Unzoom" />
                     </button>

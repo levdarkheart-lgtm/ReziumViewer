@@ -1049,6 +1049,7 @@ void LLViewerMedia::setAllMediaPaused(bool val)
     }
 
     // remove play choice for current parcel
+    LLParcel* agent_parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
     if (agent_parcel && gAgent.getRegion())
     {
         LLViewerParcelAskPlay::getInstance()->resetSetting(gAgent.getRegion()->getRegionID(), agent_parcel->getLocalID());
