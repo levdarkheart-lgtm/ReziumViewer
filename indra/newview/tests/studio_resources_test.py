@@ -120,6 +120,21 @@ class StudioResources(unittest.TestCase):
             self.assertGreater(contrast(rgba("History"), bg), 10)
             self.assertLess(contrast(rgba("History"), bg), contrast(rgba("Ink"), bg))
 
+    def test_unknown_chat_sender_uses_round_badge(self):
+        images = entries(STUDIO / "textures/textures.xml")
+        badge = images["Unknown_Icon"].get("file_name")
+        self.assertEqual(badge, images["StudioObjectSender"].get("file_name"))
+        original = entries(DEFAULT / "textures/textures.xml")
+        self.assertNotEqual(badge, original["Unknown_Icon"].get("file_name"))
+        slot = ET.parse(STUDIO / XUI / "panel_chat_header.xml").find("avatar_icon")
+        for palette in (STUDIO, MIDNIGHT):
+            with self.subTest(palette=palette):
+                png = (palette / "textures" / badge).read_bytes()
+                width, height = struct.unpack(">II", png[16:24])
+                self.assertEqual(width, height)
+                self.assertGreaterEqual(width, 2 * int(slot.get("width")))
+                self.assertEqual(png[25], 6)  # RGBA
+
     def test_notification_geometry(self):
         for name, icon, detail in (("stream_info", "music_icon", "stream_details"),
                                    ("online_status", "avatar_icon", "presence_label")):

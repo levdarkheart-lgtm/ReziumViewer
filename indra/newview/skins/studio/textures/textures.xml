@@ -144,6 +144,8 @@
   <texture name="Inv_VersionFolderClosed" file_name="chrome/version.png" preload="false" />
   <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
   <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
+  <!-- Restored chat can lack a sender ID. Keep the same speech badge. -->
+  <texture name="Unknown_Icon" file_name="chrome/sender.png" preload="true" />
   <texture name="StudioMusic" file_name="chrome/music.png" preload="true" />
   <!-- Double-density flat icons retain logical button dimensions. -->
   <texture name="Arrow_Small_Down" file_name="chrome/Arrow_Small_Down@2x.png" preload="false" />
