@@ -21555,20 +21555,22 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-887 — Studio Conversations toolbar and portraits look soft on Retina
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio conversation controls and image sizing
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot of the Conversations window on Graphite 70416 shows visibly soft toolbar and composer glyphs, soft portrait detail and faint older text.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The 1680×1124 native crop shows a sharp title with visibly lower definition toolbar symbols. The selected row and chat headers now have round photos. Keep chat content private.
-- Next action: Inspect source versus physical image sizes, effective portrait requests and historical text. Verify Studio and Classic without changing the owner’s font, graphics or chat settings.
-- Verification: Pending
+- Next action: Confirm portraits and historical chat with the owner in both palettes. Compare the same conversation and monitor long text and voice states.
+- Verification: Local review 70422 at fa8bd37b88 passed the 12 focused checks and 152 resource comparisons. Observed the new line icons in the live fullscreen conversation header, rail and composer.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the supplied 70416 crop before repair. The initial visible differences do not establish that the text itself was rendered below drawable resolution.
+
+- 2026-12-27 · Replace 24 low resolution symbols with double-density local artwork. Request physical pixels for small Studio portraits and increase history contrast. No display, font size or world quality overrides.
 
 ## PPD-888 — Owner reports lower in-world FPS during Studio review
 
@@ -21579,10 +21581,11 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Original reference: Owner reported a significant FPS drop during 70416 after inspecting Conversations.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). Both builds reported Graphite, a 3456×1916 starting drawable, 1296×813 initial render resources and interpolation selected. 70416 shows several visible periods near 12–14 original FPS. Previous 70398 had periods near 16–19. The scenes, foreground intervals and launches were not matched. Some periods lack displayed samples when occluded. The direct shell launch has niceness +5 with zsh BG_NICE enabled.
 - Next action: Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876.
-- Verification: Pending
+- Verification: The paired owner intervals in 70416 averaged 21.56 displayed FPS with chat open and 21.50 with it closed. Three complete early intervals after relaunching 70422 averaged 30.79. No causal attribution. See the task ledger for collection limits.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Preserve the running ordinary session and its log. No graphics, Game Mode or power changes. AC power, no system thermal or performance warning recorded. No concurrent build during the reported interval.
+- 2026-12-27 · Restoring niceness in the live process was denied. Next launch used the normal priority and reached world entry. The authorized five-second Overview plus Thread Activity trace finalized but the collector flagged its raw limit. Bounded offline exports recovered CPU, thread and GPU layer tables. No per-pass GPU diagnosis or changes to rendering settings.
