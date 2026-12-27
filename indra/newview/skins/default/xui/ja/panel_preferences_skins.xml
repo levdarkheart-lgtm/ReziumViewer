@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <panel label="スキン" name="skins">
     <panel name="theme_styles">
+    <panel.string name="theme_active">現在のテーマ　[ACTIVE]</panel.string>
+    <panel.string name="theme_pending">[ACTIVE] を使用中。再起動で [NEXT] に切り替わります。</panel.string>
+    <panel.string name="theme_save">[ACTIVE] を使用中。「OK」を押して再起動すると [NEXT] に切り替わります。</panel.string>
         <text name="theme_heading" value="外観"/>
         <button name="theme_classic" label="クラシック"/>
         <button name="theme_studio" label="Studio"/>

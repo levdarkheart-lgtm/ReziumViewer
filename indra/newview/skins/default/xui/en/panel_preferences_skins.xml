@@ -10,6 +10,9 @@
  top="1"
  width="517">
   <panel name="theme_styles" follows="left|top" layout="topleft" left="0" top="0" width="510" height="265">
+    <panel.string name="theme_active">Active now — [ACTIVE]</panel.string>
+    <panel.string name="theme_pending">[ACTIVE] is active. Restart Rezium Viewer to use [NEXT].</panel.string>
+    <panel.string name="theme_save">[ACTIVE] is active. Choose OK and restart to use [NEXT].</panel.string>
     <text name="theme_heading" value="Appearance" font="SansSerifBold" left="28" top="16" width="155" height="20" />
     <button name="theme_classic" label="Classic" left="193" top="11" width="138" height="27" />
     <button name="theme_studio" label="Studio" left="334" top="11" width="138" height="27" />

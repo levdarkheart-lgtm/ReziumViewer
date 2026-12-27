@@ -577,6 +577,12 @@ bool LLFloaterPreference::postBuild()
         // The wider system time label needs space for the suffix and the disclosure arrow.
         mTimeFormatCombobox->reshape(88, mTimeFormatCombobox->getRect().getHeight());
         getChildView("language_textbox2")->translate(17, 0);
+        for (auto name : {"theme_classic", "theme_studio"})
+        {
+            auto* choice = getChild<LLButton>(name);
+            choice->setImageSelected(LLUI::getUIImage("StudioPrimary"));
+            choice->setSelectedLabelColor(LLUIColorTable::instance().getColor("StudioOnAccent"));
+        }
         auto* ok = getChild<LLButton>("OK");
         ok->setImageUnselected(LLUI::getUIImage("StudioPrimary"));
         ok->setImageSelected(LLUI::getUIImage("StudioPrimary"));
@@ -775,6 +781,23 @@ void LLFloaterPreference::showThemeSelection(const std::string& skin)
     getChild<LLButton>("theme_studio")->setToggleState(studio);
     getChild<LLButton>("theme_graphite")->setToggleState(skin == ALViewerTheme::graphite);
     getChild<LLButton>("theme_midnight")->setToggleState(skin == ALViewerTheme::midnight);
+
+    // Resources stay bound to the current launch. The picker may contain
+    // either a saved pending theme or a change that Cancel can still undo.
+    auto* styles = getChild<LLPanel>("theme_styles");
+    const auto label = [this](const std::string& id) -> std::string
+    {
+        if (!ALViewerTheme::isStudio(id)) return getChild<LLButton>("theme_classic")->getLabelUnselected();
+        return getChild<LLTextBox>(id == ALViewerTheme::midnight
+            ? "theme_midnight_label" : "theme_graphite_label")->getText();
+    };
+    const auto active = gDirUtilp->getSkinFolder();
+    LLStringUtil::format_map_t values;
+    values["[ACTIVE]"] = label(active);
+    values["[NEXT]"] = label(skin);
+    const auto message = skin == active ? "theme_active" :
+        skin == gSavedSettings.getString("SkinCurrent") ? "theme_pending" : "theme_save";
+    getChild<LLTextBox>("theme_restart")->setValue(styles->getString(message, values));
 }
 
 void LLFloaterPreference::reloadSkinList()
