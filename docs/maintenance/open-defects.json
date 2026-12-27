@@ -3959,44 +3959,44 @@
     {
       "id": "PPD-880",
       "title": "Studio displays only the destination during login",
-      "status": "investigating",
-      "next_action": "Trace the actual progress view and child visibility during sign-in. Verify both Studio palettes and the Classic control. Distinguish active from pending appearance changes."
+      "status": "ready_for_owner",
+      "next_action": "Confirm sign-in from the live login panel through world readiness, including narrow windows, long messages and Quit."
     },
     {
       "id": "PPD-881",
       "title": "Studio People rows retain the legacy square portraits",
-      "status": "investigating",
-      "next_action": "Restore the intended circular portraits and spacing to Studio avatar rows while preserving names, distance, actions, accessibility and Classic."
+      "status": "ready_for_owner",
+      "next_action": "Check Nearby, Friends, group and avatar chats with real photos, hover actions, permission icons, speaking indicator, history and composer."
     },
     {
       "id": "PPD-882",
       "title": "Studio menu bar still uses the compact legacy layout",
-      "status": "investigating",
-      "next_action": "Align the menu and status controls, improve spacing and type, and preserve the search, wallet, audio, FPS, debug menus and Classic layout."
+      "status": "ready_for_owner",
+      "next_action": "Check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths."
     },
     {
       "id": "PPD-883",
       "title": "Studio friendship toast has a misaligned square portrait",
-      "status": "investigating",
-      "next_action": "Align a round portrait with the name and localized status. Retain the online IM action."
+      "status": "ready_for_owner",
+      "next_action": "Verify a live friend transition in each direction and the online IM action. Check long display names and translations."
     },
     {
       "id": "PPD-884",
       "title": "Studio inventory retains the compact inherited folder visuals",
-      "status": "investigating",
-      "next_action": "Check larger folder art and row pitch, open and selected states, labels, item overlays and Classic."
+      "status": "ready_for_owner",
+      "next_action": "Check inventory expansion, renaming, shared folders, Inbox, overlays, selection, scrolling and narrow panels."
     },
     {
       "id": "PPD-885",
       "title": "Nearby chat toast has an unaligned legacy object icon",
-      "status": "investigating",
-      "next_action": "Check a custom object glyph, portrait alignment and natural wrapping across avatar, object and system messages. Preserve sender inspection, highlights and privacy."
+      "status": "ready_for_owner",
+      "next_action": "Inspect short and grouped chat, objects, links, sender inspection, privacy, wrapping and system messages in world."
     },
     {
       "id": "PPD-886",
       "title": "Stream notifications have empty lines and a misaligned music icon",
-      "status": "investigating",
-      "next_action": "Align the icon and text for both station-only and full metadata. Preserve the existing station click action and chat preference."
+      "status": "ready_for_owner",
+      "next_action": "Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names."
     }
   ]
 }
