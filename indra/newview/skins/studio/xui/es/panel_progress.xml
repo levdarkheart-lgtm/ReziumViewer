@@ -3,4 +3,5 @@
     <panel.string name="signing_in">Iniciando sesión</panel.string>
     <panel.string name="world_preparing">Preparando tu mundo…</panel.string>
     <panel.string name="world_ready">Entrando en el mundo…</panel.string>
+    <panel.string name="world_waiting">El mundo tarda más de lo esperado en cargar. Puedes esperar o salir y volver a intentarlo.</panel.string>
 </panel>

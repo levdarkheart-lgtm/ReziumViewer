@@ -3,4 +3,5 @@
     <panel.string name="signing_in">Anmeldung</panel.string>
     <panel.string name="world_preparing">Deine Welt wird vorbereitet…</panel.string>
     <panel.string name="world_ready">Welt wird betreten…</panel.string>
+    <panel.string name="world_waiting">Das Laden der Welt dauert länger als erwartet. Du kannst warten oder den Viewer beenden und es erneut versuchen.</panel.string>
 </panel>

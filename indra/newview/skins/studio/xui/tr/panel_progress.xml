@@ -3,4 +3,5 @@
     <panel.string name="signing_in">Giriş yapılıyor</panel.string>
     <panel.string name="world_preparing">Dünyanız hazırlanıyor…</panel.string>
     <panel.string name="world_ready">Dünyaya giriliyor…</panel.string>
+    <panel.string name="world_waiting">Dünyanın yüklenmesi beklenenden uzun sürüyor. Bekleyebilir veya çıkıp yeniden deneyebilirsiniz.</panel.string>
 </panel>

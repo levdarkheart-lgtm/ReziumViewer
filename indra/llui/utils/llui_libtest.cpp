@@ -346,7 +346,7 @@ static int checkAppearance(const std::string& theme)
     if (!card) return 1;
     auto layout_card = studio ? std::make_unique<ALSignInLayout>(*card) : nullptr;
     for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600),
-                      LLCoordGL(3440, 1440), LLCoordGL(400, 440), LLCoordGL(1024, 768)})
+                      LLCoordGL(3440, 1440), LLCoordGL(400, 440), LLCoordGL(320, 440), LLCoordGL(1024, 768)})
     {
         if (!studio && size.mX < 800) continue;
         root.reshape(size.mX, size.mY);
@@ -385,6 +385,7 @@ static int checkAppearance(const std::string& theme)
                     expect(group.contains(rect(name)), std::string("inside sign-in panel ") + name);
                 expect(group.mTop < bounds.mBottom + bounds.getHeight() / 2 || size.mX < 800,
                        "caption stays below the destination");
+                expect(rect("title_text").getWidth() >= 224, "localized heading width");
                 expect(rect("brand").mRight < rect("title_text").mLeft &&
                        rect("title_text").mLeft == rect("progress_text").mLeft &&
                        rect("title_text").mBottom > rect("progress_text").mTop, "aligned sign-in heading");

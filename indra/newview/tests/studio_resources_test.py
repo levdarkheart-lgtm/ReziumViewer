@@ -170,6 +170,18 @@ class StudioResources(unittest.TestCase):
                      "login_percent", "message_text"):
             self.assertIsNotNone(panel.find(f".//*[@name='{name}']"), name)
 
+    def test_sign_in_translations(self):
+        # The Studio strings layer is applied after the base language pack.
+        # Every overridden key must have a localized entry as well.
+        for filename, tag in (("strings.xml", "string"), ("panel_progress.xml", "panel.string")):
+            def keys(path):
+                return {el.get("name") for el in ET.parse(path / filename).findall(tag)
+                        if (el.text or "").strip()}
+            expected = keys(STUDIO / XUI)
+            for path in (DEFAULT / "xui").iterdir():
+                if (path / "strings.xml").is_file():
+                    self.assertSetEqual(expected, keys(STUDIO / "xui" / path.name), (filename, path.name))
+
     def test_chat_group_spacing_and_contrast(self):
         layout = ET.parse(STUDIO / XUI / "widgets/chat_history.xml").getroot()
         header = ET.parse(STUDIO / XUI / layout.get("message_header")).getroot()

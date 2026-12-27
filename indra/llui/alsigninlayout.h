@@ -30,8 +30,10 @@ public:
         if (width <= 0 || height <= 0) return;
         const S32 w = llclamp(width - 32, 1, mWidth);
         const bool compact = w < 560;
-        const S32 mark = compact ? 76 : mBrandSize;
-        const S32 indent = compact ? 84 : mIndent;
+        // Retain 224 points for localized headings at the smallest tested
+        // width. Only the mark contracts, keeping the type at display size.
+        const S32 mark = compact ? llclamp(w - 232, 56, 76) : mBrandSize;
+        const S32 indent = compact ? mark + 8 : mIndent;
         const S32 meter_x = compact ? 0 : indent;
         const S32 quit_width = mQuit.getRect().getWidth();
         const S32 meter_width = llmax(1, w - meter_x - quit_width - (compact ? 16 : 40));

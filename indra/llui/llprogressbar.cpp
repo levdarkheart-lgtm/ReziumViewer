@@ -53,12 +53,12 @@ LLProgressBar::Params::Params()
 
 LLProgressBar::LLProgressBar(const LLProgressBar::Params& p)
 :   LLUICtrl(p),
-    mImageBar(p.image_bar),
-    mImageFill(p.image_fill),
-    mColorBackground(p.color_bg()),
-    mColorBar(p.color_bar()),
     mPercentDone(0.f),
-    mPulse(p.pulse())
+    mPulse(p.pulse()),
+    mImageBar(p.image_bar),
+    mColorBar(p.color_bar()),
+    mColorBackground(p.color_bg()),
+    mImageFill(p.image_fill)
 {}
 
 LLProgressBar::~LLProgressBar()
