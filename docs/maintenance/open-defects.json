@@ -4103,14 +4103,32 @@
     {
       "id": "PPD-904",
       "title": "Studio Conversations mixes toolbar, selection and compact rail styles",
-      "status": "open",
-      "next_action": "Match the People selection and toolbar heights, align both compact states and preserve the original controls."
+      "status": "ready_for_owner",
+      "next_action": "Check both collapse orders, restore, drag, detach, keyboard navigation, mute, hover, selection and Nearby in world."
     },
     {
       "id": "PPD-905",
       "title": "Unread conversations need a distinct persistent portrait indicator",
+      "status": "ready_for_owner",
+      "next_action": "Check simultaneous IMs, mentions, suppression, Nearby alerts and focus in the live viewer. Compare Reduce Motion and Classic."
+    },
+    {
+      "id": "PPD-906",
+      "title": "Studio profiles lack visual hierarchy",
       "status": "open",
-      "next_action": "Connect a motion-aware indicator to the unread lifecycle, including inactive, compact and reopened sessions."
+      "next_action": "Review the requested design mockup in both palettes. Preserve profile permissions, links, actions, and self editing when implementing."
+    },
+    {
+      "id": "PPD-907",
+      "title": "Studio Places history crowds labels and actions",
+      "status": "open",
+      "next_action": "Review Places in the same design study. Keep search, sorting, folders, history and existing actions accessible."
+    },
+    {
+      "id": "PPD-908",
+      "title": "Teleport history in chat uses the old low resolution pin",
+      "status": "ready_for_owner",
+      "next_action": "Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world."
     }
   ]
 }

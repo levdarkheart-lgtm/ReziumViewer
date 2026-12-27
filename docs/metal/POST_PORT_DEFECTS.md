@@ -21816,6 +21816,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
+- 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 
@@ -21873,37 +21874,39 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-904 — Studio Conversations mixes toolbar, selection and compact rail styles
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Conversations layout
 - Discovered: 2026-12-27
 - Original reference: The 70469 owner screenshots show a separate raised control strip, rectangular outlined selection, mismatched nearby icon, offset expand button and ellipsized title in the narrow rail. See PPD-881, 887, 891 and 894.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Match the People selection and toolbar heights, align both compact states and preserve the original controls.
-- Verification: Pending.
+- Next action: Check both collapse orders, restore, drag, detach, keyboard navigation, mute, hover, selection and Nearby in world.
+- Verification: Local 70475. Private native LLUI fixture checked the two themes at minimum and wider pane widths and the compact toggle. Actual floater interactions still pending.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the owner review before implementation.
+- 2026-12-27 · Studio uses the People surfaces in list mode, a matching 25-point toolbar, and a centered sidebar control and close button in the narrow strip. The first fixture lacked registration for the menu button. Linking its native type corrected the fixture.
 
 ## PPD-905 — Unread conversations need a distinct persistent portrait indicator
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Conversation notifications
 - Discovered: 2026-12-27
 - Original reference: Owner review of 70469 requests an animated tracing ring on each unread sender. The selected and flashing sessions currently share a highlight path.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Connect a motion-aware indicator to the unread lifecycle, including inactive, compact and reopened sessions.
-- Verification: Pending.
+- Next action: Check simultaneous IMs, mentions, suppression, Nearby alerts and focus in the live viewer. Compare Reduce Motion and Classic.
+- Verification: Local 70475. The native Metal fixture drew 192 simulated frames. An isolated ASan and UBSan check exercised the production methods against substitute session data.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the owner review before implementation.
+- 2026-12-27 · The participant unread count drives the ring and dot. The trace follows the notification policy. The focused conversation clears independently. Nearby uses its own alert events.
 
 ## PPD-906 — Studio profiles lack visual hierarchy
 
@@ -21914,13 +21917,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Original reference: Owner review of 70469 showed a square photo, exposed key, large outlined read-only bio and oversized empty group table.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
 - Next action: Review the requested design mockup in both palettes. Preserve profile permissions, links, actions, and self editing when implementing.
-- Verification: Pending.
+- Verification: Local interactive design only. Both palettes, empty groups and responsive layouts checked with sample data.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The private design presents identity and actions together, with a readable bio, copyable key and a smaller empty state. No viewer profile change.
 
 ## PPD-907 — Studio Places history crowds labels and actions
 
@@ -21931,27 +21935,29 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Original reference: Owner review of 70469 showed low resolution globes, timestamps crowded by place names and inline buttons, and rectangular selection.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
 - Next action: Review Places in the same design study. Keep search, sorting, folders, history and existing actions accessible.
-- Verification: Pending.
+- Verification: Local interactive design only. Sample searches, sorting, date groups, tab and selection changes checked in WebKit.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The private design pairs each destination with its region, keeps the time separate and anchors Map and Teleport below the list. No viewer Places change.
 
 ## PPD-908 — Teleport history in chat uses the old low resolution pin
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Chat history
 - Discovered: 2026-12-27
 - Original reference: Owner review of 70469 showed an unframed, blurred pin beside visited destinations and a long name crowded against the time.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Use a Studio location badge and leave room for timestamps without changing location actions or Classic.
-- Verification: Pending.
+- Next action: Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world.
+- Verification: Local 70475. A private native fixture checked three widths and four time formats in each palette. The time stayed centered with 14 points of clearance.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The chat header reused Command_Destinations_Icon. Studio now binds its own 64-pixel circular marker in the 32-point slot. The initial fixture used mismatched readback dimensions. Both palettes passed after matching its target size.
