@@ -3955,6 +3955,12 @@
       "title": "Traditional login icon crosses the viewer menu",
       "status": "ready_for_owner",
       "next_action": "Confirm logo clearance on the owner\u2019s original display and UI scale with 70398 or later. Check Classic and Midnight after restart."
+    },
+    {
+      "id": "PPD-880",
+      "title": "Studio displays only the destination during login",
+      "status": "investigating",
+      "next_action": "Trace the actual progress view and child visibility during sign-in. Verify both Studio palettes and the Classic control. Distinguish active from pending appearance changes."
     }
   ]
 }

@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-880 -->
+<!-- next-defect-id: PPD-881 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21420,3 +21420,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Owner isolated the clipped top edge with a screenshot. The cinematic login uses a separate centered card. Keep the two layouts independently selectable.
 - 2026-12-27 · Placed the 60 point icon 26 points below the top, leaving 8 points beneath the menu. Retained space for title, tagline and controls. The isolated run shut down cleanly with zero rejected UI batches. Owner confirmation pending.
+
+## PPD-880 — Studio displays only the destination during login
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Login progress view
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot during 70398 Graphite login shows the destination alone without the title, progress, status or Quit.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Graphite login began at 15:48:36 UTC and reached startup completion at 15:48:48. The screenshot at 15:48:40 is within that interval. Observed the same missing controls on Midnight. The first screenshot from the earlier Classic process showed the inherited progress UI.
+- Next action: Trace the actual progress view and child visibility during sign-in. Verify both Studio palettes and the Classic control. Distinguish active from pending appearance changes.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the failing signed-in transitions before repair. The themed background was visible. The same build loaded saved Midnight and Graphite after separate restarts.
