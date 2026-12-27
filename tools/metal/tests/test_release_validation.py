@@ -27,7 +27,7 @@ class ReleaseValidationTests(unittest.TestCase):
         self.main = self.bundle(self.app, "Alchemy Metal")
         self.main.write_bytes(b"fixture " + SOURCE.encode() + b" pnj2k 0.3.0 floating-point decode; ")
         self.cef = self.bundle(self.app / "Contents/Resources/media_plugin_cef.app", "media_plugin_cef")
-        self.vlc = self.bundle(self.app / "Contents/Resources/media_plugin_libvlc.app", "media_plugin_libvlc")
+        self.native_media = self.bundle(self.app / "Contents/Resources/media_plugin_avfoundation.app", "media_plugin_avfoundation")
         self.source = self.base / "source"
         self.source.mkdir()
         (self.source / "LICENSE-MIT").write_text("MIT License\n")
@@ -89,7 +89,9 @@ class ReleaseValidationTests(unittest.TestCase):
     def run_tool(self, argv, **_kwargs):
         name = Path(argv[0]).name
         if name == "otool":
-            stdout = self.imports.get(str(argv[-1]), "/System/Library/Frameworks/Metal.framework/Versions/A/Metal\n")
+            framework = "AVFoundation" if str(argv[-1]) == str(self.native_media) else "Metal"
+            stdout = self.imports.get(str(argv[-1]),
+                                      f"/System/Library/Frameworks/{framework}.framework/Versions/A/{framework}\n")
         elif name == "nm":
             stdout = self.undefined.get(str(argv[-1]), "") if argv[1] == "-u" else self.symbols
         elif argv[1:3] == ["lipo", "-archs"]:
@@ -177,7 +179,7 @@ class ReleaseValidationTests(unittest.TestCase):
                 self.verify()
 
     def test_each_owned_host_rejects_forbidden_import(self):
-        for host in (self.cef, self.vlc):
+        for host in (self.cef, self.native_media):
             with self.subTest(host=host):
                 self.imports[str(host)] = "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL\n"
                 with self.assertRaisesRegex(release.ValidationError, "Forbidden direct graphics"):
@@ -185,8 +187,27 @@ class ReleaseValidationTests(unittest.TestCase):
                 self.imports.clear()
 
     def test_undefined_owned_graphics_calls_are_rejected(self):
-        self.undefined[str(self.vlc)] = "                 U _glBindTexture\n"
+        self.undefined[str(self.native_media)] = "                 U _glBindTexture\n"
         with self.assertRaisesRegex(release.ValidationError, "Forbidden owned graphics"):
+            self.verify()
+
+    def test_native_media_host_requires_avfoundation(self):
+        self.imports[str(self.native_media)] = "/usr/lib/libSystem.B.dylib\n"
+        with self.assertRaisesRegex(release.ValidationError, "must link AVFoundation"):
+            self.verify()
+
+    def test_stale_vlc_components_are_rejected(self):
+        for name in ("media_plugin_libvlc.app", "libvlc.5.dylib", "libvlccore.dylib"):
+            with self.subTest(name=name):
+                path = self.app / "Contents/Resources" / name
+                path.touch()
+                with self.assertRaisesRegex(release.ValidationError, "Obsolete VLC component"):
+                    self.verify()
+                path.unlink()
+
+    def test_vlc_import_is_rejected(self):
+        self.imports[str(self.cef)] = "@rpath/libvlc.5.dylib\n"
+        with self.assertRaisesRegex(release.ValidationError, "Unexpected VLC import"):
             self.verify()
 
     def test_native_metal_link_is_required(self):

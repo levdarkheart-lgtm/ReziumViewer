@@ -26,7 +26,6 @@ set(
   AL_BUILD_DULLAHAN_EXAMPLE
   AL_BUILD_EXAMPLE_PLUGIN
   AL_BUILD_CEF_PLUGIN
-  AL_BUILD_VLC_PLUGIN
   AL_BUILD_GSTREAMER_PLUGIN
   AL_USE_LINUX_VOLUME_CATCHER
   AL_USE_NDOF
@@ -268,8 +267,8 @@ function(al_configuration_report)
   if(AL_BUILD_CEF_PLUGIN)
     list(APPEND plugins "CEF")
   endif()
-  if(AL_BUILD_VLC_PLUGIN)
-    list(APPEND plugins "VLC")
+  if(TARGET media_plugin_avfoundation)
+    list(APPEND plugins "AVFoundation")
   endif()
   if(AL_BUILD_GSTREAMER_PLUGIN)
     list(APPEND plugins "GStreamer")

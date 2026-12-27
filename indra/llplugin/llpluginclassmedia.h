@@ -98,6 +98,13 @@ public:
     bool getDirty(LLRect *dirty_rect = NULL);
     void resetDirty(void);
 
+    // The native helper writes a single shared frame and waits for
+    // consumption. Other media plugins retain their original protocol.
+    bool isNativeVideo() const { return mVideoEpoch != 0; }
+    enum class MediaFailure { NONE, UNSUPPORTED, UNAVAILABLE };
+    MediaFailure mediaFailure() const { return mMediaFailure; }
+    const std::string& videoURI() const { return mVideoURI; }
+
     typedef enum
     {
         MOUSE_EVENT_DOWN,
@@ -491,6 +498,12 @@ protected:
     int mAcceleratedPaintHeight = 0;
     bool mAcceleratedPaintDirty = false;
 
+    void nextVideoEpoch(LLPluginMessage& message);
+    void releaseVideoFrame(U32 token);
+    U32 mVideoEpoch = 0;
+    U32 mVideoFrame = 0;
+    std::string mVideoURI;
+    MediaFailure mMediaFailure = MediaFailure::NONE;
     LLRect mDirtyRect;
 
     std::string translateModifiers(MASK modifiers);

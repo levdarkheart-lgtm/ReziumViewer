@@ -10,8 +10,8 @@ if(AL_BUILD_CEF_PLUGIN)
   add_subdirectory(cef)
 endif()
 
-if(AL_BUILD_VLC_PLUGIN)
-  add_subdirectory(libvlc)
+if(DARWIN)
+  add_subdirectory(avfoundation)
 endif()
 
 if(AL_BUILD_GSTREAMER_PLUGIN)

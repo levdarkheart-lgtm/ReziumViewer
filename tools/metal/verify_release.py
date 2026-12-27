@@ -204,7 +204,10 @@ def verify_release(app, source_sha, tag, receipt_path, *, report=None):
     report["compiled_toolchain"] = validate_viewer_build_version(build_version)
     receipt = validate_pnj_receipt(receipt_path, report)
     bundles = [app]
-    for name in ("media_plugin_cef.app", "media_plugin_libvlc.app"):
+    for path in app.rglob("*"):
+        require(not path.name.lower().startswith(("media_plugin_libvlc", "libvlc", "vlckit.framework")),
+                f"Obsolete VLC component in application: {path}")
+    for name in ("media_plugin_cef.app", "media_plugin_avfoundation.app"):
         matches = [path for path in app.rglob(name) if path.is_dir() and not path.is_symlink()]
         require(len(matches) == 1, f"Expected exactly one owned media host {name}; found {len(matches)}")
         bundles.extend(matches)
@@ -217,6 +220,10 @@ def verify_release(app, source_sha, tag, receipt_path, *, report=None):
         require(architectures == "arm64", f"Owned executable is not ARM64-only: {binary}")
         require(not FORBIDDEN_LIBRARY.search(libraries), f"Forbidden direct graphics dependency: {binary}")
         require(not FORBIDDEN_SYMBOL.search(undefined), f"Forbidden owned graphics import: {binary}")
+        require(not re.search(r"/(?:libvlc|VLCKit\.framework)", libraries, re.I) and "_libvlc_" not in undefined,
+                f"Unexpected VLC import: {binary}")
+        if bundle.name == "media_plugin_avfoundation.app":
+            require("/AVFoundation.framework/" in libraries, "Native media host must link AVFoundation")
         if bundle == app:
             require("/Metal.framework/" in libraries, "Viewer must link native Metal")
         report["owned_bundles"].append(dict(bundle=str(bundle), executable=str(binary), sha256=sha256(binary),

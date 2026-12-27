@@ -34,8 +34,7 @@
 	<string>Rezium Viewer uses WebRTC for voice chat, which may require local network access while establishing the voice connection.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- Parcel owners supply arbitrary HTTP radio URLs. The native music
-		     transport must retain the HTTP support of the previous VLC player. -->
+		<!-- Parcel owners supply arbitrary HTTP radio URLs. Allow HTTP for these streams. -->
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>

@@ -124,6 +124,15 @@ Temporal/Aurora output; use macOS screenshots/recordings for that comparison.
 The [visual-regression skill](../.agents/skills/visual-regression/SKILL.md) preserves
 stationary, motion and movement–stop cases separately.
 
+## Native media playback
+
+Parcel music uses the dedicated Core Audio streaming path. Direct movie and
+audio URLs use a separate AVFoundation host. It hands each video frame to
+the viewer through a shared buffer and waits for acknowledgment before reusing
+the buffer. Audio-only sources publish timing without pixels. Unsupported
+formats and unreachable sources have distinct notifications. Web pages and
+their embedded players continue to use CEF. See [direct media](../docs/metal/work/active/issue-65-native-video.md).
+
 ## Native browser frame ingress
 
 Approved issue20 integrates helper-owned IOSurface snapshots before the CEF

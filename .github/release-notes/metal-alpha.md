@@ -1,7 +1,18 @@
 **Rezium Viewer** is an independent Second Life viewer for Apple silicon
 on **macOS 26 or later**. It uses native Metal rendering.
 
-## New name and icon
+## Native media playback
+
+Rezium Viewer now uses Apple's AVFoundation for direct video and audio
+streams. VLC is no longer bundled. Parcel music continues to use Core Audio,
+and web pages and embedded players still use the Chromium browser.
+
+Some older media may stop playing, including RTSP streams, WMV, FLV, MIDI
+and some AVI files. The viewer now distinguishes unsupported media from a
+stream it could not reach. If you manage a parcel, try H.264 video with AAC
+audio in an MP4 file or an MP3 radio stream over HTTP or HTTPS.
+
+## Upgrading from Alchemy Metal
 
 Look for the blue and silver cube in Applications and the Dock. This is the
 same project previously distributed as Alchemy Metal. Your existing settings

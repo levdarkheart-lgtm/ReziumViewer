@@ -1854,22 +1854,6 @@ LLPluginClassMedia* LLViewerMediaImpl::newSourceFromMediaType(std::string media_
     }
     else
     {
-#if LL_LINUX
-        // GStreamer plays media on Linux; VLC, where it was built, only when
-        // asked for.
-        if(plugin_basename == "media_plugin_gstreamer10" && gSavedSettings.getBOOL("MediaPluginForceVLC"))
-        {
-            if (LLFile::isfile(gDirUtilp->getLLPluginFilename("media_plugin_libvlc")))
-            {
-                plugin_basename = "media_plugin_libvlc";
-            }
-            else
-            {
-                LL_WARNS_ONCE("Media") << "MediaPluginForceVLC is set, but this viewer has no VLC plugin; using GStreamer" << LL_ENDL;
-            }
-        }
-#endif
-
         // Each plugin is its own host executable now, named exactly for the
         // plugin (e.g. media_plugin_cef) and launched directly - there is no
         // generic SLPlugin shell and no dlopen'd plugin library. The CEF host's
@@ -2077,6 +2061,12 @@ void LLViewerMediaImpl::loadURI()
             LL_INFOS() << "Asking media source to load URI: " << sanitized_uri << LL_ENDL;
         }
 
+        // An audio-only replacement will never publish a new image.
+        if (mMediaSource->isNativeVideo())
+        {
+            if (auto* image = LLViewerTextureManager::findMediaTexture(mTextureId))
+                image->setPlaying(false);
+        }
         mMediaSource->loadURI( uri );
 
         // A non-zero mPreviousMediaTime means that either this media was previously unloaded by the priority code while playing/paused,
@@ -3024,7 +3014,7 @@ void LLViewerMediaImpl::update()
 
     if(mMediaSource == NULL)
     {
-        if(mPriority == LLPluginClassMedia::PRIORITY_UNLOADED)
+        if(mMediaSourceFailed || mPriority == LLPluginClassMedia::PRIORITY_UNLOADED)
         {
             // This media source should not be loaded.
         }
@@ -3080,6 +3070,23 @@ void LLViewerMediaImpl::update()
         return;
     }
 
+    // A replacement may already be awaiting permission or MIME discovery.
+    // Fail only the request which the helper has stopped. An explicit new
+    // navigation clears the failure latch and allows a fresh attempt.
+    const auto failure = mMediaSource->mediaFailure();
+    if (failure != LLPluginClassMedia::MediaFailure::NONE)
+    {
+        if (!mMimeProbe.expired() || mNavigateSuspendedDeferred ||
+            mMediaSource->videoURI() != LLURI::escapePathAndData(mMediaURL)) return;
+
+        mMediaSourceFailed = true;
+        resetPreviousMediaState();
+        destroyMediaSource();
+        LLNotificationsUtil::add(failure == LLPluginClassMedia::MediaFailure::UNSUPPORTED
+                                  ? "NativeMediaUnsupported" : "NativeMediaUnavailable");
+        return;
+    }
+
     if(mMediaSource->isPluginExited())
     {
         resetPreviousMediaState();
@@ -3119,8 +3126,11 @@ void LLViewerMediaImpl::update()
 
     if (preMediaTexUpdate(media_tex, data, data_width, data_height, x_pos, y_pos, width, height))
     {
-        // Push update to worker thread
-        auto main_queue = LLImageGLThread::sEnabledMedia ? mMainQueue.lock() : nullptr;
+        // A leased video frame is valid until the acknowledgment below.
+        // Consume it synchronously into Metal-owned storage so no outstanding
+        // worker can read an unmapped segment after navigation or resize.
+        const bool leased = mMediaSource->isNativeVideo();
+        auto main_queue = LLImageGLThread::sEnabledMedia && !leased ? mMainQueue.lock() : nullptr;
         bool posted = false;
         if (main_queue)
         {
@@ -3184,6 +3194,7 @@ void LLViewerMediaImpl::update()
             {
                 media_tex->setPlaying(true);
             }
+            if (leased) mMediaSource->resetDirty();
         }
     }
 }
@@ -3196,6 +3207,9 @@ bool LLViewerMediaImpl::preMediaTexUpdate(LLViewerMediaTexture*& media_tex, U8*&
 
     if (!mTextureUpdatePending)
     {
+        // Audio updates carry timing only and need no Metal backing image.
+        if (mMediaSource && mMediaSource->isNativeVideo() && !mMediaSource->getDirty())
+            return false;
         media_tex = updateMediaImage();
 
         if (media_tex && mMediaSource)
@@ -3227,7 +3241,7 @@ bool LLViewerMediaImpl::preMediaTexUpdate(LLViewerMediaTexture*& media_tex, U8*&
                     }
                 }
 
-                mMediaSource->resetDirty();
+                if (!retval || !mMediaSource->isNativeVideo()) mMediaSource->resetDirty();
             }
         }
     }

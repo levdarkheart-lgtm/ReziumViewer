@@ -87,6 +87,7 @@ bool LLPluginClassMedia::init(const std::string &launcher_filename, const std::s
     LL_DEBUGS("Plugin") << "dir: " << plugin_dir << LL_ENDL;
     LL_DEBUGS("Plugin") << "plugin: " << plugin_filename << LL_ENDL;
 
+    mVideoEpoch = plugin_filename == "media_plugin_avfoundation" ? 1 : 0;
     mPlugin = LLPluginProcessParent::create(this);
     mPlugin->setSleepTime(mSleepTime);
     mPlugin->setUseDaemon(mUseDaemon, mDaemonRendezvous);
@@ -121,6 +122,9 @@ bool LLPluginClassMedia::init(const std::string &launcher_filename, const std::s
 
 void LLPluginClassMedia::reset()
 {
+    mVideoEpoch = mVideoFrame = 0;
+    mVideoURI.clear();
+    mMediaFailure = MediaFailure::NONE;
     LL_PROFILE_ZONE_SCOPED;
     if(mPlugin)
     {
@@ -446,9 +450,30 @@ bool LLPluginClassMedia::getDirty(LLRect *dirty_rect)
     return result;
 }
 
+void LLPluginClassMedia::releaseVideoFrame(U32 token)
+{
+    LLPluginMessage ack(LLPLUGIN_MESSAGE_CLASS_MEDIA, "frame_consumed");
+    ack.setValueU32("token", token);
+    sendMessage(ack);
+}
+
+void LLPluginClassMedia::nextVideoEpoch(LLPluginMessage& message)
+{
+    if (!isNativeVideo()) return;
+    resetDirty();
+    mMediaFailure = MediaFailure::NONE;
+    if (++mVideoEpoch == 0) ++mVideoEpoch;
+    message.setValueU32("video_epoch", mVideoEpoch);
+}
+
 void LLPluginClassMedia::resetDirty(void)
 {
     mDirtyRect = LLRect::null;
+    if (mVideoFrame)
+    {
+        releaseVideoFrame(mVideoFrame);
+        mVideoFrame = 0;
+    }
 }
 
 std::string LLPluginClassMedia::translateModifiers(MASK modifiers)
@@ -796,6 +821,13 @@ void LLPluginClassMedia::setCookie(std::string uri, std::string name, std::strin
 void LLPluginClassMedia::loadURI(const std::string &uri)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA, "load_uri");
+    nextVideoEpoch(message);
+    if (isNativeVideo())
+    {
+        mCurrentTime = mDuration = mCurrentRate = mLoadedDuration = 0;
+        mProgressPercent = 0;
+        mVideoURI = uri;
+    }
 
     message.setValue("uri", uri);
 
@@ -1093,6 +1125,22 @@ void LLPluginClassMedia::receivePluginMessage(const LLPluginMessage &message)
     if(message_class == LLPLUGIN_MESSAGE_CLASS_MEDIA)
     {
         std::string message_name = message.getName();
+        if (isNativeVideo() && message.hasValue("video_epoch") &&
+            message.getValueU32("video_epoch") != mVideoEpoch)
+        {
+            // A seek or replacement can overtake a frame in transit.
+            if (message.hasValue("token")) releaseVideoFrame(message.getValueU32("token"));
+            return;
+        }
+        if (isNativeVideo() && message_name == "playback_failed")
+        {
+            if (message.getValueU32("video_epoch") == mVideoEpoch)
+            {
+                mMediaFailure = message.getValueBoolean("unsupported")
+                    ? MediaFailure::UNSUPPORTED : MediaFailure::UNAVAILABLE;
+            }
+            return;
+        }
         if(message_name == "texture_params")
         {
             mRequestedTextureDepth = message.getValueS32("depth");
@@ -1141,6 +1189,19 @@ void LLPluginClassMedia::receivePluginMessage(const LLPluginMessage &message)
         }
         else if(message_name == "updated")
         {
+            if (isNativeVideo() && message.hasValue("left"))
+            {
+                const U32 token = message.getValueU32("token");
+                if (!token || token == mVideoFrame) return;
+                if (mVideoFrame || !textureValid() || message.getValue("segment") != mTextureSharedMemoryName ||
+                    message.getValueU32("video_epoch") != mVideoEpoch ||
+                    message.getValueS32("right") != mMediaWidth || message.getValueS32("bottom") != mMediaHeight)
+                {
+                    releaseVideoFrame(token);
+                    return;
+                }
+                mVideoFrame = token;
+            }
             if(message.hasValue("left"))
             {
                 LLRect newDirtyRect;
@@ -1679,6 +1740,8 @@ bool LLPluginClassMedia::pluginSupportsMediaTime(void)
 void LLPluginClassMedia::stop()
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "stop");
+    nextVideoEpoch(message);
+    if (isNativeVideo()) mCurrentTime = 0;
     sendMessage(message);
 }
 
@@ -1700,6 +1763,7 @@ void LLPluginClassMedia::pause()
 void LLPluginClassMedia::seek(float time)
 {
     LLPluginMessage message(LLPLUGIN_MESSAGE_CLASS_MEDIA_TIME, "seek");
+    nextVideoEpoch(message);
 
     message.setValueReal("time", time);
     mCurrentTime = time; // assume that it worked and we will receive an update later
@@ -1718,13 +1782,12 @@ void LLPluginClassMedia::setLoop(bool loop)
 
 void LLPluginClassMedia::setVolume(float volume)
 {
-    // VLC's volume is integer, 0 to 100 range. When converted from float,
-    // changes below 0.01 won't be noticed by VLC.
     // CEF's audio range is DWORD, 0 to 65535. But changes so small are
     // inaudible and don't warrant the overhead, so use a bigger epsilon
     // to avoid extra messages and locking.
     constexpr float VOLUME_EPSILON = 0.002f;
-    if (std::abs(volume - mRequestedVolume) > VOLUME_EPSILON)
+    if (std::abs(volume - mRequestedVolume) > VOLUME_EPSILON ||
+        (volume == 0.f && mRequestedVolume != 0.f))
     {
         mRequestedVolume = volume;
 

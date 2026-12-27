@@ -151,10 +151,6 @@
     "tinyexr",
     "tinygltf",
     "v-hacd",
-    {
-      "name": "vlc-bin",
-      "platform": "windows | osx"
-    },
     "xxhash",
     "zlib"
   ],

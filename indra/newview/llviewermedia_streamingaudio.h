@@ -32,7 +32,7 @@
 
 // Keep the startup caller's legacy name while startup preparation is being
 // changed independently. Both the engine factory and this compatibility route
-// use native parcel music; the old force-plugin preference cannot launch VLC.
+// use native parcel music regardless of the old force-plugin preference.
 // Video and browser media continue to use their separate plugin owners.
 using LLStreamingAudio_MediaPlugins = LLStreamingAudio_CoreAudio;
 

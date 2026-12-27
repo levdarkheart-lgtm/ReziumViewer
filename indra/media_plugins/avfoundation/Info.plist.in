@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.levdarkheart-lgtm.rezium-viewer.media</string>
+  <key>CFBundleName</key>
+  <string>Rezium Media</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleVersion</key>
+  <string>1</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <!-- Direct media can point to an HTTP radio station. Keep the exception
+         scoped to AVFoundation in this helper. -->
+    <key>NSAllowsArbitraryLoadsForMedia</key>
+    <true/>
+  </dict>
+</dict>
+</plist>

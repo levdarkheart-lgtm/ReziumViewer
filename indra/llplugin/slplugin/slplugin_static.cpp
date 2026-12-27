@@ -2,7 +2,7 @@
  * @file slplugin_static.cpp
  * @brief Static-plugin hook for a dedicated single-plugin host executable.
  *
- * Each media plugin is now its own executable (e.g. media_plugin_libvlc) that
+ * Each media plugin is now its own executable (e.g. media_plugin_avfoundation) that
  * statically links exactly one plugin's object code. This file registers that
  * plugin's entry point with LLPluginInstance so load() calls it directly - there
  * is no dlopen path any more. The CEF host links its own variant

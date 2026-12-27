@@ -62,11 +62,6 @@
 			Пример триггера схемы плагина
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Медиа с поддержкой LibVLC
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Ничего -

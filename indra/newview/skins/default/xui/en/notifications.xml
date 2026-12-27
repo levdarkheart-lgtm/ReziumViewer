@@ -8177,6 +8177,18 @@ No Media Plugin was found to handle the "[MIME_TYPE]" mime type.  Media of this 
 
   </notification>
   <notification
+   name="NativeMediaUnsupported"
+   type="notifytip">
+Rezium Viewer can’t play this media format or streaming protocol. Try an MP4 video or an MP3 audio stream over HTTP or HTTPS.
+    <unique/>
+  </notification>
+  <notification
+   name="NativeMediaUnavailable"
+   type="notifytip">
+Rezium Viewer couldn’t open this media stream. Check the address and connection, then try again.
+    <unique/>
+  </notification>
+  <notification
    icon="alertmodal.tga"
    name="MediaPluginFailed"
    type="alertmodal">

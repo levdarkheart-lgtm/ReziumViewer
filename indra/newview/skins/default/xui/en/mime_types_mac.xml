@@ -130,7 +130,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</scheme>
 	<mimetype name="blank">
@@ -141,7 +141,7 @@
 			none
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="none/none">
@@ -163,7 +163,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="video/*">
@@ -174,7 +174,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="image/*">
@@ -196,7 +196,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="application/javascript">
@@ -218,7 +218,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="application/pdf">
@@ -295,7 +295,7 @@
             movie
         </widgettype>
         <impl>
-            media_plugin_libvlc
+            media_plugin_avfoundation
         </impl>
     </mimetype>
 	<mimetype name="audio/mid">
@@ -306,7 +306,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="audio/mpeg">
@@ -317,7 +317,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="audio/x-aiff">
@@ -328,7 +328,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="audio/x-wav">
@@ -339,7 +339,7 @@
 			audio
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype menu="1" name="image/bmp">
@@ -449,7 +449,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="video/mp4">
@@ -460,7 +460,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
     <mimetype name="video/x-flv">
@@ -471,7 +471,7 @@
             movie
         </widgettype>
         <impl>
-            media_plugin_libvlc
+            media_plugin_avfoundation
         </impl>
     </mimetype>
 	<mimetype menu="1" name="video/quicktime">
@@ -482,7 +482,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="video/x-ms-asf">
@@ -493,7 +493,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype name="video/x-ms-wmv">
@@ -504,7 +504,7 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
 	</mimetype>
 	<mimetype menu="1" name="video/x-msvideo">
@@ -515,7 +515,127 @@
 			movie
 		</widgettype>
 		<impl>
-			media_plugin_libvlc
+			media_plugin_avfoundation
 		</impl>
+	</mimetype>
+	<mimetype name="audio/mp3">
+		<label name="audio/mp3_label">Audio (MP3)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/aac">
+		<label name="audio/aac_label">Audio (AAC)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/aacp">
+		<label name="audio/aacp_label">Audio (HE-AAC)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/mp4">
+		<label name="audio/mp4_label">Audio (MP4)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/x-m4a">
+		<label name="audio/x-m4a_label">Audio (M4A)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/wav">
+		<label name="audio/wav_label">Audio (WAV)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/flac">
+		<label name="audio/flac_label">Audio (FLAC)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/ogg">
+		<label name="audio/ogg_label">Audio (Ogg)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/midi">
+		<label name="audio/midi_label">Audio (MIDI)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/x-midi">
+		<label name="audio/x-midi_label">Audio (MIDI)</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/x-mpegurl">
+		<label name="audio/x-mpegurl_label">Audio playlist</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="audio/mpegurl">
+		<label name="audio/mpegurl_label">Audio playlist</label>
+		<widgettype>audio</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="application/vnd.apple.mpegurl">
+		<label name="application/vnd.apple.mpegurl_label">HTTP Live Streaming</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="application/x-mpegurl">
+		<label name="application/x-mpegurl_label">Media playlist</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/mpegurl">
+		<label name="video/mpegurl_label">Video playlist</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/x-m4v">
+		<label name="video/x-m4v_label">Movie (M4V)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/octet-stream">
+		<label name="video/octet-stream_label">Video stream</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/mp2t">
+		<label name="video/mp2t_label">Movie (MPEG-TS)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/avi">
+		<label name="video/avi_label">Movie (AVI)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/x-matroska">
+		<label name="video/x-matroska_label">Movie (Matroska)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/wmv">
+		<label name="video/wmv_label">Movie (Windows Media WMV)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/flv">
+		<label name="video/flv_label">Movie (FLV)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="video/x-ms-wvx">
+		<label name="video/x-ms-wvx_label">Windows Media playlist</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
+	</mimetype>
+	<mimetype name="application/vnd.ms-asf">
+		<label name="application/vnd.ms-asf_label">Movie (Windows Media ASF)</label>
+		<widgettype>movie</widgettype>
+		<impl>media_plugin_avfoundation</impl>
 	</mimetype>
 </mimetypes>

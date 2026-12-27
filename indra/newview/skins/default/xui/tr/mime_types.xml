@@ -62,11 +62,6 @@
 			Örnek Eklenti şeması tetikleyici
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			LibVLC destekli ortam
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Hiçbiri -

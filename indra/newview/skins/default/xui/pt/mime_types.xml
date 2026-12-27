@@ -62,11 +62,6 @@
 			Exemplo Plugin scheme trigger
 		</label>
 	</scheme>
-	<scheme name="libvlc">
-		<label name="libvlc_label">
-			Mídia com suporte a LibVLC
-		</label>
-	</scheme>
 	<mimetype name="blank">
 		<label name="blank_label">
 			- Nenhum -
