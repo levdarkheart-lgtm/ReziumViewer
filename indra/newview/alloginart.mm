@@ -2,6 +2,8 @@
 // Login artwork uses local macOS symbols and public destination JPEGs and PNGs only.
 #include "alloginart.h"
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -246,6 +248,7 @@ Photo cachedPhoto(const std::string& directory, const std::string& url)
     {
         auto path = slotPath(directory, i);
         std::error_code error;
+        if (!fs::is_regular_file(fs::symlink_status(path, error))) continue;
         auto stamp = fs::last_write_time(path, error);
         auto now = fs::file_time_type::clock::now();
         if (error || stamp > now || now - stamp >= std::chrono::hours(24)) continue;
@@ -298,6 +301,7 @@ bool cachePhoto(const std::string& directory, const std::string& url, const Phot
                 oldest = fs::file_time_type::min();
                 continue;
             }
+            if (!fs::is_regular_file(fs::symlink_status(path, error))) continue;
             std::ifstream file(path, std::ios::binary);
             Header entry{};
             if (file.read(reinterpret_cast<char*>(&entry), sizeof(entry)) && matches(entry, url))

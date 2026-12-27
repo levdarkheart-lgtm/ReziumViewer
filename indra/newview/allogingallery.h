@@ -52,6 +52,6 @@ private:
     LLUIImagePtr             mCurrent, mPreviousImage;
     F32                      mOffsetX{}, mOffsetY{}, mTransition{}, mMotionCheck{};
     bool                     mReduceMotion{};
-    LLUIImagePtr             mGlass, mField, mShade, mPrimary, mChecked, mUnchecked;
+    LLUIImagePtr             mGlass, mLight, mField, mShade, mPrimary, mChecked, mUnchecked;
     LLUIImagePtr             mPerson, mLock, mHouse, mGlobe, mArrow;
 };

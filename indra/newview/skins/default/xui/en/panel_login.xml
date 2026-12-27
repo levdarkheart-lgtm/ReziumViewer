@@ -21,7 +21,7 @@
   <panel.string name="unknown_count">Count unavailable</panel.string>
   <panel.string name="loading">Finding destinations…</panel.string>
   <panel.string name="no_results">No destinations. Choose a tab to retry.</panel.string>
-  <panel.string name="visit">Log in and visit</panel.string>
+  <panel.string name="visit">Log in and visit   →</panel.string>
   <panel.string
     name="forgot_password_url">
     http://secondlife.com/account/request.php

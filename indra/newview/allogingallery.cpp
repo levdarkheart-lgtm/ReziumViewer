@@ -65,6 +65,23 @@ LLUIImagePtr shade()
     return uiImage(pixels);
 }
 
+LLUIImagePtr glassLight()
+{
+    Pixels pixels{ 160, 64, {} };
+    for (int j = 0; j < pixels.height; ++j)
+    {
+        for (int i = 0; i < pixels.width; ++i)
+        {
+            const float x    = 2.f * i / (pixels.width - 1) - 1.f;
+            const float y    = j / 63.f;
+            const float soft = .24f * std::pow(1.f - x * x, 3.f) * y * y;
+            const float rim  = .64f * std::exp(-13.f * x * x) * std::pow(y, 30.f);
+            pixels.bytes.insert(pixels.bytes.end(), { 111, 178, 255, U8(255 * (soft + rim)) });
+        }
+    }
+    return uiImage(pixels);
+}
+
 LLRect box(int x, int y, int w, int h)
 { return LLRect(x, y + h, x + w, y); }
 
@@ -248,6 +265,7 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mTitle     = LLFontGL::getFont({ "Login", "Large", LLFontGL::BOLD });
     mHeadline  = LLFontGL::getFont({ "Login", "Huge", LLFontGL::BOLD });
     mGlass     = uiImage(rounded(24), 24);
+    mLight     = glassLight();
     mField     = uiImage(rounded(9), 9);
     mShade     = shade();
     mPrimary   = uiImage(primaryButton(), 10);
@@ -279,7 +297,7 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     {
         mTabs[i] = action(*this, key, [this, i] { browse(i); });
         mTabs[i]->setLabel(login.getString(key));
-        mTabs[i]->setFont(mBold);
+        mTabs[i]->setFont(i == 0 ? mBold : mBody);
         ++i;
     }
     for (int slot = 0; slot < mCards.size(); ++slot)
@@ -375,7 +393,8 @@ void ALLoginGallery::styleForm(bool active)
         button->setImageUnselected(LLUI::getUIImage(active ? "Transparent" : base));
         button->setImagePressed(LLUI::getUIImage(active ? "Transparent" : base + "_Pressed"));
         button->setImageHoverUnselected(LLUI::getUIImage(active ? "Transparent" : base + "_Over"));
-        button->setImageDisabled(LLUI::getUIImage(active ? "Transparent" : "PushButton_Disabled"));
+        // LLButton initially fades the custom unselected image when disabled.
+        button->setImageDisabled(LLUI::getUIImage(active ? "Transparent" : base));
     }
     connect->setUnselectedLabelColor(colors.getColor(active ? "White" : "Black"));
     connect->setDisabledLabelColor(colors.getColor(active ? "White" : "Black"));
@@ -389,7 +408,11 @@ void ALLoginGallery::browse(int tab)
         return;
     }
     if (mSession->tab != tab)
+    {
+        mTabs[mSession->tab]->setFont(mBody);
+        mTabs[tab]->setFont(mBold);
         mSession->images.clear();
+    }
     mSession->tab = tab;
     auto& page    = mSession->active();
     if (page.places.empty() && !page.loading)
@@ -456,7 +479,7 @@ void ALLoginGallery::updateCards()
     mDescription.clear();
     if (!page.places.empty())
     {
-        int         lines = getRect().getHeight() < 540 ? 2 : getRect().getHeight() < 680 ? 3 : 4;
+        int         lines = getRect().getHeight() < 500 ? 2 : getRect().getHeight() < 570 ? 3 : 4;
         std::string text  = page.places[page.selected].description;
         std::replace_if(text.begin(), text.end(), [](unsigned char ch) { return ch <= 32; }, ' ');
         LLStringUtil::trim(text);
@@ -472,15 +495,26 @@ void ALLoginGallery::updateCards()
             LLStringUtil::trimHead(text);
             if (!text.empty() && mDescription.size() + 1 == lines)
             {
-                auto end = line.find_last_of(".!?");
-                if (end != std::string::npos)
-                    line.resize(end + 1);
-                else
+                auto endSentence = [](std::string& part)
                 {
-                    line.resize(mBody->maxDrawableBytes(line, width - mBody->getWidth("…"), S32_MAX, LLFontGL::WORD_BOUNDARY_IF_POSSIBLE));
-                    LLStringUtil::trimTail(line);
-                    line += "…";
+                    for (size_t i = part.size(); i > 0; --i)
+                        if ((i == part.size() || part[i] == ' ') && std::string_view(".!?").find(part[i - 1]) != std::string_view::npos)
+                        {
+                            part.resize(i);
+                            return true;
+                        }
+                    return false;
+                };
+                if (endSentence(line))
+                {
+                    mDescription.push_back(std::move(line));
+                    break;
                 }
+                if (!mDescription.empty() && endSentence(mDescription.back()))
+                    break;
+                line.resize(mBody->maxDrawableBytes(line, width - mBody->getWidth("…"), S32_MAX, LLFontGL::WORD_BOUNDARY_IF_POSSIBLE));
+                LLStringUtil::trimTail(line);
+                line += "…";
             }
             mDescription.push_back(std::move(line));
         }
@@ -621,6 +655,7 @@ void ALLoginGallery::draw()
 void ALLoginGallery::drawGuide()
 {
     const auto& tab = mTabs[mSession->tab]->getRect();
+    gl_rect_2d(mTabs.front()->getRect().mLeft, tab.mBottom, mTabs.back()->getRect().mRight, tab.mBottom - 1, white % .22f);
     gl_rect_2d(tab.mLeft + 8, tab.mBottom, tab.mRight - 8, tab.mBottom - 2, white);
     drawLabel(mBody, mSession->online, mMargin + 9, tab.mBottom - 26, mWidth - 10, secondary);
     const auto& page  = mSession->active();
@@ -692,8 +727,9 @@ void ALLoginGallery::drawForm()
 {
     auto edge = mForm;
     edge.stretch(1);
-    mGlass->draw(edge, white % .33f);
-    mGlass->draw(mForm, LLColor4(.035f, .055f, .11f, .88f));
+    mGlass->draw(edge, LLColor4(.72f, .84f, 1.f, .38f));
+    mGlass->draw(mForm, LLColor4(.035f, .055f, .11f, .92f));
+    mLight->draw(mForm.mLeft, mForm.mTop - 79, mForm.getWidth(), 80);
     const auto& user   = getChildView("username_combo")->getRect();
     int         center = mForm.getCenterX();
     int         gap    = mForm.mTop - user.mTop;
