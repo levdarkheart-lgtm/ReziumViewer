@@ -49,6 +49,8 @@ class LLChatHistory final : public LLUICtrl
             Optional<S32>           left_text_pad;
             //Text right padding from the scroll rect
             Optional<S32>           right_text_pad;
+            // Inset the scrolling viewport above the fixed transcript edge.
+            Optional<S32>           bottom_text_pad;
             //Widget left padding from the scroll rect
             Optional<S32>           left_widget_pad;
             //Widget right padding from the scroll rect
@@ -71,6 +73,7 @@ class LLChatHistory final : public LLUICtrl
                 message_separator("message_separator"),
                 left_text_pad("left_text_pad"),
                 right_text_pad("right_text_pad"),
+                bottom_text_pad("bottom_text_pad", 0),
                 left_widget_pad("left_widget_pad"),
                 right_widget_pad("right_widget_pad"),
                 top_separator_pad("top_separator_pad"),

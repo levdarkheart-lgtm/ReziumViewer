@@ -28,7 +28,11 @@
 
 #include "llfloaterprofiletexture.h"
 
+#include "alstudio.h"
+#include "llavatarnamecache.h"
 #include "llbutton.h"
+#include "lltextbox.h"
+#include "rlvactions.h"
 #include "llfloaterreg.h"
 #include "llpreview.h" // fors constants
 #include "llprofileimagectrl.h"
@@ -202,6 +206,14 @@ bool LLFloaterProfileTexture::postBuild()
     mProfileIcon = getChild<LLProfileImageCtrl>("profile_pic");
     mProfileIcon->setImageLoadedCallback([this](bool success, LLViewerFetchedTexture* imagep) {onImageLoaded(success, imagep); });
 
+    if (ALViewerTheme::active())
+    {
+        mPhotoFrame = findChild<LLPanel>("photo_frame");
+        if (!mPhotoFrame) return false;
+        fitPhoto();
+        return true; // Studio uses the standard title bar close control.
+    }
+
     mCloseButton = getChild<LLButton>("close_btn");
     mCloseButton->setCommitCallback([this](LLUICtrl*, void*) { closeFloater(); }, nullptr);
 
@@ -212,6 +224,71 @@ bool LLFloaterProfileTexture::postBuild()
 void LLFloaterProfileTexture::reshape(S32 width, S32 height, bool called_from_parent)
 {
     LLFloater::reshape(width, height, called_from_parent);
+    if (mPhotoFrame) fitPhoto();
+}
+
+void LLFloaterProfileTexture::fitPhoto()
+{
+    const LLRect frame = mPhotoFrame->getLocalRect();
+    if (frame.isEmpty()) return;
+    const S32 w = llmax(1, mLastWidth);
+    const S32 h = llmax(1, mLastHeight);
+    const F32 scale = llmin(F32(frame.getWidth()) / w, F32(frame.getHeight()) / h);
+    const S32 width = llmax(1, ll_round(w * scale));
+    const S32 height = llmax(1, ll_round(h * scale));
+    LLRect rect;
+    rect.setLeftTopAndSize((frame.getWidth() - width) / 2, (frame.getHeight() + height) / 2, width, height);
+    mProfileIcon->setShape(rect);
+}
+
+void LLFloaterProfileTexture::updateUploader()
+{
+    mUploaderConnection.disconnect();
+    mShowUploader = mUploader.notNull() && RlvActions::canShowName(RlvActions::SNC_DEFAULT, mUploader);
+
+    // Keep a useful fallback while the name resolves, or when it is hidden.
+    const bool known = mLastWidth > 0 && mLastHeight > 0;
+    getChild<LLTextBox>("source_label")->setText(known ? getString("dimensions_label") : std::string());
+    getChild<LLTextBox>("source_value")->setText(known ? llformat("%d × %d", mLastWidth, mLastHeight) : std::string());
+    if (!mShowUploader) return;
+
+    mUploaderConnection = LLAvatarNameCache::get(mUploader,
+        [this](const LLUUID& id, const LLAvatarName& name)
+        {
+            if (id != mUploader || !RlvActions::canShowName(RlvActions::SNC_DEFAULT, id)) return;
+            const auto full_name = name.getCompleteName();
+            if (full_name.empty()) return;
+            getChild<LLTextBox>("source_label")->setText(getString("uploader_label"));
+            getChild<LLTextBox>("source_value")->setText(full_name);
+        });
+}
+
+void LLFloaterProfileTexture::updatePhotoInfo(LLViewerFetchedTexture* image)
+{
+    mInfoDiscard = image ? image->getDiscardLevel() : -1;
+    mUploader = image ? image->getUploader() : LLUUID::null;
+    updateUploader();
+
+    // The texture upload is independent of the profile owner and of when
+    // they selected this photo. Neither value is required to be present.
+    std::string date;
+    if (image)
+    {
+        const LLDate uploaded = image->getUploadTime();
+        if (uploaded.secondsSinceEpoch() > 0. && uploaded <= LLDate::now())
+        {
+            // The inherited date parser normalizes invalid fields. Require
+            // the UTC stamp to round-trip to the original texture metadata.
+            const std::string fields = "&" + image->getComment() + "&";
+            if (fields.find("&z=" + uploaded.toHTTPDateString("%Y%m%d%H%M%S") + "&") != std::string::npos)
+            {
+                date = uploaded.toHTTPDateString(getString("date_format"));
+            }
+        }
+    }
+    getChild<LLTextBox>("date_value")->setText(date);
+    getChildView("date_label")->setVisible(!date.empty());
+    getChildView("date_value")->setVisible(!date.empty());
 }
 
 // It takes a while until we get height and width information.
@@ -230,6 +307,16 @@ void LLFloaterProfileTexture::updateDimensions()
 
     S32 img_width = image->getFullWidth();
     S32 img_height = image->getFullHeight();
+
+    if (mPhotoFrame)
+    {
+        const bool changed = mLastHeight != img_height || mLastWidth != img_width;
+        mLastHeight = img_height;
+        mLastWidth = img_width;
+        updatePhotoInfo(image.get());
+        if (changed) fitPhoto();
+        return;
+    }
 
     mLastHeight = img_height;
     mLastWidth = img_width;
@@ -257,6 +344,20 @@ void LLFloaterProfileTexture::updateDimensions()
 
 void LLFloaterProfileTexture::draw()
 {
+    if (mPhotoFrame)
+    {
+        // Cached dimensions can precede the decoded texture comment.
+        const auto image = mProfileIcon->getImage();
+        if (image && image->getDiscardLevel() >= 0 && image->getDiscardLevel() != mInfoDiscard)
+        {
+            updateDimensions();
+        }
+        else if (mUploader.notNull() && mShowUploader != RlvActions::canShowName(RlvActions::SNC_DEFAULT, mUploader))
+        {
+            updateUploader();
+        }
+    }
+
     // drawFrustum
     LLView *owner = mOwnerHandle.get();
     static LLCachedControl<F32> max_opacity(gSavedSettings, "PickerContextOpacity", 0.4f);
@@ -267,21 +368,34 @@ void LLFloaterProfileTexture::draw()
 
 void LLFloaterProfileTexture::onOpen(const LLSD& key)
 {
-    mCloseButton->setFocus(true);
+    if (mCloseButton) mCloseButton->setFocus(true);
 }
 
 void LLFloaterProfileTexture::resetAsset()
 {
+    if (mPhotoFrame)
+    {
+        mLastWidth = mLastHeight = 0;
+        updatePhotoInfo(nullptr);
+        fitPhoto();
+    }
     mProfileIcon->setValue(LLUUID::null);
 }
 void LLFloaterProfileTexture::loadAsset(const LLUUID &image_id)
 {
+    if (mPhotoFrame && mProfileIcon->getImageAssetId() != image_id)
+    {
+        mLastWidth = mLastHeight = 0;
+        updatePhotoInfo(nullptr);
+        fitPhoto();
+    }
     mProfileIcon->setValue(image_id);
-    updateDimensions();
+    if (!mPhotoFrame) updateDimensions();
 }
 
 void LLFloaterProfileTexture::onImageLoaded(bool success, LLViewerFetchedTexture* imagep)
 {
+    if (mPhotoFrame && imagep != mProfileIcon->getImage().get()) return;
     if (success)
     {
         updateDimensions();

@@ -189,6 +189,10 @@ class StudioResources(unittest.TestCase):
         self.assertEqual(int(continuation.get("height")), 0)
         self.assertGreaterEqual(int(layout.get("top_header_pad")), 5)
         self.assertGreaterEqual(int(layout.get("h_pad")), 10)
+        self.assertEqual(int(layout.get("bottom_text_pad")), 10)
+        self.assertEqual(layout.get("track_bottom"), "true")
+        classic = ET.parse(DEFAULT / XUI / "widgets/chat_history.xml").getroot()
+        self.assertIsNone(classic.get("bottom_text_pad"))
         self.assertGreaterEqual(int(header.find("avatar_icon").get("top")), 6)
         for tag in ("avatar_icon", "text[@name='time_box']", "text[@name='user_name']"):
             item = header.find(tag)
@@ -201,6 +205,17 @@ class StudioResources(unittest.TestCase):
             self.assertGreater(contrast(rgba("ChatRule"), rgba("Inactive")), 1.15)
             self.assertGreater(contrast(rgba("Separator"), rgba("Inactive")),
                                contrast(rgba("ChatRule"), rgba("Inactive")))
+
+    def test_profile_photo(self):
+        layout = ET.parse(STUDIO / XUI / "floater_profile_texture.xml").getroot()
+        self.assertEqual(layout.get("can_close"), "true")
+        self.assertIsNotNone(layout.find("./panel/profile_image[@name='profile_pic']"))
+        self.assertEqual(layout.find("text[@name='source_value']").get("parse_urls"), "false")
+        for field in ("date_label", "date_value"):
+            self.assertEqual(layout.find(f"./text[@name='{field}']").get("visible"), "false")
+        frame = layout.find("./panel[@name='photo_frame']")
+        self.assertGreater(int(frame.get("bottom")) * -1, 49)
+        self.assertGreaterEqual(int(layout.get("min_width")) - 142 - 15, 150)
 
     def test_studio_location_header(self):
         layout = ET.parse(STUDIO / XUI / "panel_chat_header.xml")

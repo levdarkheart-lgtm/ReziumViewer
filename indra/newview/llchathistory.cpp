@@ -1249,7 +1249,11 @@ LLChatHistory::LLChatHistory(const LLChatHistory::Params& p)
     mStudio(ALViewerTheme::active())
 {
     LLTextEditor::Params editor_params(p);
-    editor_params.rect = getLocalRect();
+    // Keep the last line clear of the divider without appending a newline
+    // or changing message selection, copy, or the end-of-document position.
+    LLRect viewport = getLocalRect();
+    if (mStudio) viewport.mBottom += llmax(0, p.bottom_text_pad());
+    editor_params.rect = viewport;
     editor_params.follows.flags = FOLLOWS_ALL;
     editor_params.enabled = false; // read only
     editor_params.show_context_menu = true;
@@ -1280,7 +1284,7 @@ void LLChatHistory::initFromParams(const LLChatHistory::Params& p)
 {
     static LLUICachedControl<S32> scrollbar_size ("UIScrollbarSize", 0);
 
-    LLRect stack_rect = getLocalRect();
+    LLRect stack_rect = mEditor->getRect();
     stack_rect.mRight -= scrollbar_size;
     LLLayoutStack::Params layout_p;
     layout_p.rect = stack_rect;
@@ -1933,6 +1937,12 @@ void LLChatHistory::draw()
         static const LLUIColor edge = LLUIColorTable::instance().getColor("StudioSeparator");
         const auto color = edge.get() % getCurrentTransparency();
         const auto r = getLocalRect();
+        const S32 inset = llmin(r.mTop - 1, mEditor->getRect().mBottom);
+        if (inset > 1)
+        {
+            static const LLUIColor background = LLUIColorTable::instance().getColor("StudioInactive");
+            gl_rect_2d(0, inset, r.mRight, 1, background.get() % getCurrentTransparency());
+        }
         gl_rect_2d(0, r.mTop, r.mRight, r.mTop - 1, color);
         gl_rect_2d(0, 1, r.mRight, 0, color);
     }
