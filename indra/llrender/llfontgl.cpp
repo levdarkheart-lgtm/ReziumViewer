@@ -45,7 +45,6 @@
 #include "lltexture.h"
 #include "lldir.h"
 #include "llstring.h"
-#include "llshadermgr.h"
 
 // Third party library includes
 #include <boost/tokenizer.hpp>
@@ -643,25 +642,10 @@ S32 LLFontGL::renderBytes(std::string_view utf8text, S32 begin_offset, F32 x, F3
     F32 inv_width  = font_bitmap_cache ? 1.f / font_bitmap_cache->getBitmapWidth()  : 0.f;
     F32 inv_height = font_bitmap_cache ? 1.f / font_bitmap_cache->getBitmapHeight() : 0.f;
 
-    // textShadowMode is pushed once before pass A starts and reset to
-    // passthrough (0) before pass B's foreground emission. It is the only
-    // shadow uniform by design: per-pass constant, so the captured-buffer
-    // replay (LLFontTextCache::renderBuffers re-pushes it; LLVertexBufferData
-    // doesn't capture uniforms) stays correct. Everything that varies per
-    // batch in a mixed-atlas string — texel size of the bound atlas, alpha
-    // channel layout — derives from the bound texture inside uiF.glsl
-    // (textureSize + the RG-swizzle/.a sampling), so glyphs from
-    // differently-sized head and fallback atlases all shadow correctly.
-    // Skipped when sEnableShaderShadow is off (legacy multi-quad emission
-    // still drives shadow geometry — shader stays at textShadowMode=0).
-    const bool push_shader_shadow_uniforms =
-        sEnableShaderShadow && (shadow != NO_SHADOW) && LLGLSLShader::sCurBoundShaderPtr;
-    if (push_shader_shadow_uniforms)
-    {
-        const int mode = (shadow == DROP_SHADOW) ? 1 : 2; // SOFT
-        gGL.setUITextShadowMode(mode);
-        LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::TEXT_SHADOW_MODE, mode);
-    }
+    // Changing the mode flushes the underline under normal UI shading.
+    // The foreground always uses mode zero.
+    const bool single_quad = useShaderShadow(style, shadow);
+    if (single_quad) gGL.setUITextShadowMode(2);
 
     bool draw_ellipses = false;
     if (use_ellipses)
@@ -1008,7 +992,7 @@ S32 LLFontGL::renderBytes(std::string_view utf8text, S32 begin_offset, F32 x, F3
                             if (!(style_to_add & BOLD))
                             {
                                 drawGlyphShadow(glyph_count, vertices, uvs, colors, screen_rect, uv_rect,
-                                                precomputed_shadow_color, shadow, slant_offset);
+                                                precomputed_shadow_color, shadow, slant_offset, single_quad, inv_width, inv_height);
                             }
                             deferred.push_back({screen_rect, uv_rect, bitmap_entry, current_face, col});
                         }
@@ -1069,14 +1053,7 @@ S32 LLFontGL::renderBytes(std::string_view utf8text, S32 begin_offset, F32 x, F3
             on_pass_boundary();
         }
 
-        // Reset textShadowMode for foreground emission. Pass B's flushes (and any
-        // subsequent UI rendering) take the shader's default-passthrough
-        // branch.
-        if (push_shader_shadow_uniforms)
-        {
-            gGL.setUITextShadowMode(0);
-            LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::TEXT_SHADOW_MODE, 0);
-        }
+        if (single_quad) gGL.setUITextShadowMode(0);
 
         // Pass B: emit foreground geometry from deferred metadata. Reset the
         // atlas-binding tracker; the first deferred glyph forces a (possibly
@@ -2488,36 +2465,48 @@ void LLFontGL::renderTriangle(LLVector4a* vertex_out, LLVector2* uv_out, LLColor
     colors_out[index] = color;
 }
 
-void LLFontGL::drawGlyphShadow(S32& glyph_count, LLVector4a* vertex_out, LLVector2* uv_out, LLColor4U* colors_out, const LLRectf& screen_rect, const LLRectf& uv_rect, const LLColor4U& shadow_color, ShadowType shadow, F32 slant_offset) const
+bool LLFontGL::useShaderShadow(U8 style, ShadowType shadow) const
+{
+    if (shadow != DROP_SHADOW_SOFT || !sEnableShaderShadow || !mFontFreetype ||
+        LLGLSLShader::sCurBoundShaderPtr != &gUIProgram ||
+        sCurScaleX != 1.f || sCurScaleY != 1.f ||
+        !LLGLState::isEnabled(GL_BLEND) || LLGLDepthTest::depthEnabled())
+        return false;
+
+    // A sheared glyph or tinted shadow cannot use the black, axis-aligned
+    // coverage filter. Real italic faces already contain the slant.
+    const U8 synth = (style | mFontDescriptor.getStyle()) & ~mFontFreetype->getStyle();
+    U32 rgb, alpha;
+    gGL.getBlendEquation(rgb, alpha);
+    return !(synth & (BOLD | ITALIC)) && rgb == GL_FUNC_ADD && alpha == GL_FUNC_ADD &&
+           sShadowColor.mV[0] == 0.f && sShadowColor.mV[1] == 0.f && sShadowColor.mV[2] == 0.f;
+}
+
+void LLFontGL::drawGlyphShadow(S32& glyph_count, LLVector4a* vertex_out, LLVector2* uv_out, LLColor4U* colors_out, const LLRectf& screen_rect, const LLRectf& uv_rect, const LLColor4U& shadow_color, ShadowType shadow, F32 slant_offset, bool single_quad, F32 inv_width, F32 inv_height) const
 {
     if (shadow == NO_SHADOW)
     {
         return;
     }
 
-    if (sEnableShaderShadow)
+    if (single_quad)
     {
-        // Shader-based shadow: emit a single dilated quad. uiF.glsl with
-        // textShadowMode > 0 takes 2 (DROP) or 5 (SOFT) atlas taps and accumulates
-        // alpha as max() to reproduce the multi-quad coverage profile. The
-        // dilated screen rect grows by 2px on each side to host the ±2px tap
-        // pattern; the dilated UV rect grows by 2 atlas texels (callers fill
-        // the slot's surrounding 2px atlas border with zeros via the atlas
-        // padding bump in llfontbitmapcache, so out-of-glyph samples
-        // contribute zero alpha).
-        LLRectf dilated_screen(screen_rect.mLeft - 2.f, screen_rect.mTop + 2.f,
-                               screen_rect.mRight + 2.f, screen_rect.mBottom - 2.f);
-        // Atlas texel size mirrors the (mTop - mBottom) / height ratio used
-        // elsewhere; rather than thread inv_width/inv_height into this leaf
-        // function, derive the per-axis texel size from the rect itself.
-        const F32 uv_per_px_x = (uv_rect.mRight - uv_rect.mLeft) / (screen_rect.mRight - screen_rect.mLeft);
-        const F32 uv_per_px_y = (uv_rect.mTop - uv_rect.mBottom) / (screen_rect.mTop - screen_rect.mBottom);
-        LLRectf dilated_uv(uv_rect.mLeft - 2.f * uv_per_px_x,
-                           uv_rect.mTop + 2.f * uv_per_px_y,
-                           uv_rect.mRight + 2.f * uv_per_px_x,
-                           uv_rect.mBottom - 2.f * uv_per_px_y);
-        renderTriangle(&vertex_out[glyph_count * 6], &uv_out[glyph_count * 6], &colors_out[glyph_count * 6], dilated_screen, dilated_uv, shadow_color, slant_offset);
-        glyph_count++;
+        if (screen_rect.mRight <= screen_rect.mLeft || screen_rect.mTop <= screen_rect.mBottom)
+            return; // e.g. a space has advance but no bitmap
+
+        // The five translations below cover x [-1,+1], y [-2,+1].
+        // For point sampling on the pixel grid, row i of a height-h glyph
+        // samples row i + (i+0.5)/h with the legacy half-texel padding.
+        // Centre that sample in the SAME row before applying integer taps.
+        // This keeps one texel per pixel even on the smallest glyphs,
+        // stays inside the four-texel gutter and needs no per-glyph divide.
+        const LLRectf bounds(screen_rect.mLeft - 1.f, screen_rect.mTop + 1.f,
+                             screen_rect.mRight + 1.f, screen_rect.mBottom - 2.f);
+        const LLRectf uv(uv_rect.mLeft - inv_width, uv_rect.mTop + (1.f - PAD_UVY) * inv_height,
+                         uv_rect.mRight + inv_width, uv_rect.mBottom - (2.f - PAD_UVY) * inv_height);
+        const S32 first = glyph_count * 6;
+        renderTriangle(vertex_out + first, uv_out + first, colors_out + first, bounds, uv, shadow_color, 0.f);
+        ++glyph_count;
         return;
     }
 

@@ -201,6 +201,7 @@ struct ALMetalUIRenderer::Impl
         ALMetalUIBlendState blend{};
         ALMetalPixelFormat depth_format = ALMetalPixelFormat::invalid;
         bool texture_premultiplied_color = false;
+        bool blend_soft_shadow = false;
         std::unique_ptr<ALMetalRenderPipeline> state;
     };
 
@@ -700,6 +701,7 @@ struct ALMetalUIRenderer::Impl
                                     const ALMetalUIBlendState& blend,
                                     ALMetalPixelFormat depth_format,
                                     bool texture_premultiplied_color,
+                                    bool blend_soft_shadow,
                                     std::string* error)
     {
         // The SDR key and executable are unchanged by source association.
@@ -723,7 +725,8 @@ struct ALMetalUIRenderer::Impl
         {
             if (entry.shader == shader && sameBlend(entry.blend, target_blend) &&
                 entry.depth_format == depth_format &&
-                entry.texture_premultiplied_color == associated_color)
+                entry.texture_premultiplied_color == associated_color &&
+                entry.blend_soft_shadow == blend_soft_shadow)
             {
                 return entry.state.get();
             }
@@ -732,10 +735,11 @@ struct ALMetalUIRenderer::Impl
         ALMetalRenderPipelineDescriptor descriptor;
         descriptor.library = library.get();
         descriptor.vertex_function = vertexFunction(shader);
-        descriptor.fragment_function = fragmentFunction(shader);
+        descriptor.fragment_function = blend_soft_shadow
+            ? "almetal_ui_soft_shadow_fragment" : fragmentFunction(shader);
         descriptor.color_attachment_count = 1;
         descriptor.colors[0].format = render_format;
-        descriptor.colors[0].blending_enabled = target_blend.enabled;
+        descriptor.colors[0].blending_enabled = target_blend.enabled && !blend_soft_shadow;
         descriptor.colors[0].source_rgb = target_blend.source_rgb;
         descriptor.colors[0].destination_rgb = target_blend.destination_rgb;
         descriptor.colors[0].rgb_operation = target_blend.rgb_operation;
@@ -745,8 +749,11 @@ struct ALMetalUIRenderer::Impl
         descriptor.colors[0].write_mask = target_blend.write_mask;
         descriptor.depth_stencil_format = depth_format;
         descriptor.label = "Alchemy production UI pipeline";
-        specializeDisplayOutput(descriptor);
-        if (associated_color) descriptor.fragment_bool_constants.push_back({7u, true});
+        if (!blend_soft_shadow)
+        {
+            specializeDisplayOutput(descriptor);
+            if (associated_color) descriptor.fragment_bool_constants.push_back({7u, true});
+        }
 
         auto state = ALMetalRenderPipeline::create(*device, descriptor, error);
         if (!state)
@@ -754,7 +761,7 @@ struct ALMetalUIRenderer::Impl
             return nullptr;
         }
         pipelines.push_back(
-            {shader, target_blend, depth_format, associated_color, std::move(state)});
+            {shader, target_blend, depth_format, associated_color, blend_soft_shadow, std::move(state)});
         refreshPipelineCount();
         return pipelines.back().state.get();
     }
@@ -1717,6 +1724,7 @@ std::unique_ptr<ALMetalUIRenderer> ALMetalUIRenderer::createForTexture(
     }
     if (!library->hasFunction("almetal_ui_vertex") ||
         !library->hasFunction("almetal_ui_fragment") ||
+        !library->hasFunction("almetal_ui_soft_shadow_fragment") ||
         !library->hasFunction("almetal_ui_vertex_color_fragment") ||
         !library->hasFunction("almetal_alpha_mask_fragment") ||
         !library->hasFunction("almetal_alpha_mask_solid_fragment") ||
@@ -1839,7 +1847,7 @@ bool ALMetalUIRenderer::reloadShaders(std::string* error)
         std::unique_ptr<ALMetalRenderPipeline> pipeline;
         if (!rebuild(old.state, pipeline)) return false;
         next.pipelines.push_back({old.shader, old.blend, old.depth_format,
-                                  old.texture_premultiplied_color,
+                                  old.texture_premultiplied_color, old.blend_soft_shadow,
                                   std::move(pipeline)});
     }
     for (const auto& old : mImpl->hud_pipelines)
@@ -2248,9 +2256,24 @@ bool ALMetalUIRenderer::draw(const ALMetalUIBatch& batch, std::string* error)
         return false;
     }
 
+    // Offscreen UI uses SrcAlpha for alpha as well as RGB. Compositing
+    // five opacities into one and then squaring it changes the UI mask.
+    // Keep the standard filter on the layer (source-over alpha) and
+    // whenever alpha writes are masked out.
+    const bool blend_soft_shadow = batch.text_shadow_mode == 2 &&
+        batch.shader == ALMetalUIShader::textured && !mImpl->surface &&
+        (static_cast<std::uint8_t>(batch.blend.write_mask) &
+         static_cast<std::uint8_t>(ALMetalColorWriteMask::alpha)) != 0 &&
+        batch.blend.enabled &&
+        batch.blend.source_rgb == ALMetalBlendFactor::source_alpha &&
+        batch.blend.destination_rgb == ALMetalBlendFactor::one_minus_source_alpha &&
+        batch.blend.source_alpha == ALMetalBlendFactor::source_alpha &&
+        batch.blend.destination_alpha == ALMetalBlendFactor::one_minus_source_alpha &&
+        batch.blend.rgb_operation == ALMetalBlendOperation::add &&
+        batch.blend.alpha_operation == ALMetalBlendOperation::add;
     ALMetalRenderPipeline* pipeline = mImpl->pipeline(
         batch.shader, batch.blend, mImpl->frameDepthFormat(),
-        batch.texture_premultiplied_color, error);
+        batch.texture_premultiplied_color, blend_soft_shadow, error);
     ALMetalSamplerState* sampler = uses_texture
         ? mImpl->sampler(batch.sampler, error) : nullptr;
     ALMetalDepthStencilState* depth = mImpl->depthState(
@@ -2310,7 +2333,8 @@ bool ALMetalUIRenderer::draw(const ALMetalUIBatch& batch, std::string* error)
 
     if (batch.shader == ALMetalUIShader::textured)
     {
-        if (!encoder.setFragmentBytes(0, &batch.text_shadow_mode,
+        if (!blend_soft_shadow &&
+            !encoder.setFragmentBytes(0, &batch.text_shadow_mode,
                                       sizeof(batch.text_shadow_mode), error))
         {
             return false;

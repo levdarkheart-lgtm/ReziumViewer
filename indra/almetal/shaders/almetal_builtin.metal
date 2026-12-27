@@ -23114,6 +23114,30 @@ fragment float4 almetal_hud_pbr_opaque_fragment(
     return almetal_ui_display_output(float4(almetal_linear_to_srgb(color), 0.0));
 }
 
+// Inverse translations in the order emitted by LLFontGL::drawGlyphShadow.
+constant float2 almetal_soft_shadow_taps[5] = {
+    {1, 1}, {-1, 1}, {-1, -1}, {1, -1}, {0, 2}
+};
+
+// For black text shadows on an offscreen UI target, apply the original
+// SrcAlpha / OneMinusSrcAlpha factors to all four channels in tile memory.
+// Hardware blending is off for this variant. No extra texture or pass.
+fragment float4 almetal_ui_soft_shadow_fragment(
+    ALMetalUIVaryings input [[stage_in]],
+    texture2d<float> diffuse_map [[texture(0)]],
+    sampler diffuse_sampler [[sampler(0)]],
+    float4 destination [[color(0)]])
+{
+    const float2 texel = 1.0 / float2(diffuse_map.get_width(), diffuse_map.get_height());
+    for (uint i = 0; i < 5; ++i)
+    {
+        const float a = input.color.a * diffuse_map.sample(
+            diffuse_sampler, input.texcoord + texel * almetal_soft_shadow_taps[i]).a;
+        destination = mix(destination, float4(0.0, 0.0, 0.0, a), a);
+    }
+    return destination;
+}
+
 fragment float4 almetal_ui_fragment(
     ALMetalUIVaryings input [[stage_in]],
     texture2d<float> diffuse_map [[texture(0)]],
@@ -23138,21 +23162,12 @@ fragment float4 almetal_ui_fragment(
     }
     else
     {
-        product  = 1.0 - vertex_alpha *
-            diffuse_map.sample(diffuse_sampler,
-                               input.texcoord + atlas_texel_size * float2( 1.0,  1.0)).a;
-        product *= 1.0 - vertex_alpha *
-            diffuse_map.sample(diffuse_sampler,
-                               input.texcoord + atlas_texel_size * float2(-1.0,  1.0)).a;
-        product *= 1.0 - vertex_alpha *
-            diffuse_map.sample(diffuse_sampler,
-                               input.texcoord + atlas_texel_size * float2(-1.0, -1.0)).a;
-        product *= 1.0 - vertex_alpha *
-            diffuse_map.sample(diffuse_sampler,
-                               input.texcoord + atlas_texel_size * float2( 1.0, -1.0)).a;
-        product *= 1.0 - vertex_alpha *
-            diffuse_map.sample(diffuse_sampler,
-                               input.texcoord + atlas_texel_size * float2( 0.0,  2.0)).a;
+        product = 1.0;
+        for (uint i = 0; i < 5; ++i)
+        {
+            product *= 1.0 - vertex_alpha * diffuse_map.sample(
+                diffuse_sampler, input.texcoord + atlas_texel_size * almetal_soft_shadow_taps[i]).a;
+        }
     }
     return almetal_ui_display_output(float4(input.color.rgb, 1.0 - product));
 }

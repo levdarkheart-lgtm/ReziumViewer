@@ -33,10 +33,8 @@
 
 #include "llfontbitmapcache.h"
 #include "llfontfreetype.h"
-#include "llglslshader.h"
 #include "llimagegl.h"
 #include "llrender.h"
-#include "llshadermgr.h"
 #include "llvertexbuffer.h"
 
 #include "llmath.h"  // clamp_rescale
@@ -117,6 +115,7 @@ void LLFontTextCache::dropDerived()
     mShadowBufferList.clear();
     mForegroundBufferList.clear();
     mHasCapture = false;
+    mShadowStartsWithUnderline = false;
     for (WidthSlot& slot : mWidthSlots)
     {
         slot.valid = false;
@@ -294,6 +293,7 @@ S32 LLFontTextCache::renderImpl(
     else if (mLastHalign != halign
           || mLastValign != valign
           || mLastStyle != style
+          || mLastUsedShaderShadow != fontp->useShaderShadow(style, shadow)
           || mLastShadow != shadow // shadow-type change also alters dark-text gate threshold
           // Both reach genBuffers and change what it emits -- ellipses replace
           // the tail of an overflowing string, and use_color decides whether the
@@ -390,13 +390,7 @@ void LLFontTextCache::genBuffers(
     // todo: add a debug build assert if this triggers too often for to long?
     mShadowBufferList.clear();
     mForegroundBufferList.clear();
-    // Snapshot shader-shadow state for the cache. The static flag could flip
-    // between gen and replay, so we cache it alongside the captured streams
-    // and use the snapshot in renderBuffers. shadowMode is the only shadow
-    // uniform — atlas texel size and channel layout derive from the bound
-    // texture inside uiF.glsl, so per-batch texture rebinds on replay carry
-    // everything that varies.
-    mLastUsedShaderShadow = LLFontGL::sEnableShaderShadow && (shadow != LLFontGL::NO_SHADOW);
+    mLastUsedShaderShadow = fontp->useShaderShadow(style, shadow);
 
     // Two-pass capture: pass A (shadow geometry) lands in mShadowBufferList,
     // pass B (foreground geometry) lands in mForegroundBufferList. The
@@ -428,6 +422,10 @@ void LLFontTextCache::genBuffers(
         style, shadow, max_bytes, max_pixels, right_x_out, use_ellipses, use_color, pass_boundary);
     gGL.endList();
     mHasCapture = true;
+    // The underline uses the singleton white image, never a glyph sheet.
+    mShadowStartsWithUnderline = shadow == LLFontGL::DROP_SHADOW_SOFT &&
+        !mShadowBufferList.empty() && mShadowBufferList.front().mTexImage &&
+        mShadowBufferList.front().mTexImage == ALTextureSlot::sWhiteImage.load();
 
     // Detect whether any captured batch sampled the color (RGBA emoji) atlas.
     // Mixed strings can't be recolored cheaply because emoji glyphs use a
@@ -519,7 +517,7 @@ void LLFontTextCache::recolorBuffers(
     // buffer, which on the non-Apple GL path is not necessarily the entry's
     // buffer — that path corrupted unrelated UI elements' GL data when
     // clicking between buttons.
-    auto recolor = [](std::list<LLVertexBufferData>& list, const LLColor4U& fill)
+    auto recolor = [&fg_u](std::list<LLVertexBufferData>& list, const LLColor4U& fill, bool underline)
     {
         for (LLVertexBufferData& entry : list)
         {
@@ -528,14 +526,15 @@ void LLFontTextCache::recolorBuffers(
             LLStrider<LLColor4U> colors;
             if (!entry.mVB->getColorStrider(colors, 0, entry.mCount))
                 continue;
+            const LLColor4U& ink = underline && &entry == &list.front() ? fg_u : fill;
             for (U32 i = 0; i < entry.mCount; ++i)
             {
-                colors[i] = fill;
+                colors[i] = ink;
             }
         }
     };
-    recolor(mForegroundBufferList, fg_u);
-    recolor(mShadowBufferList, shadow_u);
+    recolor(mForegroundBufferList, fg_u, false);
+    recolor(mShadowBufferList, shadow_u, mShadowStartsWithUnderline);
 
     // Ensure all buffers are unmapped and data is sent to GPU before rendering
     LLVertexBuffer::flushBuffers();
@@ -562,21 +561,19 @@ void LLFontTextCache::renderBuffers()
     // Shadow first (under), foreground second (over). Pass-boundary order matches
     // the original interleaved-per-glyph emission's net visual stacking — shadow
     // contributions sit beneath glyph foregrounds rather than between them.
-    if (mLastUsedShaderShadow && LLGLSLShader::sCurBoundShaderPtr)
+    auto first = mShadowBufferList.begin();
+    if (mShadowStartsWithUnderline)
     {
-        const int mode = (mLastShadow == LLFontGL::DROP_SHADOW) ? 1 : 2; // SOFT
-        gGL.setUITextShadowMode(mode);
-        LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::TEXT_SHADOW_MODE, mode);
+        first->draw();
+        ++first;
     }
-    for (LLVertexBufferData& buffer : mShadowBufferList)
+    const bool filter = mLastUsedShaderShadow && first != mShadowBufferList.end();
+    if (filter) gGL.setUITextShadowMode(2);
+    for (; first != mShadowBufferList.end(); ++first)
     {
-        buffer.draw();
+        first->draw();
     }
-    if (mLastUsedShaderShadow && LLGLSLShader::sCurBoundShaderPtr)
-    {
-        gGL.setUITextShadowMode(0);
-        LLGLSLShader::sCurBoundShaderPtr->uniform1i(LLShaderMgr::TEXT_SHADOW_MODE, 0);
-    }
+    if (filter) gGL.setUITextShadowMode(0);
     for (LLVertexBufferData& buffer : mForegroundBufferList)
     {
         buffer.draw();

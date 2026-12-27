@@ -427,14 +427,12 @@ public:
 
     static LLColor4 sShadowColor;
 
-    // Shader-based shadow expansion: emit 1 dilated shadow quad per glyph and
-    // let the fragment shader take 5 atlas taps instead of emitting 5 quads
-    // per glyph from the CPU. Reduces DROP_SHADOW_SOFT geometry from 6 quads
-    // per glyph to 2, cutting batch flush amplification by ~3x. Off by default
-    // until per-atlas-type shader uniform plumbing is stable on mixed
-    // text+emoji strings; flip via LLFontGL::enableShaderShadow().
+    // Only the normal, point-sampled soft UI shadow can collapse five
+    // overlapping quads into one. Both direct rendering and cache lookup
+    // must use the same eligibility decision.
     static bool sEnableShaderShadow;
     static void enableShaderShadow(bool enable) { sEnableShaderShadow = enable; }
+    bool useShaderShadow(U8 style, ShadowType shadow) const;
 
     static F32 sVertDPI;
     static F32 sHorizDPI;
@@ -496,7 +494,7 @@ private:
     // selects which half to emit. drawGlyphShadow is a no-op for NO_SHADOW or BOLD
     // (bold and shadow are mutually exclusive). drawGlyphForeground emits the BOLD
     // double-quad when style has BOLD set, otherwise a single quad.
-    void drawGlyphShadow(S32& glyph_count, LLVector4a* vertex_out, LLVector2* uv_out, LLColor4U* colors_out, const LLRectf& screen_rect, const LLRectf& uv_rect, const LLColor4U& shadow_color, ShadowType shadow, F32 slant_offset) const;
+    void drawGlyphShadow(S32& glyph_count, LLVector4a* vertex_out, LLVector2* uv_out, LLColor4U* colors_out, const LLRectf& screen_rect, const LLRectf& uv_rect, const LLColor4U& shadow_color, ShadowType shadow, F32 slant_offset, bool single_quad, F32 inv_width, F32 inv_height) const;
     void drawGlyphForeground(S32& glyph_count, LLVector4a* vertex_out, LLVector2* uv_out, LLColor4U* colors_out, const LLRectf& screen_rect, const LLRectf& uv_rect, const LLColor4U& color, U8 style, F32 slant_offset) const;
 
     // Registry holds all instantiated fonts.
