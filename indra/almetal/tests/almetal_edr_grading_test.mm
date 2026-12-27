@@ -663,3 +663,80 @@ TEST_CASE("Highlights responds monotonically and retains headroom-one continuity
         checkBounded(f.render(scene), 16.f);
     }
 }
+
+TEST_CASE("HDR scopes retain levels beyond reference white without inventing endpoint hits",
+          "[almetal][edr-grading][scope-range]")
+{
+    Fixture f;
+    const std::array<float, W> levels{0.f, .0001f, 1.f, 2.f, 4.f, 8.f, 15.99f, 16.f};
+    std::array<Pixel, W> row{};
+    for (unsigned i = 0; i < W; ++i)
+        row[i] = {levels[i], levels[W - i - 1], levels[i], 1.f};
+    auto source = f.sourceRow(row);
+    const auto sample = [&](float headroom)
+    {
+        auto result = f.world->renderDisplaySample(*source, W, H, &f.error, headroom);
+        INFO(f.error);
+        REQUIRE(result);
+        std::array<std::uint8_t, W * H * 4> bytes{};
+        REQUIRE(result->colorTexture(0)->readback(
+            *f.device, 0, 0, {}, bytes.data(), W * 4, &f.error));
+        return bytes;
+    };
+
+    const auto reference = sample(1.f);
+    const auto hdr = sample(16.f);
+    CHECK(sample(1.f) == reference);
+    CHECK(reference[4] == 0);
+    CHECK(hdr[0] == 0);
+    CHECK(hdr[4] == 1);
+    CHECK(hdr[6 * 4] == 254);
+    CHECK(hdr[7 * 4] == 255);
+    for (unsigned i = 0; i < W; ++i)
+    {
+        CAPTURE(i);
+        CHECK(hdr[4 * i] == hdr[4 * (W - i - 1) + 1]);
+        CHECK(hdr[4 * i + 3] == 255);
+        if (i > 0) CHECK(hdr[4 * i] > hdr[4 * (i - 1)]);
+        if (i >= 2)
+        {
+            CHECK(reference[4 * i] == 255);
+            CHECK(std::abs(decode(hdr[i * 4] / 255.f) - levels[i] / 16.f) < .01f);
+        }
+    }
+    CHECK_FALSE(f.world->renderDisplaySample(*source, W, H, &f.error, .5f));
+}
+
+TEST_CASE("Black point and Shadows retain their order on low light details",
+          "[almetal][edr-grading][shadow-response]")
+{
+    Fixture f;
+    const std::array<Pixel, W> row{{{0,0,0,1}, {.002f,.002f,.002f,1},
+        {.01f,.009f,.008f,1}, {.04f,.04f,.04f,1}, {.18f,.18f,.18f,1},
+        {.5f,.5f,.5f,1}, {1,1,1,1}, {4,4,4,1}}};
+    auto source = f.sourceRow(row);
+    for (bool hdr : {false, true})
+    {
+        CAPTURE(hdr);
+        auto scene = f.scene(*source, 16.f);
+        scene.edr_output = hdr;
+        const auto neutral = f.render(scene);
+        auto& grade = scene.color_grade;
+        grade.enabled = true;
+        grade.shadows_scaled = -.3f;
+        const auto lower = f.render(scene);
+        grade.shadows_scaled = .3f;
+        const auto raised = f.render(scene);
+        CHECK(raised[0][0] == 0.f);
+        CHECK(lower[1][0] < neutral[1][0]);
+        CHECK(raised[1][0] > neutral[1][0]);
+        CHECK(raised[6][0] == neutral[6][0]);
+        grade.black_white_scale = 1.f / .9f;
+        grade.black_white_bias = -.1f / .9f;
+        const auto clipped = f.render(scene);
+        CHECK(clipped[1][0] == 0.f);
+        CHECK(clipped[4][0] < raised[4][0]);
+        grade.enabled = false;
+        CHECK(f.render(scene) == neutral);
+    }
+}
