@@ -948,10 +948,14 @@ void LLPanelLogin::loadLoginPage()
 
     // A named grid or an explicit login page must keep its own content.
     auto* panel = sInstance;
-    bool cinematic = gSavedSettings.getBOOL("ReziumCinematicLogin") && force_login_url.empty() &&
-                     LLGridManager::instance().isInProductionGrid() &&
-                     login_page.asString() == "https://viewer-splash-v2.secondlife.com/";
-    if (cinematic && panel->mWebBrowser)
+    const bool cinematic = gSavedSettings.getBOOL("ReziumCinematicLogin");
+    const bool standard_page = force_login_url.empty() && LLGridManager::instance().isInProductionGrid() &&
+                               login_page.asString() == "https://viewer-splash-v2.secondlife.com/";
+    if (cinematic && !standard_page)
+    {
+        LL_INFOS("AppInit") << "Using traditional login for a custom page or alternate grid" << LL_ENDL;
+    }
+    if (cinematic && standard_page && panel->mWebBrowser)
     {
         if (!panel->mGallery)
         {
