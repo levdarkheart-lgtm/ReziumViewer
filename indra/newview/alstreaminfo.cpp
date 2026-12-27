@@ -30,6 +30,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "alstreaminfo.h"
+#include "alstudio.h"
 
 #include "llaudioengine.h"
 #include "llnotificationsutil.h"
@@ -114,6 +115,18 @@ void ALStreamInfo::handleMetadataUpdate(const LLSD& metadata)
         }
 
         notify_params.force_to_chat = stream_info_to_chat;
-        LLNotificationPtr notification = LLNotifications::instance().add(notify_params);
+        // A station can deliver its name, track and artist separately.
+        // Supersede only our previous Studio popup, never chat history.
+        const bool popup = ALViewerTheme::active() && !stream_info_to_chat;
+        auto& notifications = LLNotifications::instance();
+        if (popup && mStationToast.notNull())
+        {
+            if (auto previous = notifications.find(mStationToast))
+            {
+                notifications.cancel(previous);
+            }
+        }
+        auto notification = notifications.add(notify_params);
+        mStationToast = popup && notification ? notification->getID() : LLUUID::null;
     }
 }

@@ -32,6 +32,7 @@
 #define AL_STREAMINFO_H
 
 #include "llsingleton.h"
+#include "lluuid.h"
 
 class ALStreamInfo : public LLSingleton<ALStreamInfo>
 {
@@ -41,6 +42,7 @@ class ALStreamInfo : public LLSingleton<ALStreamInfo>
     void handleMetadataUpdate(const LLSD& metadata);
 
     boost::signals2::connection mMetadataConnection;
+    LLUUID mStationToast;
 };
 
 #endif // LL_STREAMINFO_H

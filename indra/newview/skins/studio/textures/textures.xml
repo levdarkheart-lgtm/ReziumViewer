@@ -144,4 +144,5 @@
   <texture name="Inv_VersionFolderClosed" file_name="chrome/version.png" preload="false" />
   <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
   <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
+  <texture name="StudioMusic" file_name="chrome/music.png" preload="true" />
 </textures>

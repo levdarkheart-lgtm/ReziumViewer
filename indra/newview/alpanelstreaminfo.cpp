@@ -31,6 +31,7 @@
 
 #include "llnotifications.h"
 #include "lltextbox.h"
+#include "lltrans.h"
 #include "llviewercontrol.h" // for gSavedSettings
 
 ALPanelStreamInfo::ALPanelStreamInfo(const LLNotificationPtr& notification)
@@ -38,8 +39,34 @@ ALPanelStreamInfo::ALPanelStreamInfo(const LLNotificationPtr& notification)
 {
     buildFromFile("panel_stream_info_toast.xml");
 
-    //getChild<LLUICtrl>("music_icon")->setValue(notification->getPayload()["FROM_ID"]);
-    getChild<LLUICtrl>("message")->setValue(notification->getMessage());
+    auto* label = getChild<LLTextBox>("message");
+    if (auto* detail = findChild<LLTextBox>("stream_details"))
+    {
+        const auto& fields = notification->getSubstitutions();
+        std::string station = fields["STATION"].asString();
+        std::string info = fields["INFO"].asString();
+        LLStringUtil::trim(station);
+        LLStringUtil::trim(info);
+        if (station.empty()) station = LLTrans::getString("NowPlaying");
+        const auto tooltip = info.empty() ? station : station + "\n" + info;
+        LLStringUtil::replaceString(info, "\n", " · ");
+        label->setValue(station);
+        setToolTip(tooltip);
+        detail->setVisible(!info.empty());
+        if (info.empty())
+        {
+            label->setOrigin(label->getRect().mLeft, (getRect().getHeight() - label->getRect().getHeight()) / 2);
+        }
+        else
+        {
+            detail->setValue(info);
+        }
+    }
+    else
+    {
+        label->setValue(notification->getMessage());
+        snapToMessageHeight(label, gSavedSettings.getS32("TipToastMessageLineCount"));
+    }
 
     if (notification->getPayload().has("respond_on_mousedown")
         && notification->getPayload()["respond_on_mousedown"])
@@ -47,7 +74,4 @@ ALPanelStreamInfo::ALPanelStreamInfo(const LLNotificationPtr& notification)
         setMouseDownCallback(boost::bind(&LLNotification::respond,
                                          notification, notification->getResponseTemplate()));
     }
-
-    S32 max_line_count = gSavedSettings.getS32("TipToastMessageLineCount");
-    snapToMessageHeight(getChild<LLTextBox>("message"), max_line_count);
 }
