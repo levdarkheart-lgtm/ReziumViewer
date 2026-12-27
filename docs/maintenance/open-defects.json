@@ -3967,6 +3967,12 @@
       "title": "Studio People rows retain the legacy square portraits",
       "status": "investigating",
       "next_action": "Restore the intended circular portraits and spacing to Studio avatar rows while preserving names, distance, actions, accessibility and Classic."
+    },
+    {
+      "id": "PPD-882",
+      "title": "Studio menu bar still uses the compact legacy layout",
+      "status": "investigating",
+      "next_action": "Align the menu and status controls, improve spacing and type, and preserve the search, wallet, audio, FPS, debug menus and Classic layout."
     }
   ]
 }

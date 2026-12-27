@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-882 -->
+<!-- next-defect-id: PPD-883 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21455,3 +21455,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Registered the discrepancy with the selected design before implementation.
+- 2026-12-27 · Owner reported the same square icons and legacy bands in Conversations, including session list, avatar headers and composer. Verify those users of the shared control too.
+
+## PPD-882 — Studio menu bar still uses the compact legacy layout
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Menu and status bar
+- Discovered: 2026-12-27
+- Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
+- Next action: Align the menu and status controls, improve spacing and type, and preserve the search, wallet, audio, FPS, debug menus and Classic layout.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered the menu and status layout discrepancy before implementation.
