@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-909 -->
+<!-- next-defect-id: PPD-910 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21961,3 +21961,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
 - 2026-12-27 · The chat header reused Command_Destinations_Icon. Studio now binds its own 64-pixel circular marker in the 32-point slot. The initial fixture used mismatched readback dimensions. Both palettes passed after matching its target size.
+
+## PPD-909 — Other avatar attachment menu creates a dummy mute control
+
+- Status: open
+- Confirmation: reported
+- Owner: Avatar attachment context menu
+- Discovered: 2026-12-27
+- Original reference: During private 70469 log review at 23:09:31 UTC, LLView::getChild warned that it created a dummy Avatar Mute control in Avatar Attachment Pie. No owner report of a failed block.
+- Evidence: [Menu lookup](../../indra/newview/lltoolpie.cpp) line 2198 and [nested menu](../../indra/newview/skins/default/xui/en/menu_attachment_other.xml) line 181. The command is below Avatar Attachment Manage.
+- Next action: Verify the resolved submenu and its label for muted and unmuted avatars, including Classic. Keep separate from the Studio profile design.
+- Verification: Log and source observation only. The session was not used to change any mute state.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded while following the older owner session during Studio 70475 verification. No menu behavior was changed.

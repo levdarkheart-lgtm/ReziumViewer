@@ -4129,6 +4129,12 @@
       "title": "Teleport history in chat uses the old low resolution pin",
       "status": "ready_for_owner",
       "next_action": "Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world."
+    },
+    {
+      "id": "PPD-909",
+      "title": "Other avatar attachment menu creates a dummy mute control",
+      "status": "open",
+      "next_action": "Verify the resolved submenu and its label for muted and unmuted avatars, including Classic. Keep separate from the Studio profile design."
     }
   ]
 }
