@@ -51,6 +51,7 @@
 #include "llfontregistry.h"
 #include "lltexture.h"
 #include "lltransutil.h"
+#include "lltrans.h"
 #include "llui.h"
 #include "lluictrlfactory.h"
 
@@ -283,6 +284,9 @@ static int checkAppearance(const std::string& theme)
         if (!ok) std::cerr << theme << " failed " << item << '\n';
         success &= ok;
     };
+    expect(LLTrans::getString("LoginPrecaching") ==
+           (studio ? "Preparing your world…" : "Loading world..."), "theme-specific loading text");
+    expect(LLTrans::getString("Quit") == "Quit", "inherited sign-in actions");
     expect(studio == ALViewerTheme::active(), "active skin");
     expect(ALViewerTheme::selection(studio, theme == ALViewerTheme::midnight) == theme, "picker");
     for (const char* path : {"widgets/floater.xml", "widgets/button.xml", "panel_chat_header.xml",

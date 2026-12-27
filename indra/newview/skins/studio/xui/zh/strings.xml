@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<strings>
+    <string name="LoginInProgress">正在連線，請稍候。</string>
+    <string name="LoginInProgressNoFrozen">正在驗證您的帳號…</string>
+    <string name="LoginPrecaching">正在準備您的世界…</string>
+    <string name="LoginRequestSeedCapGrant">正在要求區域存取權…</string>
+    <string name="LoginWaitingForRegionHandshake">正在等候區域回應…</string>
+</strings>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<strings>
+    <string name="LoginInProgress">Conectando… Isso pode levar alguns instantes.</string>
+    <string name="LoginInProgressNoFrozen">Verificando sua conta…</string>
+    <string name="LoginPrecaching">Preparando seu mundo…</string>
+    <string name="LoginRequestSeedCapGrant">Solicitando acesso à região…</string>
+    <string name="LoginWaitingForRegionHandshake">Aguardando a região…</string>
+</strings>

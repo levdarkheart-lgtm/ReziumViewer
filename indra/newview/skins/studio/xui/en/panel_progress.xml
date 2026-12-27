@@ -3,7 +3,7 @@
      it can lay out its children. The lower caption floats on the destination. -->
 <panel name="login_progress_panel" follows="all" width="1024" height="768" layout="topleft" left="0" top="768">
     <panel.string name="signing_in">Signing in</panel.string>
-    <panel.string name="world_preparing">Preparing world…</panel.string>
+    <panel.string name="world_preparing">Preparing your world…</panel.string>
     <panel.string name="world_ready">Entering world…</panel.string>
     <panel.string name="world_waiting">The world is taking longer than expected. You can wait, or quit and try again.</panel.string>
     <panel layout="topleft" name="stack1" follows="all" left="0" top="0" width="1024" height="768">
@@ -16,7 +16,8 @@
             <text layout="topleft" name="progress_text" follows="left|top" font="LoginMedium" word_wrap="true"
                   left="116" top="44" width="518" height="22" text_color="StudioInk" />
             <button layout="topleft" name="cancel_btn" follows="right|top" top="68" left="674" height="36" width="86"
-                    font="LoginSmallBold" pad_bottom="1" />
+                    image_unselected="StudioSignInQuit" image_selected="StudioSignInQuitPressed"
+                    image_pressed="StudioSignInQuitPressed" font="LoginSmallBold" pad_bottom="0" />
             <panel layout="topleft" name="meter" follows="left|top" left="116" top="74" width="518" height="24">
                 <progress_bar layout="topleft" name="login_progress_bar" follows="left|right|top" image_fill="StudioTrack"
                               image_bar="StudioTrack" color_bar="StudioAccent" color_bg="StudioTrack" pulse="false"

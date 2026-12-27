@@ -161,6 +161,10 @@ void LLProgressView::revealIntroPanel()
 {
     // A new login must not inherit readiness or completion from a prior attempt.
     mSignInProgress.begin();
+    if (mSignInLayout)
+    {
+        getChild<LLTextBox>("title_text")->setValue(getString("signing_in"));
+    }
     setPercent(0.f);
     setText(LLTrans::getString("LoginInProgress"));
     setMessage(LLStringUtil::null);
@@ -404,7 +408,15 @@ void LLProgressView::draw()
 
 void LLProgressView::setText(const std::string& text)
 {
-    if (mSignInLayout && mProgressText->getText() == text) return;
+    if (mSignInLayout)
+    {
+        if (mProgressText->getText() == text) return;
+        // Shutdown reuses this view for the saving and logout milestones.
+        if (LLAppViewer::instance()->quitRequested())
+        {
+            getChild<LLTextBox>("title_text")->setValue(LLAppViewer::instance()->getSecondLifeTitle());
+        }
+    }
     mProgressText->setValue(text);
     if (mSignInLayout) mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
 }

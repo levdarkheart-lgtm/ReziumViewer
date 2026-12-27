@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<panel name="login_progress_panel">
+    <panel.string name="signing_in">正在登入</panel.string>
+    <panel.string name="world_preparing">正在準備您的世界…</panel.string>
+    <panel.string name="world_ready">正在進入世界…</panel.string>
+</panel>

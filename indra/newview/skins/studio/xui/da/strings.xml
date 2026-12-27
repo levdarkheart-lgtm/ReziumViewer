@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<strings>
+    <string name="LoginInProgress">Opretter forbindelse… Det kan tage et øjeblik.</string>
+    <string name="LoginInProgressNoFrozen">Bekræfter din konto…</string>
+    <string name="LoginPrecaching">Gør din verden klar…</string>
+    <string name="LoginRequestSeedCapGrant">Anmoder om adgang til regionen…</string>
+    <string name="LoginWaitingForRegionHandshake">Venter på regionen…</string>
+</strings>
