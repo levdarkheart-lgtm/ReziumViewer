@@ -1,0 +1,99 @@
+"""Check the real bundled appearance layers and every English floater root."""
+
+from pathlib import Path
+import struct
+import unittest
+import xml.etree.ElementTree as ET
+
+
+SKINS = Path(__file__).resolve().parents[1] / "skins"
+DEFAULT = SKINS / "default"
+STUDIO = SKINS / "studio"
+MIDNIGHT = SKINS / "studio_midnight"
+XUI = Path("xui/en")
+
+
+def entries(file):
+    root = ET.parse(file).getroot()
+    return {entry.attrib["name"]: entry for entry in root}
+
+
+def contrast(a, b):
+    def luminance(rgb):
+        linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in rgb[:3]]
+        return sum(c * weight for c, weight in zip(linear, (.2126, .7152, .0722)))
+    dark, light = sorted([luminance(a), luminance(b)])
+    return (light + .05) / (dark + .05)
+
+
+class StudioResources(unittest.TestCase):
+    def test_palettes(self):
+        graphite = entries(STUDIO / "colors.xml")
+        midnight = entries(MIDNIGHT / "colors.xml")
+        tokens = {name for name in graphite if name.startswith("Studio")}
+        self.assertSetEqual(tokens, set(midnight))
+        original = entries(DEFAULT / "colors.xml")
+        for name in graphite.keys() - tokens:
+            self.assertIn(name, original)
+            self.assertIn(graphite[name].attrib["reference"], tokens)
+        for theme in (graphite, midnight):
+            colors = {key: list(map(float, theme[key].get("value").split())) for key in tokens}
+            for fg, bg in (("Ink", "Surface"), ("Secondary", "Inactive"), ("Ink", "Input"),
+                           ("OnAccent", "Accent"), ("Ink", "Selection")):
+                self.assertGreaterEqual(contrast(colors["Studio"+fg], colors["Studio"+bg]), 4.5, (fg, bg))
+
+    def test_image_scaling(self):
+        textures = entries(STUDIO / "textures/textures.xml")
+        for key, entry in textures.items():
+            path = Path("textures") / entry.attrib["file_name"]
+            for layer in (STUDIO, MIDNIGHT):
+                asset = layer / path
+                if layer == MIDNIGHT and not asset.exists():
+                    asset = STUDIO / path
+                with self.subTest(key=key, path=asset):
+                    header = asset.read_bytes()[:24]
+                    self.assertTrue(header.startswith(b"\x89PNG\r\n\x1a\n"))
+                    width, height = struct.unpack(">II", header[16:])
+                    if "scale.left" in entry.attrib:
+                        l, b, r, t = (int(entry.attrib["scale."+k]) for k in ("left", "bottom", "right", "top"))
+                        self.assertTrue(0 <= l < r <= width and 0 <= b < t <= height)
+        for key in ("Close", "Minimize", "Collapse", "Restore"):
+            self.assertIn("Studio"+key, textures)
+            self.assertIn("Studio"+key+"Hover", textures)
+
+    def test_window_backgrounds(self):
+        backgrounds = entries(STUDIO / "textures/textures.xml")
+        widget = ET.parse(STUDIO / XUI / "widgets/floater.xml").getroot()
+        windows = 0
+        for path in (DEFAULT / XUI).glob("*.xml"):
+            override = STUDIO / XUI / path.name
+            view = ET.parse(override if override.exists() else path).getroot()
+            if view.tag in {"floater", "multi_floater"}:
+                windows += 1
+                for attr in ("bg_alpha_image", "bg_opaque_image"):
+                    self.assertIn(view.get(attr, widget.get(attr)), backgrounds, path.name)
+        self.assertGreater(windows, 0)
+        print(f"Checked active and inactive backgrounds of {windows} window layouts")
+
+    def test_shared_contracts(self):
+        def layout(name):
+            return ET.parse(STUDIO / XUI / name).getroot()
+        progress = layout("panel_progress.xml")
+        for name in ("panel4", "panel_motd", "progress_text", "title_text", "message_text",
+                     "world_preparing", "world_ready", "world_waiting", "signing_in", "stack1",
+                     "login_media_panel", "cancel_btn", "login_progress_bar"):
+            self.assertEqual(len(progress.findall(f".//*[@name='{name}']")), 1, name)
+        travel = layout("floater_al_progress_view.xml")
+        self.assertIn("[REGION]", travel.find("./floater.string[@name='loc_fmt']").text)
+        self.assertEqual(travel.find("./button[@name='cancel_btn']/button.commit_callback").get("function"), "cancel")
+        self.assertIsNone(travel.find("progress_bar"))
+        for path in (STUDIO, MIDNIGHT):
+            self.assertFalse((path / XUI / "floater_stats.xml").exists())
+            self.assertFalse((path / XUI / "widgets/stat_bar.xml").exists())
+        chooser = ET.parse(DEFAULT / XUI / "panel_preferences_skins.xml")
+        for name in ("classic", "studio", "graphite", "midnight", "login"):
+            self.assertEqual(len(chooser.findall(f".//*[@name='theme_{name}']")), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

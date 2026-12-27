@@ -3519,6 +3519,9 @@ if(AL_BUILD_TESTS)
     target_link_options(seed_capability_grant_contract_test PRIVATE -fsanitize=address,undefined)
     add_test(NAME newview/seed_capability_grant_contract COMMAND seed_capability_grant_contract_test)
     set_tests_properties(newview/seed_capability_grant_contract PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
+    add_test(NAME "newview/studio_resources"
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/studio_resources_test.py")
+    set_tests_properties("newview/studio_resources" PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
     add_test(NAME "newview/vocache_admission_contract"
       COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/vocache_admission_contract_test.py")
