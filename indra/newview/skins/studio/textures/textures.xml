@@ -16,6 +16,8 @@
   <texture name="BreadCrumbBtn_Right_Off" file_name="chrome/button.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="BreadCrumbBtn_Right_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="BreadCrumbBtn_Right_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Checkbox_Slim_On" file_name="chrome/check1.png" preload="true" />
+  <texture name="Checkbox_Slim_Off" file_name="chrome/check0.png" preload="true" />
   <texture name="Checkbox_Off" file_name="chrome/check0.png" preload="true" />
   <texture name="Checkbox_Off_Disabled" file_name="chrome/check4.png" preload="true" />
   <texture name="Checkbox_On" file_name="chrome/check1.png" preload="true" />
@@ -36,6 +38,12 @@
   <texture name="ListItem_Select" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_Off" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login_Pressed" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login_Over" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign_Pressed" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_On" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_On_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />

@@ -9,7 +9,7 @@
  name="skins"
  top="1"
  width="517">
-  <panel name="theme_styles" layout="topleft" left="0" top="0" width="510" height="261">
+  <panel name="theme_styles" follows="left|top" layout="topleft" left="0" top="0" width="510" height="265">
     <text name="theme_heading" value="Appearance" font="SansSerifBold" left="28" top="16" width="155" height="20" />
     <button name="theme_classic" label="Classic" left="193" top="11" width="138" height="27" />
     <button name="theme_studio" label="Studio" left="334" top="11" width="138" height="27" />
@@ -22,9 +22,9 @@
     <text name="theme_midnight_label" value="Midnight" halign="center" left="263" top="171" width="209" height="18" />
     <text name="theme_restart" value="Choose OK and restart Rezium Viewer to change the theme."
           left="28" top="199" height="34" width="448" word_wrap="true" />
-    <check_box name="theme_login" label="Cinematic Login" left="28" top="234" width="250" height="23" />
+    <check_box name="theme_login" follows="left|top" label="Cinematic Login" left="28" top="234" width="250" height="23" />
   </panel>
-  <panel name="theme_details" layout="topleft" left="0" top="0" width="510" height="276" visible="false">
+  <panel name="theme_details" follows="left|top" layout="topleft" left="0" top="0" width="510" height="276" visible="false">
   <text
    type="string"
    length="1"
@@ -39,7 +39,7 @@
   </text>
   <!-- Chooser -->
   <scroll_list
-   height="206"
+   height="192"
    follows="left|top"
    layout="topleft"
    left="40"
@@ -217,7 +217,7 @@ Jan 1, 2001
    word_wrap="true"
    width="291" />
   </panel>
-  <button name="theme_library" label="Theme details" label_selected="Back to appearance" left="314" top="266" width="158" height="23" />
+  <button name="theme_library" follows="left|top" layout="topleft" label="Theme details" label_selected="Back to appearance" left="314" top="235" width="158" height="23" />
   <!-- Custom UI Fonts: live-applied via AlchemyUIFontOverrides setting.
        Combobox values are family names from fonts.xml; the line editor
        beside each lets the user type a font filename instead. Either

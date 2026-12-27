@@ -61,6 +61,14 @@ class StudioResources(unittest.TestCase):
             self.assertIn("Studio"+key, textures)
             self.assertIn("Studio"+key+"Hover", textures)
 
+    def test_login_controls_share_the_window_palette(self):
+        images = entries(STUDIO / "textures/textures.xml")
+        for login, common in (("PushButton_Login", "StudioPrimary"), ("PushButton_Sign", "PushButton_Off"),
+                              ("Checkbox_Slim_On", "Checkbox_On"), ("Checkbox_Slim_Off", "Checkbox_Off")):
+            self.assertEqual(images[login].get("file_name"), images[common].get("file_name"))
+        panel = ET.parse(DEFAULT / XUI / "panel_login.xml")
+        self.assertEqual(panel.find(".//button[@name='connect_btn']").get("label_color"), "LoginActionLabel")
+
     def test_window_backgrounds(self):
         backgrounds = entries(STUDIO / "textures/textures.xml")
         widget = ET.parse(STUDIO / XUI / "widgets/floater.xml").getroot()

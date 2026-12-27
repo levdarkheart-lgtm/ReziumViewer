@@ -290,6 +290,11 @@ static int checkAppearance(const std::string& theme)
         const auto accent = colors.getColor("StudioAccent").get();
         expect((accent.mV[VBLUE] > accent.mV[VGREEN]) == (theme == ALViewerTheme::midnight), "palette");
         expect(colors.getColor("EmphasisColor").get() == accent, "inherited accent");
+        expect(colors.getColor("LoginTagline").get() == accent, "login accent");
+        expect(colors.getColor("LoginActionLabel").get() == colors.getColor("StudioOnAccent").get(),
+               "login button contrast");
+        expect(colors.getColor("PreferenceResponseBackground").get() == colors.getColor("StudioInput").get(),
+               "response editor background");
         expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/window.png") ==
                gDirUtilp->add(base, theme, "textures", "chrome/window.png"), "palette surface");
         expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/bearing.png") ==

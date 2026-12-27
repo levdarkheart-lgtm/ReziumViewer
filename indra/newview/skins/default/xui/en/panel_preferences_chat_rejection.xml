@@ -52,7 +52,7 @@
         commit_on_focus_lost = "true"
         follows="left|top"
         text_readonly_color="LabelDisabledColor"
-        bg_writeable_color="LtGray"
+        bg_writeable_color="PreferenceResponseBackground"
         height="45"
         layout="topleft"
         left="15"

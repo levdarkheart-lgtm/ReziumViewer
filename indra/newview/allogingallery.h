@@ -50,6 +50,16 @@ private:
     LLRect                   mForm;
     int                      mColumns{}, mWidth{}, mMargin{}, mCardHeight{};
     const LLFontGL *         mSmall{}, *mBody{}, *mHeadline{}, *mTitle{}, *mBold{};
+    // Resolve the launch palette once. Classic keeps the original cinematic
+    // treatment, including the independent login layout toggle.
+    bool                     mStudio = false;
+    LLColor4                 mAccent{1.f, 1.f, 1.f, 1.f};
+    LLColor4                 mSecondary{.82f, .89f, 1.f, 1.f};
+    LLColor4                 mSurface{.035f, .055f, .11f, .92f};
+    LLColor4                 mInput{.13f, .16f, .22f, .92f};
+    LLColor4                 mEdge{.72f, .84f, 1.f, .38f};
+    LLColor4                 mFocus{.2f, .65f, 1.f, 1.f};
+    LLColor4                 mBackdropBase{.09f, .16f, .26f, 1.f};
     LLUIImagePtr             mCurrent, mPreviousImage;
     F32                      mOffsetX{}, mOffsetY{}, mTransition{}, mMotionCheck{};
     bool                     mReduceMotion{};

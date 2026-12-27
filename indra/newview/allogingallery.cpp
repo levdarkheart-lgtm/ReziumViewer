@@ -2,6 +2,7 @@
 #include "llviewerprecompiledheaders.h"
 #include "allogingallery.h"
 
+#include "alstudio.h"
 #include "alloginart.h"
 #include "allogindata.h"
 #include "llappviewer.h"
@@ -28,7 +29,6 @@ namespace
 using Adapter = LLCoreHttpUtil::HttpCoroutineAdapter;
 using namespace ALLogin;
 const LLColor4 white(1.f, 1.f, 1.f, 1.f);
-const LLColor4 secondary(.82f, .89f, 1.f, 1.f);
 
 LLUIImagePtr uiImage(const Pixels& pixels, int radius = 0)
 {
@@ -44,7 +44,7 @@ LLUIImagePtr uiImage(const Pixels& pixels, int radius = 0)
     return image;
 }
 
-LLUIImagePtr shade()
+LLUIImagePtr shade(const LLColor4U& tint)
 {
     // Protect the description even when the guide supplies a bright sky or
     // snow. Leave the center of the image clear.
@@ -59,13 +59,13 @@ LLUIImagePtr shade()
             const float left    = std::clamp(1.13f - x * 1.65f, 0.f, 1.f);
             const float caption = std::clamp((.81f - y) * 3.8f, 0.f, 1.f);
             const float alpha   = edge + (1.f - edge) * left * caption * .56f;
-            pixels.bytes.insert(pixels.bytes.end(), { 3, 10, 25, U8(255 * alpha) });
+            pixels.bytes.insert(pixels.bytes.end(), { tint.mV[0], tint.mV[1], tint.mV[2], U8(255 * alpha) });
         }
     }
     return uiImage(pixels);
 }
 
-LLUIImagePtr glassLight()
+LLUIImagePtr glassLight(const LLColor4U& tint)
 {
     Pixels pixels{ 160, 64, {} };
     for (int j = 0; j < pixels.height; ++j)
@@ -76,7 +76,7 @@ LLUIImagePtr glassLight()
             const float y    = j / 63.f;
             const float soft = .24f * std::pow(1.f - x * x, 3.f) * y * y;
             const float rim  = .64f * std::exp(-13.f * x * x) * std::pow(y, 30.f);
-            pixels.bytes.insert(pixels.bytes.end(), { 111, 178, 255, U8(255 * (soft + rim)) });
+            pixels.bytes.insert(pixels.bytes.end(), { tint.mV[0], tint.mV[1], tint.mV[2], U8(255 * (soft + rim)) });
         }
     }
     return uiImage(pixels);
@@ -302,12 +302,32 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mTitle     = LLFontGL::getFont({ "Login", "Large", LLFontGL::BOLD });
     mHeadline  = LLFontGL::getFont({ "Login", "Huge", LLFontGL::BOLD });
     mGlass     = uiImage(rounded(24), 24);
-    mLight     = glassLight();
     mField     = uiImage(rounded(9), 9);
-    mShade     = shade();
-    mPrimary   = uiImage(primaryButton(), 10);
-    mChecked   = uiImage(checkbox(true));
-    mUnchecked = uiImage(checkbox(false));
+    mStudio    = ALViewerTheme::active();
+    if (mStudio)
+    {
+        auto& colors  = LLUIColorTable::instance();
+        mAccent       = colors.getColor("StudioAccent").get();
+        mSecondary    = colors.getColor("StudioSecondary").get();
+        mSurface      = colors.getColor("StudioSurface").get() % .96f;
+        mInput        = colors.getColor("StudioInput").get();
+        mEdge         = colors.getColor("StudioEdge").get();
+        mFocus        = mAccent;
+        mBackdropBase = colors.getColor("StudioInactive").get();
+        mLight        = glassLight(mAccent);
+        mShade        = shade(mBackdropBase * .33f);
+        mPrimary      = LLUI::getUIImage("StudioPrimary");
+        mChecked      = LLUI::getUIImage("Checkbox_On");
+        mUnchecked    = LLUI::getUIImage("Checkbox_Off");
+    }
+    else
+    {
+        mLight     = glassLight({111, 178, 255});
+        mShade     = shade({3, 10, 25});
+        mPrimary   = uiImage(primaryButton(), 10);
+        mChecked   = uiImage(checkbox(true));
+        mUnchecked = uiImage(checkbox(false));
+    }
     mGlobe     = uiImage(symbol("globe"));
     mPerson    = uiImage(symbol("person"));
     mLock      = uiImage(symbol("lock"));
@@ -347,6 +367,13 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mVisit    = action(*this, "visit", [this] { visit(); });
     mVisit->setLabel(login.getString("visit"));
     mVisit->setFont(mBold);
+    if (mStudio)
+    {
+        const auto ink = LLUIColorTable::instance().getColor("StudioOnAccent");
+        mVisit->setUnselectedLabelColor(ink);
+        mVisit->setSelectedLabelColor(ink);
+        mVisit->setDisabledLabelColor(ink);
+    }
     arrange();
     mSession->stats.get("https://api.secondlife.com/datafeeds/secondlife.xml",
                         [weak = std::weak_ptr(mSession), format = login.getString("online"),
@@ -396,9 +423,9 @@ void ALLoginGallery::styleForm(bool active)
         }
         editor->setFont(active ? mBody : LLFontGL::getFontSansSerifBig());
         editor->setFgColor(active ? LLUIColor(white) : colors.getColor("TextFgColor"));
-        editor->setCursorColor(active ? LLUIColor(white) : colors.getColor("TextCursorColor"));
+        editor->setCursorColor(active ? LLUIColor(mAccent) : colors.getColor("TextCursorColor"));
         editor->setTentativeFgColor(
-            active ? LLUIColor(secondary) : colors.getColor(editor->getName() == "password_edit" ? "TextFgTentativeColor" : "TextFgColor"));
+            active ? LLUIColor(mSecondary) : colors.getColor(editor->getName() == "password_edit" ? "TextFgTentativeColor" : "TextFgColor"));
         S32 left, right;
         editor->getTextPadding(&left, &right);
         editor->setTextPadding(active ? 39 : 8, right);
@@ -417,8 +444,8 @@ void ALLoginGallery::styleForm(bool active)
     grid->setImagePressed(gridImage);
     grid->setFont(active ? mBody : LLFontGL::getFontSansSerifBig());
     grid->setLeftHPad(active ? 39 : 10);
-    grid->setUnselectedLabelColor(colors.getColor(active ? "White" : "Black"));
-    grid->setSelectedLabelColor(colors.getColor(active ? "White" : "Black"));
+    grid->setUnselectedLabelColor(colors.getColor(active ? "White" : "LoginGridLabel"));
+    grid->setSelectedLabelColor(colors.getColor(active ? "White" : "LoginGridLabel"));
     grid->setImageOverlay(active ? "" : "ComboButton_Arrow");
 
     auto* connect = getChild<LLButton>("connect_btn");
@@ -433,8 +460,9 @@ void ALLoginGallery::styleForm(bool active)
         // LLButton initially fades the custom unselected image when disabled.
         button->setImageDisabled(LLUI::getUIImage(active ? "Transparent" : base));
     }
-    connect->setUnselectedLabelColor(colors.getColor(active ? "White" : "Black"));
-    connect->setDisabledLabelColor(colors.getColor(active ? "White" : "Black"));
+    const auto ink = colors.getColor(active && !mStudio ? "White" : "LoginActionLabel");
+    connect->setUnselectedLabelColor(ink);
+    connect->setDisabledLabelColor(ink);
 }
 
 void ALLoginGallery::browse(int tab)
@@ -613,7 +641,7 @@ void ALLoginGallery::drawBackdrop()
 {
     const auto rect = getLocalRect();
     const int  w = rect.getWidth(), h = rect.getHeight();
-    gl_rect_2d(rect, LLColor4(.09f, .16f, .26f, 1.f));
+    gl_rect_2d(rect, mBackdropBase);
     auto found = mSession->images.find(mSession->active().selected);
     if (found == mSession->images.end() || w <= 0 || h <= 0)
     {
@@ -709,8 +737,8 @@ void ALLoginGallery::drawGuide()
 {
     const auto& tab = mTabs[mSession->tab]->getRect();
     gl_rect_2d(mTabs.front()->getRect().mLeft, tab.mBottom, mTabs.back()->getRect().mRight, tab.mBottom - 1, white % .22f);
-    gl_rect_2d(tab.mLeft + 8, tab.mBottom, tab.mRight - 8, tab.mBottom - 2, white);
-    drawLabel(mBody, mSession->online, mMargin + 9, tab.mBottom - 26, mWidth - 10, secondary);
+    gl_rect_2d(tab.mLeft + 8, tab.mBottom, tab.mRight - 8, tab.mBottom - 2, mAccent);
+    drawLabel(mBody, mSession->online, mMargin + 9, tab.mBottom - 26, mWidth - 10, mSecondary);
     const auto& page  = mSession->active();
     auto        visit = mVisit->getRect();
     if (page.places.empty())
@@ -737,7 +765,7 @@ void ALLoginGallery::drawGuide()
         baseline += leading;
     }
     baseline += compact ? 7 : 10;
-    drawLabel(mBold, population(place), mMargin, baseline, mWidth, secondary);
+    drawLabel(mBold, population(place), mMargin, baseline, mWidth, mSecondary);
     drawLabel(heading, place.name, mMargin, baseline + (compact ? 34 : 45), mWidth);
     drawPrimary(mVisit);
     if (mNext->getVisible())
@@ -755,14 +783,14 @@ void ALLoginGallery::drawGuide()
         auto        rect   = mCards[i]->getRect();
         auto        border = rect;
         border.stretch(index == page.selected ? 2 : 1);
-        mField->draw(border, index == page.selected ? white : white % .36f);
-        mField->draw(rect, LLColor4(.05f, .09f, .15f, 1.f));
+        mField->draw(border, index == page.selected ? mAccent : white % .36f);
+        mField->draw(rect, mStudio ? mBackdropBase : LLColor4(.05f, .09f, .15f, 1.f));
         auto& picture = mSession->images.at(index);
         if (picture->card)
             picture->card->draw(rect);
         int x = rect.mLeft + 10, y = rect.mBottom, width = rect.getWidth() - 20;
         drawLabel(mSmall, item.name, x, y + 32, width);
-        drawLabel(mSmall, population(item), x, y + 13, width, secondary);
+        drawLabel(mSmall, population(item), x, y + 13, width, mSecondary);
     }
 }
 
@@ -771,6 +799,12 @@ void ALLoginGallery::drawPrimary(LLButton* button)
     auto edge = button->getRect();
     edge.stretch(1);
     const F32 alpha = button->getEnabled() ? 1.f : .53f;
+    if (mStudio)
+    {
+        const LLColor4 pressed(.86f, .86f, .86f, 1.f);
+        mPrimary->draw(button->getRect(), (button->hasMouseCapture() ? pressed : white) % alpha);
+        return;
+    }
     mField->draw(edge, LLColor4(.42f, .76f, 1.f, .62f * alpha));
     auto tint = button->hasMouseCapture() ? LLColor4(.70f, .80f, .92f, 1.f) : white;
     mPrimary->draw(button->getRect(), tint % alpha);
@@ -780,8 +814,8 @@ void ALLoginGallery::drawForm()
 {
     auto edge = mForm;
     edge.stretch(1);
-    mGlass->draw(edge, LLColor4(.72f, .84f, 1.f, .38f));
-    mGlass->draw(mForm, LLColor4(.035f, .055f, .11f, .92f));
+    mGlass->draw(edge, mEdge);
+    mGlass->draw(mForm, mSurface);
     mLight->draw(mForm.mLeft, mForm.mTop - 79, mForm.getWidth(), 80);
     const auto& user   = getChildView("username_combo")->getRect();
     int         center = mForm.getCenterX();
@@ -799,8 +833,8 @@ void ALLoginGallery::drawForm()
         const auto rect    = control->getRect();
         auto       border  = rect;
         border.stretch(control->hasFocus() ? 2 : 1);
-        mField->draw(border, control->hasFocus() ? LLColor4(.2f, .65f, 1.f, 1.f) : white % .34f);
-        mField->draw(rect, LLColor4(.13f, .16f, .22f, .92f));
+        mField->draw(border, control->hasFocus() ? mFocus : (mStudio ? mEdge : white % .34f));
+        mField->draw(rect, mInput);
         if (icon)
             icon->draw(rect.mLeft + 10, rect.getCenterY() - 10, 20, 20);
         if (dropdown && mArrow)
@@ -817,6 +851,7 @@ void ALLoginGallery::drawForm()
     auto* sign     = getChild<LLButton>("sign_btn");
     auto  signEdge = sign->getRect();
     signEdge.stretch(1);
-    mField->draw(signEdge, white % .36f);
-    mField->draw(sign->getRect(), LLColor4(.11f, .13f, .18f, sign->hasMouseCapture() ? .54f : .89f));
+    mField->draw(signEdge, mStudio ? mEdge : white % .36f);
+    const auto fill = mStudio ? mInput : LLColor4(.11f, .13f, .18f, 1.f);
+    mField->draw(sign->getRect(), fill % (sign->hasMouseCapture() ? .54f : .89f));
 }

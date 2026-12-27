@@ -574,6 +574,9 @@ bool LLFloaterPreference::postBuild()
     populateUIFontDropdowns();
     if (ALViewerTheme::active())
     {
+        // The wider system time label needs space for the suffix and the disclosure arrow.
+        mTimeFormatCombobox->reshape(88, mTimeFormatCombobox->getRect().getHeight());
+        getChildView("language_textbox2")->translate(17, 0);
         auto* ok = getChild<LLButton>("OK");
         ok->setImageUnselected(LLUI::getUIImage("StudioPrimary"));
         ok->setImageSelected(LLUI::getUIImage("StudioPrimary"));

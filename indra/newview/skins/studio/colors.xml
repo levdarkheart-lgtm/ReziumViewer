@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <colors>
+  <color name="LoginActionLabel" reference="StudioOnAccent" />
+  <color name="LoginGridLabel" reference="StudioInk" />
+  <color name="LoginTagline" reference="StudioAccent" />
+  <color name="DkGrayLogin" reference="StudioSurface" />
+  <color name="PreferenceResponseBackground" reference="StudioInput" />
   <color name="StudioSurface" value="0.1294 0.1294 0.1412 1" />
   <color name="PanelFocusBackgroundColor" reference="StudioSurface" />
   <color name="FloaterFocusBackgroundColor" reference="StudioSurface" />
