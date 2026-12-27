@@ -30,6 +30,8 @@
   <texture name="DropDown_Off" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
   <texture name="DropDown_On" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
   <texture name="DropDown_Press" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
+  <texture name="Inspector_Background" file_name="chrome/window.png" preload="false" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Volume_Background" file_name="chrome/window.png" preload="false" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
   <texture name="ListItem_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="ListItem_Select" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="PushButton_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />

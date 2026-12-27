@@ -2473,7 +2473,7 @@ void LLFloater::updateTitleButtons()
     LLRect buttons_rect;
     S32 button_count = 0;
     // Keep vertical handles and compact hosted tab close boxes in place.
-    const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight > 0;
+    const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight >= floater_close_box_size;
     for (S32 slot = 0; slot < BUTTON_COUNT; ++slot)
     {
         // Close, minimize, collapse. The callback and tooltip stay with the
@@ -2671,7 +2671,7 @@ void LLFloater::buildButtons(const Params& floater_params)
         p.hover_glow_amount( 0.33f );
         p.click_callback.function(boost::bind(sButtonCallbacks[i], this));
         p.tab_stop(false);
-        const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight > 0;
+        const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight >= floater_close_box_size;
         p.follows.flags(FOLLOWS_TOP | (leading ? FOLLOWS_LEFT : FOLLOWS_RIGHT));
         if (leading && (i == BUTTON_CLOSE || i == BUTTON_MINIMIZE || i == BUTTON_COLLAPSE || i == BUTTON_RESTORE))
         {
