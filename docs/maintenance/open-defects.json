@@ -3997,6 +3997,12 @@
       "title": "Stream notifications have empty lines and a misaligned music icon",
       "status": "ready_for_owner",
       "next_action": "Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names."
+    },
+    {
+      "id": "PPD-887",
+      "title": "Studio Conversations toolbar and portraits look soft on Retina",
+      "status": "investigating",
+      "next_action": "Inspect source versus physical image sizes, effective portrait requests and historical text. Verify Studio and Classic without changing the owner\u2019s font, graphics or chat settings."
     }
   ]
 }

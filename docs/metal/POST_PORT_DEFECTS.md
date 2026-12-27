@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-887 -->
+<!-- next-defect-id: PPD-888 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21440,6 +21440,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · The real LLUI main_view.xml embedded both Studio variants with the title at y = −433, the bar at −347 and Quit at −111 for 1728×1084. LLView::drawChildren rejects all three off-screen rectangles. Classic had on-screen controls. Standalone loading did not reproduce the fault.
 - 2026-12-27 · Set the source rectangle before LLPanel resolves the embedded progress view. Show the real startup milestone percentage. The first Classic check ran before its centering stacks updated. The test now runs the same layout pass as a frame, retaining all original containment checks.
 
+- 2026-12-27 · On the normal Graphite profile in 70416, observed the icon, Signing in, Loading world, 83% track and message directly during login. The session reached STATE_STARTED. Owner acceptance remains open.
+
 ## PPD-881 — Studio People rows retain the legacy square portraits
 
 - Status: ready_for_owner
@@ -21476,6 +21478,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered the menu and status layout discrepancy before implementation.
 - 2026-12-27 · Set the Studio world menu height to 30 points and center its labels and right-side controls. Keep the pre-login strip independent.
+
+- 2026-12-27 · Observed aligned menus, search, wallet, clock, media and FPS on the live Graphite header at full window width. Narrower sizes and interactions remain open.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
@@ -21548,3 +21552,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the supplied screenshot and the source of the empty line.
 - 2026-12-27 · Use a 40 point music badge, centered station-only text or a station and compact metadata line. Replace the previous Studio popup on change. Preserve the existing station click action and chat preference.
+
+## PPD-887 — Studio Conversations toolbar and portraits look soft on Retina
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Studio conversation controls and image sizing
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the Conversations window on Graphite 70416 shows visibly soft toolbar and composer glyphs, soft portrait detail and faint older text.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 1680×1124 native crop shows a sharp title with visibly lower definition toolbar symbols. The selected row and chat headers now have round photos. Keep chat content private.
+- Next action: Inspect source versus physical image sizes, effective portrait requests and historical text. Verify Studio and Classic without changing the owner’s font, graphics or chat settings.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the supplied 70416 crop before repair. The initial visible differences do not establish that the text itself was rendered below drawable resolution.
