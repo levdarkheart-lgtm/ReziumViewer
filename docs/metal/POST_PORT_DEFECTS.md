@@ -21370,7 +21370,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Route the application event through the existing close policy. Exercise Dock Quit at login.
 - Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
 - Owner verification: pending
-- Push approval: pending
+- Push approval: not_granted
 
 ### History
 
@@ -21387,7 +21387,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Compare foreground and background with compilation and sampling stopped. Do not change system audio settings.
 - Verification: Pending isolated observation.
 - Owner verification: pending
-- Push approval: pending
+- Push approval: not_granted
 
 ### History
 
