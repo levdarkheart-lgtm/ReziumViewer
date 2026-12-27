@@ -22009,7 +22009,11 @@ void LLPipeline::markNotCulled(LLSpatialGroup* group, LLCamera& camera)
 
 void LLPipeline::markOccluder(LLSpatialGroup* group)
 {
-    if (sUseOcclusion > 1 && group && !group->isOcclusionState(LLSpatialGroup::ACTIVE_OCCLUSION))
+    // A group and its octree parents share a partition. Skip both before
+    // marking either active when doOcclusion cannot issue their queries.
+    if (sUseOcclusion > 1 && group && !group->isDead() &&
+        !group->isOcclusionState(LLSpatialGroup::ACTIVE_OCCLUSION) &&
+        group->getSpatialPartition()->isOcclusionEnabled())
     {
         LLSpatialGroup* parent = group->getParent();
 

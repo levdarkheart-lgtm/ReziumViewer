@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise actual bridge visibility and markNotCulled bodies without a viewer."""
+"""Exercise actual bridge visibility and occlusion queue admission without a viewer."""
 
 import argparse
 import hashlib
@@ -36,6 +36,7 @@ def generate(root, revision=None):
     bodies = {
         "bridge_visitor": block(drawable, "class LLOctreeMarkNotCulled:") + ";",
         "bridge_visibility": block(drawable, "void LLSpatialBridge::setVisible("),
+        "mark_occluder": block(pipeline, "void LLPipeline::markOccluder("),
         "mark_not_culled": block(pipeline, "void LLPipeline::markNotCulled("),
     }
     source = (HERE / "lldrawable_bridge_camera_fixture.cpp").read_text()
