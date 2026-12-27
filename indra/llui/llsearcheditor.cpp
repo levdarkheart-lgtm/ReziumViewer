@@ -30,6 +30,8 @@
 
 #include "llsearcheditor.h"
 #include "llkeyboard.h"
+#include "llui.h"
+#include "lluicolortable.h"
 
 LLSearchEditor::LLSearchEditor(const LLSearchEditor::Params& p)
 :   LLUICtrl(p),
@@ -100,6 +102,36 @@ LLSearchEditor::LLSearchEditor(const LLSearchEditor::Params& p)
         mClearButton = LLUICtrlFactory::create<LLButton>(clr_btn_params);
         mSearchEditor->addChild(mClearButton);
     }
+}
+
+void LLSearchEditor::layoutMenuSearch()
+{
+    // Both buttons follow the top of the original 18 point editor. Center
+    // them on its final bounds and reserve equal space on the text line.
+    constexpr S32 side = 12;
+    constexpr S32 inset = 5;
+    constexpr S32 gap = 4;
+    const auto& field = mSearchEditor->getRect();
+    const S32 bottom = (field.getHeight() - side) / 2;
+    const auto& tint = LLUIColorTable::instance().getColor("StudioSecondary");
+    const auto place = [&](LLButton* button, S32 left, const char* name)
+    {
+        if (!button) return;
+        LLRect rect;
+        rect.setOriginAndSize(left, bottom, side, side);
+        button->setShape(rect);
+        if (const auto art = LLUI::getUIImage(name))
+        {
+            button->setScaleImage(true);
+            button->setImageUnselected(art);
+            button->setImageSelected(art);
+            button->setImageColor(tint);
+        }
+    };
+    place(mSearchButton, inset, "StudioMenuSearch");
+    place(mClearButton, field.getWidth() - inset - side, "Conv_toolbar_close");
+    mSearchEditor->setTextPadding(inset + (mSearchButton ? side + gap : 0),
+                                  inset + (mClearButton ? side + gap : 0));
 }
 
 LLSearchEditor::~LLSearchEditor()

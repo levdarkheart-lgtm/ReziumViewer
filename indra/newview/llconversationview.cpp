@@ -85,6 +85,8 @@ LLConversationViewSession::Params::Params() :
 LLConversationViewSession::LLConversationViewSession(const LLConversationViewSession::Params& p):
     LLFolderViewFolder(p),
     mContainer(p.container),
+    mSelectionRing(p.selection_image() && p.selection_image()->getName() == "StudioConversationRing"
+                   ? p.selection_image() : nullptr),
     mItemPanel(NULL),
     mCallIconLayoutPanel(NULL),
     mTypingIconLayoutPanel(nullptr),
@@ -295,6 +297,50 @@ bool LLConversationViewSession::postBuild()
     return true;
 }
 
+void LLConversationViewSession::drawSelectionRing(const LLUIColor& flash_color)
+{
+    LLColor4 color;
+    if (mDragAndDropTarget)
+    {
+        color = LLColor4::white;
+        mDragAndDropTarget = false;
+    }
+    else if (isHighlightAllowed())
+    {
+        if (isFlashing())
+        {
+            if (!isHighlightActive()) return;
+            color = flash_color.get();
+        }
+        else
+        {
+            color = sFocusOutlineColor.get();
+            if (!isHighlightActive() && getRoot())
+            {
+                const F32 fade = llclamp(getRoot()->getSelectionFadeElapsedTime() / .4f, 0.f, 1.f);
+                color.mV[VALPHA] *= getRoot()->getShowSingleSelection() ? 1.f - fade : fade;
+            }
+        }
+    }
+    else if (mIsMouseOverTitle)
+    {
+        color = sMouseOverColor.get();
+    }
+    else
+    {
+        return;
+    }
+
+    // The three icon slots share the leading square of the item panel.
+    // Leave one point at the edge and a gap between the ring and photo.
+    const LLRect& row = mItemPanel->getRect();
+    const S32 side = row.getHeight() - 2;
+    if (side > 0 && color.mV[VALPHA] > 0.f)
+    {
+        mSelectionRing->draw(row.mLeft + 1, row.mBottom + 1, side, side, color);
+    }
+}
+
 void LLConversationViewSession::draw()
 {
     getViewModelItem()->update();
@@ -306,7 +352,15 @@ void LLConversationViewSession::draw()
 
     // draw highlight for selected items
     static LLUIColor alt_color = LLUIColorTable::instance().getColor("MentionFlashBgColor", DEFAULT_WHITE);
-    drawHighlight(show_context, true, sHighlightBgColor, mIsAltFlashColor ? alt_color : sFlashBgColor, sFocusOutlineColor, sMouseOverColor);
+    const auto& flash_color = mIsAltFlashColor ? alt_color : sFlashBgColor;
+    if (mCollapsedMode && mSelectionRing)
+    {
+        drawSelectionRing(flash_color);
+    }
+    else
+    {
+        drawHighlight(show_context, true, sHighlightBgColor, flash_color, sFocusOutlineColor, sMouseOverColor);
+    }
 
     // Draw children if root folder, or any other folder that is open. Do not draw children when animating to closed state or you get rendering overlap.
     bool draw_children = getRoot() == static_cast<LLFolderViewFolder*>(this) || isOpen();

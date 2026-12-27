@@ -107,6 +107,9 @@ private:
     void onCurrentVoiceSessionChanged(const LLUUID& session_id);
     void startFlashing();
     void selectConversationItem();
+    void drawSelectionRing(const LLUIColor& flash_color);
+
+    LLUIImagePtr            mSelectionRing;
 
     LLPanel*                mItemPanel;
     LLPanel*                mCallIconLayoutPanel;

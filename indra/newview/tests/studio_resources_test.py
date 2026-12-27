@@ -135,6 +135,33 @@ class StudioResources(unittest.TestCase):
                 self.assertGreaterEqual(width, 2 * int(slot.get("width")))
                 self.assertEqual(png[25], 6)  # RGBA
 
+    def test_menu_search_icons(self):
+        images = entries(STUDIO / "textures/textures.xml")
+        for key in ("StudioMenuSearch", "Conv_toolbar_close"):
+            icon = images[key].get("file_name")
+            self.assertTrue(icon.endswith("@2x.png"))
+            png = (STUDIO / "textures" / icon).read_bytes()
+            width, height = struct.unpack(">II", png[16:24])
+            self.assertEqual(width, height)
+            self.assertGreaterEqual(width, 24)
+
+    def test_conversation_selection_ring(self):
+        session = ET.parse(STUDIO / XUI / "widgets/conversation_view_session.xml").getroot()
+        panel = ET.parse(STUDIO / XUI / "panel_conversation_list_item.xml").getroot()
+        row = int(session.get("item_height"))
+        self.assertEqual(row, int(panel.get("height")))
+        for tag in ("avatar_icon", "group_icon", "icon[@name='nearby_chat_icon']"):
+            slot = panel.find(tag)
+            self.assertEqual(int(slot.get("width")), int(slot.get("height")))
+            for axis in ("top", "left"):
+                self.assertEqual(row, 2 * int(slot.get(axis)) + int(slot.get("width")))
+                self.assertGreaterEqual(int(slot.get(axis)), 4)
+        self.assertEqual(session.get("selection_image"), "StudioConversationRing")
+        ring = entries(STUDIO / "textures/textures.xml")[session.get("selection_image")]
+        png = (STUDIO / "textures" / ring.get("file_name")).read_bytes()
+        self.assertEqual(struct.unpack(">II", png[16:24]), (2 * (row - 2),) * 2)
+        self.assertEqual(png[25], 6)
+
     def test_portrait_placeholder(self):
         image = entries(STUDIO / "textures/textures.xml")["StudioPortrait"]
         self.assertEqual(image.get("preload"), "true")

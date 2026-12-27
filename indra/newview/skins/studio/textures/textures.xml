@@ -143,6 +143,8 @@
   <texture name="Inv_StockFolderOpen" file_name="chrome/stock-open.png" preload="false" />
   <texture name="Inv_VersionFolderClosed" file_name="chrome/version.png" preload="false" />
   <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
+  <texture name="StudioConversationRing" file_name="chrome/conversation-ring.png" preload="true" />
+  <texture name="StudioMenuSearch" file_name="chrome/search@2x.png" preload="true" />
   <texture name="StudioPortrait" file_name="chrome/portrait.png" preload="true" />
   <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
   <!-- Restored chat can lack a sender ID. Keep the same speech badge. -->

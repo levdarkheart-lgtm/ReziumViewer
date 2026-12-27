@@ -35,6 +35,7 @@
 #include "alrecentportraits.h"
 #include "alretinaicon.h"
 #include "lllayoutstack.h"
+#include "llsearcheditor.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
 
@@ -364,6 +365,22 @@ static int checkAppearance(const std::string& theme)
     }
     if (studio)
     {
+        MainPanel header;
+        if (!header.buildFromFile("panel_status_bar.xml")) return 1;
+        auto* field = header.findChild<LLSearchEditor>("search_menu_edit");
+        if (!field) return 1;
+        for (const S32 width : {164, 110})
+        {
+            field->reshape(width, 22);
+            field->layoutMenuSearch();
+            const auto glass = field->getChild<LLButton>("search button")->getRect();
+            const auto clear = field->getChild<LLButton>("clear button")->getRect();
+            S32 left = 0, right = 0;
+            field->getChild<LLLineEditor>("filter edit box")->getTextPadding(&left, &right);
+            expect(glass.getCenterY() == 11 && clear.getCenterY() == 11 &&
+                   glass.mLeft == width - clear.mRight && left >= glass.mRight + 4 &&
+                   width - right <= clear.mLeft - 4, "menu search alignment");
+        }
         MainPanel toast;
         if (!toast.buildFromFile("panel_stream_info_toast.xml")) return 1;
         auto* badge = toast.findChildView("music_icon");
