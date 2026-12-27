@@ -6894,11 +6894,7 @@ void LLViewerWindow::initFonts(F32 zoom_factor)
     constexpr bool create_gl_font_textures = false;
     // Keep an explicit font choice, emoji coverage, script editor and
     // statistics fonts intact. Never persist the theme's implicit override.
-    LLSD fonts = gSavedSettings.getLLSD("AlchemyUIFontOverrides");
-    if (ALViewerTheme::active() && !fonts.has("SansSerifBase"))
-    {
-        fonts["SansSerifBase"] = "StudioText";
-    }
+    const auto fonts = ALViewerTheme::fontOverrides(gSavedSettings.getLLSD("AlchemyUIFontOverrides"));
     LLFontGL::initClass( gSavedSettings.getF32("FontScreenDPI"),
                                 mDisplayScale.mV[VX] * zoom_factor,
                                 mDisplayScale.mV[VY] * zoom_factor,

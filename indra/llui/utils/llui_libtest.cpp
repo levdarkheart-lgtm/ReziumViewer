@@ -29,6 +29,7 @@
 
 // project includes
 #include "alparamfingerprint.h"
+#include "alstudio.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
 
@@ -134,12 +135,12 @@ public:
 };
 TestImageProvider gTestImageProvider;
 
-void init_llui()
+void init_llui(const std::string& skin)
 {
     // Font lookup needs directory support
     const char* newview_path = LLUI_LIBTEST_APP_RO_DIR;
     gDirUtilp->initAppDirs("SecondLife", newview_path);
-    gDirUtilp->setSkinFolder("default", "en");
+    gDirUtilp->setSkinFolder(skin, "en");
 
     // colors are no longer stored in a LLControlGroup file
     LLUIColorTable::instance().loadFromSettings();
@@ -178,7 +179,7 @@ void init_llui()
     // otherwise it crashes.
     LLFontGL::initClass(96.f, 1.f, 1.f,
                         gDirUtilp->getAppRODataDir(),
-                        LLSD(),     // no font overrides in libtest
+                        ALViewerTheme::fontOverrides(LLSD()),
                         false );    // don't create gl textures
 
     LLFloaterView::Params fvparams;
@@ -263,6 +264,57 @@ namespace
     }
 }
 
+static int checkAppearance(const std::string& theme)
+{
+    const bool studio = ALViewerTheme::isStudio(theme);
+    const auto layout = studio ? ALViewerTheme::graphite : ALViewerTheme::classic;
+    const auto& base = gDirUtilp->getSkinBaseDir();
+    bool success = true;
+    const auto expect = [&](bool ok, const std::string& item)
+    {
+        if (!ok) std::cerr << theme << " failed " << item << '\n';
+        success &= ok;
+    };
+    expect(studio == ALViewerTheme::active(), "active skin");
+    expect(ALViewerTheme::selection(studio, theme == ALViewerTheme::midnight) == theme, "picker");
+    for (const char* path : {"widgets/floater.xml", "widgets/button.xml", "panel_chat_header.xml",
+                             "panel_progress.xml", "floater_al_progress_view.xml"})
+    {
+        expect(gDirUtilp->findSkinnedFilename(LLDir::XUI, path) ==
+               gDirUtilp->add(base, layout, "xui", "en", path), path);
+    }
+    if (studio)
+    {
+        const auto& colors = LLUIColorTable::instance();
+        const auto accent = colors.getColor("StudioAccent").get();
+        expect((accent.mV[VBLUE] > accent.mV[VGREEN]) == (theme == ALViewerTheme::midnight), "palette");
+        expect(colors.getColor("EmphasisColor").get() == accent, "inherited accent");
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/window.png") ==
+               gDirUtilp->add(base, theme, "textures", "chrome/window.png"), "palette surface");
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/bearing.png") ==
+               gDirUtilp->add(base, layout, "textures", "chrome/bearing.png"), "shared bearing");
+    }
+
+    LLSD custom;
+    custom["SansSerifBase"] = "Inter";
+    expect(ALViewerTheme::fontOverrides(custom)["SansSerifBase"].asString() == "Inter", "explicit face");
+    const auto& params = LLUICtrlFactory::getDefaultParams<LLFloater>();
+    const LLFontGL* title = params.header_font;
+    expect(title && title->getLineHeight() <= params.header_height(), "title height");
+    expect(title == (studio ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerif()), "window title");
+    for (auto* face : {LLFontGL::getFontSansSerif(), LLFontGL::getFontSansSerifBold()})
+    {
+        const std::string name = face && face->getFontFreetype() ? face->getFontFreetype()->getName() : "";
+        std::cout << theme << " UI face " << name << '\n';
+        expect(!name.empty() && name.ends_with("SFNS.ttf") == studio, "system font selection");
+    }
+    // A long bilingual title and a dynamic name must never be case-folded.
+    expect(ALViewerTheme::heading("PREFERENCES") == "Preferences" &&
+           ALViewerTheme::heading("[NAME]") == "[NAME]" &&
+           ALViewerTheme::heading("ABC 日本語") == "ABC 日本語", "English title casing");
+    return success ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
     // Must init LLError for llerrs to actually cause errors.
@@ -271,7 +323,13 @@ int main(int argc, char** argv)
     // anything this program actually prints.
     LLError::setDefaultLevel(LLError::LEVEL_WARN);
 
-    init_llui();
+    // Widget templates and fonts are cached per process. Exercise each
+    // installed appearance in a fresh process, just as on viewer restart.
+    const bool check = argc == 3 && std::string_view(argv[1]) == "--check-appearance";
+    const std::string theme = check ? argv[2] : ALViewerTheme::classic;
+    if (theme != ALViewerTheme::classic && !ALViewerTheme::isStudio(theme)) return 2;
+    init_llui(theme);
+    if (check) return checkAppearance(theme);
 
     // All of these are off by default so the usual run stays silent.
     //

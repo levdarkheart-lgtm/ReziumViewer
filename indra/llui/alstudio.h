@@ -3,6 +3,7 @@
 
 #include "alviewertheme.h"
 #include "lldir.h"
+#include "llsd.h"
 
 namespace ALViewerTheme
 {
@@ -11,6 +12,15 @@ inline constexpr int buttonInset = 7;
 inline bool active()
 {
     return gDirUtilp && isStudio(gDirUtilp->getSkinFolder());
+}
+
+inline LLSD fontOverrides(LLSD fonts)
+{
+    if (active() && !fonts.has("SansSerifBase"))
+    {
+        fonts["SansSerifBase"] = "StudioText";
+    }
+    return fonts;
 }
 
 // Only for English strings supplied by static UI layouts. Dynamic window
