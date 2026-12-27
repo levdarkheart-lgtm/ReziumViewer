@@ -40,6 +40,7 @@
 
 #include "llmenugl.h"
 #include "alstudio.h"
+#include "almenulabel.h"
 
 #include "llgl.h"
 #include "llmath.h"
@@ -60,6 +61,7 @@
 #include "llstl.h"
 
 #include "v2math.h"
+#include <optional>
 #include <set>
 #include <boost/tokenizer.hpp>
 
@@ -1402,6 +1404,7 @@ protected:
 
 public:
     LLMenuItemBranchDownGL( const Params& );
+    void centerLabel() { mCenteredLabel.emplace(); }
 
     // returns the normal width of this control in pixels - this is
     // used for calculating the widest item, as well as for horizontal
@@ -1430,6 +1433,9 @@ public:
 
     virtual void onFocusLost();
     virtual void setFocus(bool b);
+
+private:
+    std::optional<ALMenuLabelMetrics> mCenteredLabel;
 };
 
 LLMenuItemBranchDownGL::LLMenuItemBranchDownGL( const Params& p) :
@@ -1691,17 +1697,17 @@ void LLMenuItemBranchDownGL::draw( void )
     {
         color = mDisabledColor.get();
     }
-    const S32 baseline = MENU_BAR_HEIGHT > 20 && getRect().getHeight() == MENU_BAR_HEIGHT
-        ? (getRect().getHeight() - getFont()->getLineHeight()) / 2
-        : LABEL_BOTTOM_PAD_PIXELS;
+    const F32 label_y = mCenteredLabel
+        ? mCenteredLabel->baseline(*getFont(), getRect().getHeight()) : LABEL_BOTTOM_PAD_PIXELS;
+    const auto align = mCenteredLabel ? LLFontGL::BASELINE : LLFontGL::BOTTOM;
     // Through the cache, as the items inside a menu are. These are the names
     // along the top of the window, drawn on every frame the viewer runs, and
     // going to the font direct meant shaping every one of them on every one of
     // those frames. A colour that changes on hover is rewritten over the
     // glyphs rather than reshaping them.
     mLabelBuffer.setSource(&mLabel, mLabel.getGeneration());
-    mLabelBuffer.renderBytes( getFont(), mLabel.getString(), 0, (F32)getRect().getWidth() / 2.f, (F32)baseline, color,
-                   LLFontGL::HCENTER, LLFontGL::BOTTOM, LLFontGL::NORMAL, LLFontGL::NO_SHADOW, S32_MAX, S32_MAX, NULL, false, false);
+    mLabelBuffer.renderBytes( getFont(), mLabel.getString(), 0, (F32)getRect().getWidth() / 2.f, label_y, color,
+                   LLFontGL::HCENTER, align, LLFontGL::NORMAL, LLFontGL::NO_SHADOW, S32_MAX, S32_MAX, NULL, false, false);
 
 
     // underline navigation key only when keyboard navigation has been initiated
@@ -1720,7 +1726,9 @@ void LLMenuItemBranchDownGL::draw( void )
             S32 x_offset = ll_round((F32)getRect().getWidth() / 2.f - (F32)labelWidth() / 2.f);
             S32 x_begin = x_offset + labelWidth(0, key_begin);
             S32 x_end = x_offset + labelWidth(0, key_end);
-            gl_line_2d(x_begin, baseline, x_end, baseline);
+            const S32 underline = mCenteredLabel
+                ? ll_round(label_y - getFont()->getDescenderHeight()) : LABEL_BOTTOM_PAD_PIXELS;
+            gl_line_2d(x_begin, underline, x_end, underline);
         }
     }
 }
@@ -3718,10 +3726,14 @@ bool LLMenuBarGL::appendMenu( LLMenuGL* menu )
     p.disabled_color=LLUIColorTable::instance().getColor("MenuItemDisabledColor");
     p.highlight_bg_color=LLUIColorTable::instance().getColor("MenuItemHighlightBgColor");
     p.highlight_fg_color=LLUIColorTable::instance().getColor("MenuItemHighlightFgColor");
-    p.font = ALViewerTheme::active() && getName() == "Main Menu"
-        ? LLFontGL::getFontSansSerif() : menu->getFont();
+    const bool studio = ALViewerTheme::active() && getName() == "Main Menu";
+    p.font = studio ? LLFontGL::getFontSansSerif() : menu->getFont();
 
     LLMenuItemBranchDownGL* branch = LLUICtrlFactory::create<LLMenuItemBranchDownGL>(p);
+    if (studio)
+    {
+        branch->centerLabel();
+    }
     success &= branch->addToAcceleratorList(&mAccelerators);
     success &= append( branch );
     branch->setJumpKey(branch->getJumpKey());

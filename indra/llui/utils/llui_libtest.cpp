@@ -30,6 +30,7 @@
 // project includes
 #include "alparamfingerprint.h"
 #include "alstudio.h"
+#include "almenulabel.h"
 #include "alportrait.h"
 #include "alretinaicon.h"
 #include "lllayoutstack.h"
@@ -417,6 +418,24 @@ static int checkAppearance(const std::string& theme)
     expect(ALViewerTheme::heading("PREFERENCES") == "Preferences" &&
            ALViewerTheme::heading("[NAME]") == "[NAME]" &&
            ALViewerTheme::heading("ABC 日本語") == "ABC 日本語", "English title casing");
+    if (studio)
+    {
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/sender.png") ==
+               gDirUtilp->add(base, theme, "textures", "chrome/sender.png"), "sender badge");
+        // Exercise the same cached label across scale changes. Compare a
+        // different flat capital from the one used to measure the font.
+        ALMenuLabelMetrics menu;
+        for (const F32 scale : {1.f, 1.5f, 2.f, 2.5f, 1.f})
+        {
+            LLFontGL::initClass(96.f, scale, scale, gDirUtilp->getAppRODataDir(),
+                                ALViewerTheme::fontOverrides(LLSD()), false);
+            const auto* font = LLFontGL::getFontSansSerif();
+            const S32 bottom = ll_round(menu.baseline(*font, 30) * scale);
+            const auto* cap = font->getFontFreetype()->getGlyphInfo('M', EFontGlyphType::Unspecified);
+            expect(cap && std::abs(ll_round(30.f * scale) - cap->mYBearing - 2 * bottom) <= 1,
+                   "world menu cap margins");
+        }
+    }
     return success ? 0 : 1;
 }
 
