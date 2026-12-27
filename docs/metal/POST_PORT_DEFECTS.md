@@ -21463,13 +21463,13 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-882 — Studio menu bar still uses the compact legacy layout
 
-- Status: ready_for_owner
+- Status: investigating
 - Confirmation: reproduced
 - Owner: Menu and status bar
 - Discovered: 2026-12-27
 - Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
-- Next action: Check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths.
+- Next action: Correct the vertical centering of Studio menu text, then check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths.
 - Verification: Local 70416 at bfacaf820e. Built the native viewer. Confirmed no source changes to the statistics graph and its sampling path relative to the prior combined baseline. The in-world header still needs interaction checks.
 - Owner verification: pending
 - Push approval: not_granted
@@ -21480,6 +21480,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Set the Studio world menu height to 30 points and center its labels and right-side controls. Keep the pre-login strip independent.
 
 - 2026-12-27 · Observed aligned menus, search, wallet, clock, media and FPS on the live Graphite header at full window width. Narrower sizes and interactions remain open.
+- 2026-12-27 · Reopened after the owner supplied a 70422 Graphite crop. At 2× the 60 pixel bar has 22–23 pixels above the English labels and 20 below the baseline, 16 below the two descenders. Lettering centers by brightness are at y = 31.99–32.95 from the top. Prior full-window review missed this offset. The draw path truncates a line box in logical points before the font adds its descent.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
