@@ -4037,8 +4037,8 @@
     {
       "id": "PPD-893",
       "title": "Disconnected Studio sign-in controls on wide screens",
-      "status": "ready_for_owner",
-      "next_action": "Check status changes, announcements and Quit in an authenticated sign-in."
+      "status": "open",
+      "next_action": "Recover the original Graphite composition. Check actual native pixels over a destination in both palettes, resize, announcements, percentage and cancellation."
     },
     {
       "id": "PPD-894",

@@ -21667,13 +21667,13 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-893 — Disconnected Studio sign-in controls on wide screens
 
-- Status: ready_for_owner
+- Status: open
 - Confirmation: reproduced
 - Owner: Studio login progress panel
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot at 19:19 UTC during Graphite 70434 sign-in shows offset branding, widely spaced labels and a detached Quit button.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The login screen at 40 percent now shows the controls missing in PPD-880. The Studio layout pins the 560 point panel and Quit to opposite viewport edges with the message on a different left margin.
-- Next action: Check status changes, announcements and Quit in an authenticated sign-in.
+- Next action: Recover the original Graphite composition. Check actual native pixels over a destination in both palettes, resize, announcements, percentage and cancellation.
 - Verification: Local 70453 at 1b1e07a6f8. Native layout tests and offscreen Metal passed in both palettes. Isolated runs reached the destination login screen only.
 - Owner verification: pending
 - Push approval: not_granted
@@ -21682,6 +21682,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the layout report before changes. The owner's login reached STATE_STARTED at 19:19:45 UTC. This observation concerns the composition while waiting.
 - 2026-12-27 · Grouped the controls in a responsive card with a thin track and percentage. Keep the existing destination and collapse empty announcements.
+- 2026-12-27 · Owner rejected the 70453 rectangular sign-in card after testing Studio. The original Graphite concept uses the uninterrupted destination with a lower-edge fade, prominent mark and aligned title, status and meter. Reopened before the next change. The 21:18 UTC owner run was already closed at intake. Retrospective log only.
 
 ## PPD-894 — Studio chat lacks separation between controls and conversation groups
 
