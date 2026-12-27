@@ -4037,8 +4037,8 @@
     {
       "id": "PPD-893",
       "title": "Disconnected Studio sign-in controls on wide screens",
-      "status": "open",
-      "next_action": "Recover the original Graphite composition. Check actual native pixels over a destination in both palettes, resize, announcements, percentage and cancellation."
+      "status": "ready_for_owner",
+      "next_action": "Owner checks both the composition and its transition into world, including a message link and Quit."
     },
     {
       "id": "PPD-894",
@@ -4091,8 +4091,8 @@
     {
       "id": "PPD-902",
       "title": "Studio reuses the sign-in heading during logout",
-      "status": "open",
-      "next_action": "Distinguish the sign-in caption from the shutdown heading, preserving both progress signals and the Classic view."
+      "status": "ready_for_owner",
+      "next_action": "Confirm the title during a live shutdown and subsequent sign-in."
     }
   ]
 }
