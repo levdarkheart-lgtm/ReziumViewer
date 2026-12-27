@@ -21697,3 +21697,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the reference before making changes to the conversation chrome and sender grouping.
+
+## PPD-895 — Sign-in can show 100 percent, then fall back to 99
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Login progress view and startup milestones
+- Discovered: 2026-12-27
+- Original reference: Owner observed a final backward step near Entering world on Studio 70434.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The first real world was submitted for startup epoch 2 at frame 144. LLProgressView logged the fade at 19:19:45 and again at 19:19:47 UTC. The display reported 44 output epochs as EDR headroom moved from 1.2 to 16. The renderer requires the submitted output context to match. A lost match during the fade re-enters the waiting branch, which explicitly resets 100 to 99. The log lacks per-frame UI captures.
+- Next action: Keep the presentation gate, cancellable timeout, retry and fade while separating completed sign-in work from transient display readiness. Test delayed avatars, repeated invalidation, a fresh attempt and logout.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded before repair. The precache calculation can also exceed 100 percent while the avatar is unavailable, then return to 99 in cleanup. A static authentication percentage accumulates across retries. Neither secondary route is established as the cause of the owner's observed reversal. Teleport uses a different view.

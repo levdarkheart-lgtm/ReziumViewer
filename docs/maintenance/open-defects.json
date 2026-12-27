@@ -4045,6 +4045,12 @@
       "title": "Studio chat lacks separation between controls and conversation groups",
       "status": "open",
       "next_action": "Distinguish the toolbar and entry area from history and separate sender groups. Preserve compact chat, copy and paste, timestamps, scrolling, translations, Classic and interaction."
+    },
+    {
+      "id": "PPD-895",
+      "title": "Sign-in can show 100 percent, then fall back to 99",
+      "status": "open",
+      "next_action": "Keep the presentation gate, cancellable timeout, retry and fade while separating completed sign-in work from transient display readiness. Test delayed avatars, repeated invalidation, a fresh attempt and logout."
     }
   ]
 }
