@@ -231,7 +231,7 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mVisit->setLabel(login.getString("visit"));
     mVisit->setFont(mBold);
     arrange();
-    mSession->stats.get("https://secondlife.com/xmlhttp/secondlife.php",
+    mSession->stats.get("https://api.secondlife.com/datafeeds/secondlife.xml",
                         [weak = std::weak_ptr(mSession), format = login.getString("online"),
                          unavailable = login.getString("offline_count")](const LLSD::Binary& data) mutable
                         {
