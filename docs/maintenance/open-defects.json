@@ -4039,6 +4039,12 @@
       "title": "Disconnected Studio sign-in controls on wide screens",
       "status": "open",
       "next_action": "Group the sign-in controls, preserve the destination, real milestones, wrapped status, clickable announcements and cancellation. Check both Studio palettes and Classic through the embedded layout at multiple widths."
+    },
+    {
+      "id": "PPD-894",
+      "title": "Studio chat lacks separation between controls and conversation groups",
+      "status": "open",
+      "next_action": "Distinguish the toolbar and entry area from history and separate sender groups. Preserve compact chat, copy and paste, timestamps, scrolling, translations, Classic and interaction."
     }
   ]
 }

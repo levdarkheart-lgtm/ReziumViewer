@@ -21680,3 +21680,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the layout report before changes. The owner's login reached STATE_STARTED at 19:19:45 UTC. This observation concerns the composition while waiting.
+
+## PPD-894 — Studio chat lacks separation between controls and conversation groups
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Conversation tab and history
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the Graphite 70434 Conversations window at 19:23 UTC shows a toolbar blending into the scene, an indistinct boundary to the history and no rules between speakers.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The toolbar uses transparent resting buttons. Expanded history uses a header for a new group and a separate zero-height widget for consecutive lines. The latter must stay quiet.
+- Next action: Distinguish the toolbar and entry area from history and separate sender groups. Preserve compact chat, copy and paste, timestamps, scrolling, translations, Classic and interaction.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the reference before making changes to the conversation chrome and sender grouping.
