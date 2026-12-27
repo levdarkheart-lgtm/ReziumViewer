@@ -327,6 +327,16 @@ bool LLFloaterIMSessionTab::postBuild()
 
     if (ALViewerTheme::active())
     {
+        // Give the toolbar and composer a continuous surface behind their
+        // icons, even when the scene behind Conversations is bright.
+        const auto chrome = LLUIColorTable::instance().getColor("StudioChatToolbar");
+        for (auto* panel : {mToolbarPanel, mChatLayoutPanel})
+        {
+            panel->setBackgroundColor(chrome);
+            panel->setTransparentColor(chrome);
+            panel->setBackgroundVisible(true);
+        }
+
         // Preserve the session-specific button stacks, including narrow
         // layouts, disabled states and tear-off callbacks. Draw a surface
         // only on hover, selection and press.

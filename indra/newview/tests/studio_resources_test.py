@@ -164,6 +164,26 @@ class StudioResources(unittest.TestCase):
                      "login_percent", "message_text"):
             self.assertIsNotNone(panel.find(f".//*[@name='{name}']"), name)
 
+    def test_chat_group_spacing_and_contrast(self):
+        layout = ET.parse(STUDIO / XUI / "widgets/chat_history.xml").getroot()
+        header = ET.parse(STUDIO / XUI / layout.get("message_header")).getroot()
+        continuation = ET.parse(STUDIO / XUI / layout.get("message_separator")).getroot()
+        self.assertEqual(int(continuation.get("height")), 0)
+        self.assertGreaterEqual(int(layout.get("top_header_pad")), 5)
+        self.assertGreaterEqual(int(layout.get("h_pad")), 10)
+        self.assertGreaterEqual(int(header.find("avatar_icon").get("top")), 6)
+        for tag in ("avatar_icon", "text[@name='time_box']", "text[@name='user_name']"):
+            item = header.find(tag)
+            self.assertEqual(2 * int(item.get("top")) + int(item.get("height")), int(header.get("height")))
+        for palette in (STUDIO, MIDNIGHT):
+            colors = entries(palette / "colors.xml")
+            def rgba(token):
+                return list(map(float, colors["Studio"+token].get("value").split()))
+            self.assertGreater(contrast(rgba("Ink"), rgba("ChatToolbar")), 7)
+            self.assertGreater(contrast(rgba("ChatRule"), rgba("Inactive")), 1.15)
+            self.assertGreater(contrast(rgba("Separator"), rgba("Inactive")),
+                               contrast(rgba("ChatRule"), rgba("Inactive")))
+
     def test_menu_search_icons(self):
         images = entries(STUDIO / "textures/textures.xml")
         for key in ("StudioMenuSearch", "Conv_toolbar_close"):

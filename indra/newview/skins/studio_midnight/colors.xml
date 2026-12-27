@@ -16,6 +16,8 @@
   <color name="StudioEdge" value="0.4118 0.5804 0.7686 1" />
   <color name="StudioLink" value="0.5216 0.8078 1.0 1" />
   <color name="StudioShadow" value="0.0 0.0 0.0 0.32" />
+  <color name="StudioChatToolbar" value="0.102 0.1686 0.2745 0.96" />
+  <color name="StudioChatRule" value="0.1451 0.2 0.2784 1" />
   <color name="StudioHeader" value="0.0824 0.1333 0.2275 0.82" />
   <color name="StudioTrack" value="0.2549 0.3255 0.4431 1" />
 </colors>

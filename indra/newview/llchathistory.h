@@ -174,6 +174,7 @@ class LLChatHistory final : public LLUICtrl
         class LLLayoutPanel*    mMoreChatPanel;
         LLTextBox*      mMoreChatText;
         LLTextEditor*   mEditor;
+        const bool      mStudio;
         typedef std::set<std::string> unread_chat_source_t;
         unread_chat_source_t mUnreadChatSources;
 };
