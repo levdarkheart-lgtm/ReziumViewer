@@ -21749,3 +21749,38 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Registered during review of 70434. No change to exposure math, defaults or owner settings.
+- 2026-12-27 · Owner also reports little change at compensation −1 or lower with Neutral. The bundled Neutral Look uses a −3 to +4 EV range and Center-weighted. Check Average, Center-weighted and Spot separately from global defaults and with dark and moderate luminance.
+
+## PPD-898 — Scopes report preserved HDR highlights as blown
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Display-post scope sampling and Scopes floater
+- Discovered: 2026-12-27
+- Original reference: Owner requests verification of the histogram, Crushed and Blown messages and HDR support while grading a poolside night scene.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 70434 log shows active 16× EDR before the screenshot. In an independent Metal control the original scope fragment converts linear float 1, 2, 4 and 8 to 255. A positive 0.0001 becomes 0. The histogram accurately counts those bytes but the old messages cannot establish clipping. A fully saturated primary alone can populate both extremes.
+- Next action: Preserve source values across the active range for the scope measurement, make the measurement scale explicit and verify switching display modes. Preserve the graded frame and SDR reference semantics.
+- Verification: Before control at fb7c69f602 passed 15 cases with 15358 assertions including the adverse conversion and all RGB bins. Capture is a diagnostic of the actual sampling shader using controlled inputs, not an attribution of scene lighting.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered before changes. Inherited Alchemy 408fd6c014 scopes use an 8-bit display measurement. Only the native viewer presents extended-linear-sRGB frames.
+
+## PPD-899 — Check Neutral night grading controls and dark coat response in HDR
+
+- Status: open
+- Confirmation: reported
+- Owner: Lightbox color grading and exposure
+- Discovered: 2026-12-27
+- Original reference: Owner reports very dark coat, blue and bright sky, weak Shadows lift, darkening toward the right on Black point and asks for a full HDR wiring review. See also PPD-874 and issue 149.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 19:49:37 HEIC contains nonzero variation in a central 41002 pixel coat patch. This is display evidence only. Upstream 408fd6c014 and pre-retirement 49fa6b4401 colorGradeUtilF.glsl remap black and white before multiplying shadows by up to 1.3. Native grade_display retains those controls and the previously accepted Highlights change.
+- Next action: Exercise HDR and SDR pipeline inputs, bypass states, Look defaults and controls independently. Leave scene-light causality open without equivalent live frame inputs.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered from the running 70434 owner review without adjusting their scene, Look, light or profile.

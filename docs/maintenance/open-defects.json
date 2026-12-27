@@ -4063,6 +4063,18 @@
       "title": "Sky weight appears inert in a 10 pm environment",
       "status": "open",
       "next_action": "Check control bindings and GPU response including the EV limit. Keep the actual scene cause open unless its metering inputs and output are established."
+    },
+    {
+      "id": "PPD-898",
+      "title": "Scopes report preserved HDR highlights as blown",
+      "status": "open",
+      "next_action": "Preserve source values across the active range for the scope measurement, make the measurement scale explicit and verify switching display modes. Preserve the graded frame and SDR reference semantics."
+    },
+    {
+      "id": "PPD-899",
+      "title": "Check Neutral night grading controls and dark coat response in HDR",
+      "status": "open",
+      "next_action": "Exercise HDR and SDR pipeline inputs, bypass states, Look defaults and controls independently. Leave scene-light causality open without equivalent live frame inputs."
     }
   ]
 }
