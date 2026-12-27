@@ -2,6 +2,7 @@
 #include "allogindata.h"
 
 #include "llsdjson.h"
+#include "llsdutil.h"
 #include "lluri.h"
 #include <algorithm>
 #include <charconv>
@@ -38,7 +39,7 @@ namespace
     bool validImage(std::string_view url)
     {
         constexpr std::string_view base = "https://lecs-destinations-secondlife-com.s3.amazonaws.com/img/";
-        if (!url.starts_with(base) || !url.ends_with(".jpg") || url.size() > 256)
+        if (!url.starts_with(base) || (!url.ends_with(".jpg") && !url.ends_with(".png")) || url.size() > 256)
             return false;
         url.remove_prefix(base.size());
         url.remove_suffix(4);

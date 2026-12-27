@@ -30,13 +30,15 @@ int main()
       {"name":"Bad","location":"Test/1/1/4097"},
       {"name":"Bad","location":"Bad%2Fname/1/1/1"},
       {"name":"Bad","location":"https://example.com/1/2/3"},
-      {"name":"Fourth","location":"Test/1/1/1"}]})");
+      {"name":"Fourth","location":"Test/1/1/1",
+       "assets":[{"type":"fullsize","data":"https://lecs-destinations-secondlife-com.s3.amazonaws.com/img/34/b.png"}]}]})");
     if (places.size() != 4)
         return 1;
     check(places[0].region == "Peak Lounge" && places[0].x == 34 && places[0].z == 36, "coordinates");
     check(places[0].population == 0 && !places[0].image.empty(), "zero population");
     check(places[1].population == 12, "legacy count");
     check(!places[2].population && places[2].image.empty(), "invalid count and image");
+    check(places[3].image.ends_with(".png"), "destination PNG");
     check(!places[3].population, "unknown population");
     for (int width : { 800, 1024, 1440, 2560, 3840 })
         for (int height : { 500, 600, 768, 1080, 1440 })

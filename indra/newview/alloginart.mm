@@ -1,5 +1,5 @@
 // Rezium Viewer, 2026. Licensed under the GNU LGPL version 2.1 only.
-// Login artwork uses local macOS symbols and public destination JPEGs only.
+// Login artwork uses local macOS symbols and public destination JPEGs and PNGs only.
 #include "alloginart.h"
 
 #import <AppKit/AppKit.h>
@@ -72,16 +72,27 @@ Pixels symbol(const char* name)
     return result;
 }
 
-Photo photo(std::span<const uint8_t> jpeg)
+Photo photo(std::span<const uint8_t> bytes)
 {
     @autoreleasepool
     {
-        if (jpeg.size() < 3 || jpeg.size() > 4 * 1024 * 1024 ||
-            jpeg[0] != 0xff || jpeg[1] != 0xd8 || jpeg[2] != 0xff) return {};
-        NSData* data = [NSData dataWithBytesNoCopy:const_cast<uint8_t*>(jpeg.data())
-                                            length:jpeg.size() freeWhenDone:NO];
+        constexpr uint8_t png[] = {0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+        constexpr uint8_t jpeg[] = {0xff, 0xd8, 0xff};
+        if (bytes.size() < sizeof(png) || bytes.size() > 4 * 1024 * 1024 ||
+            (memcmp(bytes.data(), png, sizeof(png)) && memcmp(bytes.data(), jpeg, sizeof(jpeg)))) return {};
+        NSData* data = [NSData dataWithBytesNoCopy:const_cast<uint8_t*>(bytes.data())
+                                            length:bytes.size() freeWhenDone:NO];
         CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, nullptr);
         if (!src) return {};
+        // Bound memory even for compressed inputs with oversized headers.
+        NSDictionary* metadata = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(src, 0, nullptr));
+        NSUInteger width = [metadata[(__bridge NSString*)kCGImagePropertyPixelWidth] unsignedIntegerValue];
+        NSUInteger height = [metadata[(__bridge NSString*)kCGImagePropertyPixelHeight] unsignedIntegerValue];
+        if (!width || !height || width > 4096 || height > 4096)
+        {
+            CFRelease(src);
+            return {};
+        }
         NSDictionary* options = @{
             (__bridge NSString*)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
             (__bridge NSString*)kCGImageSourceCreateThumbnailWithTransform: @YES,

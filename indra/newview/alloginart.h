@@ -18,7 +18,7 @@ struct Photo
     Pixels card;
 };
 
-Photo  photo(std::span<const uint8_t> jpeg);
+Photo  photo(std::span<const uint8_t> bytes);
 Pixels symbol(const char* name);
 Pixels rounded(int radius);
 } // namespace ALLogin
