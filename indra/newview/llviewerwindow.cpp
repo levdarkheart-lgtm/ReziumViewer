@@ -2502,8 +2502,6 @@ void LLViewerWindow::initBase()
 
     mMainView = main_view;
 
-    // placeholder widget that controls where "world" is rendered
-    mWorldViewPlaceholder = main_view->getChildView("world_view_rect")->getHandle();
     mPopupView = main_view->getChild<LLPopupView>("popup_holder");
     mHintHolder = main_view->getChild<LLView>("hint_holder")->getHandle();
     mLoginPanelHolder = main_view->getChild<LLView>("login_panel_holder")->getHandle();
@@ -3855,13 +3853,11 @@ void LLViewerWindow::updateUI()
 
         // execute postponed arrange calls
         LLAccordionCtrl::updateClass();
-        // animate layout stacks so we have up to date rect for world view
+        // Advance layout animations before processing mouse input.
         LLLayoutStack::updateClass();
     }
 
-    // use full window for world view when not rendering UI
-    bool world_view_uses_full_window = gAgentCamera.cameraMouselook() || !gPipeline.hasRenderDebugFeatureMask(LLPipeline::RENDER_DEBUG_FEATURE_UI);
-    updateWorldViewRect(world_view_uses_full_window);
+    updateWorldViewRect();
 
     LLView::sMouseHandlerMessage.clear();
 
@@ -4504,30 +4500,12 @@ void LLViewerWindow::updateKeyboardFocus()
     }
 }
 
-void LLViewerWindow::updateWorldViewRect(bool use_full_window)
+void LLViewerWindow::updateWorldViewRect()
 {
     LL_PROFILE_ZONE_SCOPED;
 
-    // start off using whole window to render world
-    LLRect new_world_rect = mWindowRectRaw;
-
-#if 0 // Disable dynamic world view resizing for now since it causes some peformance issues on large displays when entering/leaving
-      // mouselook or hiding UI. We can re-enable this in the future when we have a better solution for the performance issues, such as
-      // rendering to a smaller offscreen buffer and then upscaling to the window size.
-    if (!use_full_window && mWorldViewPlaceholder.get())
-    {
-        new_world_rect = mWorldViewPlaceholder.get()->calcScreenRect();
-        // clamp to at least a 1x1 rect so we don't try to allocate zero width gl buffers
-        new_world_rect.mTop = llmax(new_world_rect.mTop, new_world_rect.mBottom + 1);
-        new_world_rect.mRight = llmax(new_world_rect.mRight, new_world_rect.mLeft + 1);
-
-        new_world_rect.mLeft = ll_round((F32)new_world_rect.mLeft * mDisplayScale.mV[VX]);
-        new_world_rect.mRight = ll_round((F32)new_world_rect.mRight * mDisplayScale.mV[VX]);
-        new_world_rect.mBottom = ll_round((F32)new_world_rect.mBottom * mDisplayScale.mV[VY]);
-        new_world_rect.mTop = ll_round((F32)new_world_rect.mTop * mDisplayScale.mV[VY]);
-    }
-#endif
-
+    // Use the whole drawable so UI visibility and mouselook never resize render targets.
+    const LLRect new_world_rect = mWindowRectRaw;
     const bool raw_changed = mWorldViewRectRaw != new_world_rect;
     if (raw_changed)
     {
@@ -5750,8 +5728,7 @@ bool LLViewerWindow::rawSnapshot(LLImageRaw *raw, S32 image_width, S32 image_hei
         setBalanceVisible(true);
     });
 
-    // if not showing ui, use full window to render world view
-    updateWorldViewRect(!show_ui);
+    updateWorldViewRect();
 
     // Copy screen to a buffer
     // crop sides or top and bottom, if taking a snapshot of different aspect ratio

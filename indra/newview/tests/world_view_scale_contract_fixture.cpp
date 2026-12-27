@@ -70,7 +70,7 @@ struct
 
 struct LLViewerWindow
 {
-    void updateWorldViewRect(bool use_full_window);
+    void updateWorldViewRect();
     static LLRect calcScaledRect(const LLRect&, const LLVector2&);
     F32 getWorldViewAspectRatio() const;
     LLRect getWorldViewRectScaled() const;
@@ -123,7 +123,7 @@ int main()
 
     window.mWindowRectRaw = LLRect{40, 1240, 1640, 40};
     const LLRect at_retina_scale{20, 620, 820, 20};
-    window.updateWorldViewRect(false);
+    window.updateWorldViewRect();
     check(window.getWorldViewRectScaled() == at_retina_scale, "initial Retina world rectangle");
     check(signals.size() == 1 && signals.back() == std::pair{LLRect{}, at_retina_scale}, "initial notification");
     check(gPipeline.invalidations == 1 && camera.height_updates == 1 && camera.aspect_updates == 1,
@@ -136,7 +136,7 @@ int main()
     // require rounding, and the raw viewport and camera remain fixed.
     window.mDisplayScale = LLVector2{2.5f, 2.5f};
     const LLRect at_larger_scale{16, 496, 656, 16};
-    window.updateWorldViewRect(false);
+    window.updateWorldViewRect();
     check(window.getWorldViewRectScaled() == at_larger_scale, "UI-only change refreshes the scaled world rectangle");
     check(signals.size() == 2 && signals.back() == std::pair{at_retina_scale, at_larger_scale},
           "UI-only change signals old and new rectangles");
@@ -149,14 +149,14 @@ int main()
 
     const auto notified = signals.size();
     const auto before_resize = window.getWorldViewRectScaled();
-    window.updateWorldViewRect(true);
+    window.updateWorldViewRect();
     check(signals.size() == notified && gPipeline.invalidations == 1 &&
           camera.height_updates == 1 && camera.aspect_updates == 1,
           "repeating geometry and scale is a no-op in full-window mode");
 
     window.mWindowRectRaw = LLRect{40, 1540, 2240, 40};
     const LLRect resized{16, 616, 896, 16};
-    window.updateWorldViewRect(true);
+    window.updateWorldViewRect();
     check(window.getWorldViewRectScaled() == resized && camera.pixel_height == 1500 && close(camera.aspect, 22.f / 15.f),
           "raw resize updates scaled coordinates, pixel height and camera aspect");
     check(signals.size() == notified + 1 && signals.back() == std::pair{before_resize, resized}, "raw resize notification");
@@ -165,7 +165,7 @@ int main()
     // Preserve the historical notification on a one-pixel raw resize
     // even when rounding means both scaled rectangles compare equal.
     ++window.mWindowRectRaw.mRight;
-    window.updateWorldViewRect(true);
+    window.updateWorldViewRect();
     check(signals.size() == notified + 2 && signals.back() == std::pair{resized, resized} && gPipeline.invalidations == 3,
           "raw resize still notifies when the rounded scaled rectangle is unchanged");
     check(signal_observes_updated_geometry, "signals run after raw camera geometry and scaled bounds are updated");
