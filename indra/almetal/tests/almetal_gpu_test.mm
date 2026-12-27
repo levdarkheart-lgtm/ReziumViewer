@@ -958,6 +958,7 @@ TEST_CASE("almetal: offline built-in library exposes every production entry poin
             "almetal_lit_preview_skinned_edge_u32_vertex",
             "almetal_ui_vertex",
             "almetal_ui_fragment",
+            "almetal_ui_soft_shadow_fragment",
             "almetal_ui_vertex_color_fragment",
             "almetal_uniform_color_vertex",
             "almetal_uniform_color_fragment",

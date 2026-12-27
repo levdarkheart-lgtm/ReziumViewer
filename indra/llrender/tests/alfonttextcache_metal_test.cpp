@@ -36,6 +36,7 @@
 #include "../llfontgl.h"
 
 #include "llfontmetal_fixture.h"
+#include "../llglstates.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -1050,4 +1051,208 @@ namespace
         UNSCOPED_INFO("a draw after a measurement saw the same change rebuilds");
         CHECK(after_stale_draw > before_stale_draw);
     }
+
+    struct SoftShadowCase : llfonttextcache_render_data
+    {
+        LLGLSUIDefault ui;
+        const bool previousMode = LLFontGL::sEnableShaderShadow;
+        LLPointer<LLImageGL> oldWhite = ALTextureSlot::sWhiteImage.load();
+        LLPointer<LLImageGL> white;
+        std::unique_ptr<ALMetalTexture> backdrop;
+        SoftShadowCase()
+        {
+            LLPointer<LLImageRaw> raw = new LLImageRaw(1, 1, 4);
+            std::memset(raw->getData(), 0xff, 4);
+            white = new LLImageGL(raw, false);
+            REQUIRE(white->getMetalTexture());
+            // Black shadows disappear on the default black test background.
+            ALMetalTextureDescriptor desc;
+            desc.width = gl.WIDTH;
+            desc.height = gl.HEIGHT;
+            std::string error;
+            backdrop = ALMetalTexture::create(*gl.device, desc, &error);
+            REQUIRE(backdrop);
+            std::vector<U8> bytes(gl.WIDTH * gl.HEIGHT * 4);
+            for (size_t i = 0; i < bytes.size(); i += 4)
+            {
+                bytes[i] = 192;
+                bytes[i + 1] = 128;
+                bytes[i + 2] = 64;
+                bytes[i + 3] = 218;
+            }
+            auto command = gl.device->makeCommandBuffer("text shadow backdrop", &error);
+            REQUIRE(command);
+            REQUIRE(backdrop->upload(*command, 0, 0, {0, 0, U32(gl.WIDTH), U32(gl.HEIGHT)},
+                                     bytes.data(), gl.WIDTH * 4, &error));
+            REQUIRE(command->commitAndWait(&error));
+            ALTextureSlot::setWhiteImage(white);
+        }
+
+        ~SoftShadowCase()
+        {
+            LLFontGL::enableShaderShadow(previousMode);
+            ALTextureSlot::setWhiteImage(oldWhite.get());
+        }
+        void begin(bool enabled)
+        {
+            LLFontGL::enableShaderShadow(enabled);
+            if (gGL.hasMetalUITextureCapture()) gGL.endMetalUITextureCapture(false);
+            REQUIRE(gGL.beginMetalUITextureCapture(ALMetalPixelFormat::rgba8_unorm,
+                &gUIProgram, backdrop.get(), nullptr, nullptr, LLRender::EMetalUICaptureMode::NATIVE_AUTHORITATIVE));
+            gGL.setSceneBlendType(LLRender::BT_ALPHA);
+        }
+        std::vector<U8> pixels()
+        {
+            gGL.flush();
+            return gl.readFramebufferRGBA(gl.WIDTH, gl.HEIGHT);
+        }
+    };
+
+    TEST_CASE_METHOD(SoftShadowCase, "Soft shadow direct, capture, replay and switch",
+                     "[soft-shadow][native-font-default]")
+    {
+        // Recreate the same UI scale transition the viewer uses when
+        // moving from a standard display to a Retina display.
+        struct RestoreScale
+        {
+            F32 x = LLFontGL::sScaleX, y = LLFontGL::sScaleY;
+            F32 dpi = LLFontGL::sHorizDPI / x;
+            ~RestoreScale()
+            {
+                if (LLFontGL::sScaleX != x)
+                    LLFontGL::initClass(dpi, x, y, kAppDir, LLSD(), false, true);
+            }
+        } restore;
+        bool write_alpha = true;
+        SECTION("Standard display") {}
+        SECTION("Source-over coverage, RGB only") { write_alpha = false; }
+        SECTION("Retina display") { LLFontGL::initClass(96.f, 2.f, 2.f, kAppDir, LLSD(), false, true); }
+        for (auto* font : {LLFontGL::getFontSansSerifSmall(), LLFontGL::getFontSansSerif(),
+                           LLFontGL::getFontSansSerifBig()})
+        {
+            REQUIRE(font);
+            for (U8 style : {LLFontGL::NORMAL, LLFontGL::UNDERLINE, LLFontGL::ITALIC})
+            {
+                CAPTURE(LLFontGL::sScaleX, style, write_alpha);
+                const std::string text = "ApQj., I\xF0\x9F\x98\x80M";
+                LLFontTextCache cache;
+                const LLColor4 color(0.8f, 0.9f, 1.f, 0.7f);
+                auto draw = [&](bool enabled, bool cached)
+                {
+                    begin(enabled);
+                    // Closing a previous capture restores its saved mask.
+                    LLGLSColorMask mask(true, write_alpha);
+                    const auto soft = LLFontGL::DROP_SHADOW_SOFT;
+                    if (cached)
+                        cache.renderBytes(font, text, 0, 12.25f, 60.f, color, LLFontGL::LEFT, LLFontGL::BASELINE, style, soft);
+                    else
+                        font->renderBytes(text, 0, 12.25f, 60.f, color, LLFontGL::LEFT, LLFontGL::BASELINE, style, soft);
+                    return pixels();
+                };
+                const auto ref = draw(false, false);
+                const auto original = draw(false, true);
+                const auto before = ll_test::VertexBufferProbe::count(cache);
+                const auto direct = draw(true, false);
+                const auto candidate = draw(true, true);
+                const auto generation = LLFontTextCache::regenCount();
+                const auto replay = draw(true, true);
+                CHECK(LLFontTextCache::regenCount() == generation);
+                const auto after = ll_test::VertexBufferProbe::count(cache);
+                CHECK(bool(ref == original));
+                CHECK(bool(direct == candidate));
+                CHECK(bool(candidate == replay));
+                // The old path rounds each of five blends to RGBA8.
+                // The shader rounds once. Allow up to six half-steps
+                // per channel, including alpha, at every pixel.
+                REQUIRE(ref.size() == direct.size());
+                int peak = 0;
+                int alpha_peak = 0;
+                for (size_t i = 0; i < ref.size(); ++i)
+                {
+                    const int delta = std::abs(int(ref[i]) - int(direct[i]));
+                    peak = std::max(peak, delta);
+                    if (i % 4 == 3) alpha_peak = std::max(alpha_peak, delta);
+                }
+                CHECK(peak <= 3);
+                if (!write_alpha) CHECK(alpha_peak == 0);
+                if (style == LLFontGL::NORMAL)
+                {
+                    CHECK(after.shadow_quads > 0);
+                    CHECK(before.shadow_quads >= after.shadow_quads * 5);
+                }
+                CHECK(before.foreground_quads == after.foreground_quads);
+                CHECK(bool(ref == draw(false, true)));
+            }
+        }
+    }
+
+
+    TEST_CASE_METHOD(SoftShadowCase, "Soft shadows preserve button recoloring, fading and fallback paths",
+                     "[soft-shadow][native-font-default]")
+    {
+        const auto font = LLFontGL::getFontSansSerifSmall();
+        REQUIRE(font);
+        const auto soft = LLFontGL::DROP_SHADOW_SOFT;
+        const std::string label = "Chat & IM";
+        LLFontTextCache cache;
+        auto button = [&](bool enabled, bool cached, const LLColor4& color, LLFontGL::ShadowType shadow)
+        {
+            begin(enabled);
+            if (cached)
+                cache.renderBytes(font, label, 0, 40.f, 95.f, color, LLFontGL::LEFT,
+                                  LLFontGL::BASELINE, LLFontGL::UNDERLINE, shadow);
+            else
+                font->renderBytes(label, 0, 40.f, 95.f, color, LLFontGL::LEFT,
+                                  LLFontGL::BASELINE, LLFontGL::UNDERLINE, shadow);
+            return pixels();
+        };
+        const LLColor4 hover(0.9f, 0.6f, 0.5f, 0.55f);
+        for (bool enabled : {false, true})
+        {
+            settleDraws([&] { button(enabled, true, LLColor4::white, soft); });
+            const U64 settled = LLFontTextCache::regenCount();
+            const auto colored = button(enabled, true, hover, soft);
+            CHECK(LLFontTextCache::regenCount() == settled);
+            CHECK(bool(colored == button(enabled, false, hover, soft)));
+            const auto dark = button(enabled, true, LLColor4::black, soft);
+            CHECK(bool(dark == button(enabled, false, LLColor4::black, soft)));
+            const auto restored = button(enabled, true, LLColor4::white, soft);
+            CHECK(bool(restored == button(enabled, false, LLColor4::white, soft)));
+        }
+        for (auto shadow : {LLFontGL::DROP_SHADOW, LLFontGL::NO_SHADOW})
+        {
+            const auto expected = button(false, true, hover, shadow);
+            CHECK(bool(expected == button(true, true, hover, shadow)));
+            CHECK_FALSE(font->useShaderShadow(0, shadow));
+        }
+
+        // A scale change must invalidate a live capture even with the
+        // setting still enabled. A disabled path must match byte for byte.
+        const auto unscaled = button(true, true, hover, soft);
+        REQUIRE(font->useShaderShadow(0, soft));
+        {
+            struct ScaleGuard
+            {
+                F32 saved = LLFontGL::sCurScaleX;
+                ~ScaleGuard() { LLFontGL::sCurScaleX = saved; }
+            } guard;
+            LLFontGL::sCurScaleX = 1.25f;
+            CHECK_FALSE(font->useShaderShadow(0, soft));
+            const auto scaled = button(true, true, hover, soft);
+            CHECK(bool(scaled == button(false, false, hover, soft)));
+        }
+        CHECK(bool(unscaled == button(true, true, hover, soft)));
+        {
+            struct ColorGuard
+            {
+                LLColor4 saved = LLFontGL::sShadowColor;
+                ~ColorGuard() { LLFontGL::sShadowColor = saved; }
+            } guard;
+            LLFontGL::sShadowColor = LLColor4(0.25f, 0.f, 0.f, 1.f);
+            CHECK_FALSE(font->useShaderShadow(0, soft));
+            const auto tinted = button(true, true, hover, soft);
+            CHECK(bool(tinted == button(false, false, hover, soft)));
+        }
+    }
+
 }
