@@ -379,9 +379,16 @@ static int checkAppearance(const std::string& theme)
                        "centered sign-in controls");
                 for (auto name : {"brand", "title_text", "progress_text", "login_progress_bar", "login_percent", "cancel_btn"})
                     expect(group.contains(rect(name)), std::string("inside sign-in panel ") + name);
-                expect(rect("brand").getCenterY() == rect("cancel_btn").getCenterY() &&
-                       rect("brand").mRight < rect("title_text").mLeft &&
-                       rect("progress_text").mRight < rect("cancel_btn").mLeft, "sign-in header");
+                expect(group.mTop < bounds.mBottom + bounds.getHeight() / 2 || size.mX < 800,
+                       "caption stays below the destination");
+                expect(rect("brand").mRight < rect("title_text").mLeft &&
+                       rect("title_text").mLeft == rect("progress_text").mLeft &&
+                       rect("title_text").mBottom > rect("progress_text").mTop, "aligned sign-in heading");
+                expect(rect("meter").mRight < rect("cancel_btn").mLeft &&
+                       rect("meter").getCenterY() == rect("cancel_btn").getCenterY(),
+                       "Quit shares the progress baseline");
+                expect(rect("meter").mLeft == (group.getWidth() < 560 ?
+                       group.mLeft : rect("progress_text").mLeft), "adaptive meter");
                 expect(rect("login_progress_bar").getCenterY() == rect("login_percent").getCenterY() &&
                        rect("login_progress_bar").mRight < rect("login_percent").mLeft, "aligned percentage");
                 expect(rect("progress_text").mBottom > rect("meter").mTop &&
@@ -395,6 +402,7 @@ static int checkAppearance(const std::string& theme)
             verify();
             const auto original = card->getRect();
             const auto label = status->getRect();
+            const auto baseline = rect("meter").getCenterY();
             status->setValue("The world is taking longer than expected. You can wait, or quit and try again.");
             message->setValue("Announcement with multiple lines of text that need to wrap in a narrow window.\nSecond line.\nThird line.");
             layout_card->arrange(size.mX, size.mY);
@@ -405,6 +413,8 @@ static int checkAppearance(const std::string& theme)
             verify();
             expect(!message->isInVisibleChain(), "empty announcement collapses");
             status->setValue("Requesting region capabilities…");
+            layout_card->arrange(size.mX, size.mY);
+            expect(rect("meter").getCenterY() == baseline, "announcement preserves baseline");
             message->setValue("Welcome back");
             layout_card->arrange(size.mX, size.mY);
             expect(card->getRect() == original && status->getRect() == label, "sign-in restores without drift");

@@ -333,7 +333,7 @@ void LLProgressView::drawStartTexture(F32 alpha)
     gGL.popMatrix();
     if (mScrim)
     {
-        mScrim->draw(getLocalRect(), LLColor4::white % alpha);
+        mScrim->draw(0, 0, w, mSignInLayout->shadeHeight(), LLColor4::white % alpha);
     }
 }
 

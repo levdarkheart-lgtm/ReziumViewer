@@ -154,12 +154,18 @@ class StudioResources(unittest.TestCase):
 
     def test_sign_in_panel_groups_the_controls(self):
         panel = ET.parse(STUDIO / XUI / "panel_progress.xml").find(".//panel[@name='panel4']")
-        self.assertEqual(panel.get("background_visible"), "true")
-        self.assertEqual(panel.get("bg_alpha_image"), panel.get("bg_opaque_image"))
+        self.assertEqual(panel.get("background_visible"), "false")
         images = entries(STUDIO / "textures/textures.xml")
-        backdrop = images[panel.get("bg_alpha_image")].get("file_name")
+        backdrop = images["StudioScrim"].get("file_name")
         for palette in (STUDIO, MIDNIGHT):
             self.assertTrue((palette / "textures" / backdrop).is_file())
+        brand = panel.find("./icon[@name='brand']")
+        icon = STUDIO / "textures" / images[brand.get("image_name")].get("file_name")
+        width, height = struct.unpack(">II", icon.read_bytes()[16:24])
+        self.assertEqual(width, height)
+        self.assertGreaterEqual(width, 2 * int(brand.get("width")))
+        self.assertEqual(panel.find("./text[@name='title_text']").get("font"), "LoginLargeBold")
+        self.assertEqual(panel.find(".//progress_bar").get("pulse"), "false")
         for name in ("brand", "title_text", "cancel_btn", "progress_text", "login_progress_bar",
                      "login_percent", "message_text"):
             self.assertIsNotNone(panel.find(f".//*[@name='{name}']"), name)

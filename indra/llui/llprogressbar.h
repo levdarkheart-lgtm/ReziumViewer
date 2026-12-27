@@ -45,6 +45,8 @@ public:
         Optional<LLUIColor>     color_bar,
                                 color_bg;
 
+        Optional<bool>          pulse;
+
         Params();
     };
     LLProgressBar(const Params&);
@@ -56,6 +58,7 @@ public:
 
 private:
     F32 mPercentDone;
+    const bool mPulse;
 
     LLPointer<LLUIImage>    mImageBar;
     LLUIColor   mColorBar;

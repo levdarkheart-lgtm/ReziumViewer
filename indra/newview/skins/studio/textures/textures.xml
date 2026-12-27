@@ -126,10 +126,10 @@
   <texture name="StudioPrimary" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="StudioCapsule" file_name="chrome/capsule.png" preload="true" scale.left="43" scale.bottom="43" scale.right="53" scale.top="53" />
   <texture name="StudioBearing" file_name="chrome/bearing.png" preload="true" />
-  <texture name="StudioSignIn" file_name="chrome/sign-in.png" preload="true" scale.left="24" scale.bottom="24" scale.right="40" scale.top="40" />
+  <texture name="StudioSignInMark" file_name="chrome/rezium-sign-in.png" preload="false" />
   <texture name="SL_Logo" file_name="chrome/system-hand.png" preload="true" />
   <texture name="System_Notification" file_name="chrome/system-hand.png" preload="true" />
-  <texture name="StudioScrim" file_name="chrome/scrim.png" preload="true" />
+  <texture name="StudioScrim" file_name="chrome/horizon.png" preload="true" />
   <texture name="StudioTrack" file_name="chrome/soft-track.png" preload="true" scale.left="5" scale.bottom="5" scale.right="7" scale.top="7" />
   <texture name="StudioPresence" file_name="chrome/presence.png" preload="true" />
   <texture name="Inv_FolderClosed" file_name="chrome/folder.png" preload="false" />
