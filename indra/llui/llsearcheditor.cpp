@@ -125,7 +125,11 @@ void LLSearchEditor::layoutMenuSearch()
             button->setScaleImage(true);
             button->setImageUnselected(art);
             button->setImageSelected(art);
+            // LLButton snapshots the initial XUI artwork for these states.
+            button->setImagePressed(art);
             button->setImageColor(tint);
+            button->setImageDisabled(art);
+            button->setImageDisabledSelected(art);
         }
     };
     place(mSearchButton, inset, "StudioMenuSearch");
