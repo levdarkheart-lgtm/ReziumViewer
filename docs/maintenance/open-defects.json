@@ -3948,7 +3948,7 @@
       "id": "PPD-878",
       "title": "Apple Music stutters when switching to the viewer login space",
       "status": "investigating",
-      "next_action": "After the owner updates macOS repeat the blank control and 70369 in native fullscreen with Game Mode enabled."
+      "next_action": "Check whether the temporary improvement survives a new fullscreen session and relaunch. Preserve Game Mode and native audio."
     }
   ]
 }
