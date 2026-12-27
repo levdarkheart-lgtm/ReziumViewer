@@ -21405,17 +21405,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-879 — Traditional login icon crosses the viewer menu
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Login layout
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot of the traditional login panel on local review 70395 shows the menu cutting off the top of the Rezium icon.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The login layout places the 72 point logo 10 points below the top of the window, under the 18 point login menu.
-- Next action: Give the traditional layout clearance below the menu. Check the icon, title and first input in both login modes at Retina scale.
-- Verification: Pending
+- Next action: Confirm logo clearance on the owner’s original display and UI scale with 70398 or later. Check Classic and Midnight after restart.
+- Verification: Local review 70398 on cf48d7f3e4. Native Graphite traditional login in a window and full screen showed a complete icon below the menu. Cinematic layout also checked. Studio resources and all three LLUI appearance checks passed.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Owner isolated the clipped top edge with a screenshot. The cinematic login uses a separate centered card. Keep the two layouts independently selectable.
+- 2026-12-27 · Placed the 60 point icon 26 points below the top, leaving 8 points beneath the menu. Retained space for title, tagline and controls. The isolated run shut down cleanly with zero rejected UI batches. Owner confirmation pending.
