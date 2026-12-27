@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-891 -->
+<!-- next-defect-id: PPD-892 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21624,3 +21624,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the online/offline notification delay and shared avatar control path before implementation. Distinguish the eventual image from the reported grey interval.
+
+## PPD-891 — Rectangular selection behind a round portrait in collapsed Conversations
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Conversation session selection
+- Discovered: 2026-12-27
+- Original reference: Owner's 17:00 Graphite screenshot on 70422 shows a round avatar inside a solid tinted rectangle with a bright square outline in the narrow Conversations sidebar.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLConversationViewSession::draw calls the folder row highlight in both modes. The base control draws a rectangular fill and outline separately from the already circular avatar. The 70430 sender and portrait changes did not address this path.
+- Next action: Use an aligned ring in the Studio icon rail. Retain hover, unread and mention flashes, drop indication, expanded rows and Classic.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the collapsed conversation selection defect separately from PPD-889 before implementation.

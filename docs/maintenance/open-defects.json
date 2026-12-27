@@ -4021,6 +4021,12 @@
       "title": "Studio friend status portrait stays grey while loading",
       "status": "investigating",
       "next_action": "Keep recent Studio portraits available within a small budget and show a local fallback during cold loads. Preserve normal fetching, cache expiry, privacy and shutdown."
+    },
+    {
+      "id": "PPD-891",
+      "title": "Rectangular selection behind a round portrait in collapsed Conversations",
+      "status": "investigating",
+      "next_action": "Use an aligned ring in the Studio icon rail. Retain hover, unread and mention flashes, drop indication, expanded rows and Classic."
     }
   ]
 }
