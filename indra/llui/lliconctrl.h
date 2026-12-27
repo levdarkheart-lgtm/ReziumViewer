@@ -101,6 +101,8 @@ protected:
     // If false, will use transparency returned by getCurrentTransparency(). See STORM-698.
     bool mUseDrawContextAlpha;
     bool mInteractable;
+    // Set only by portrait controls. Plain icons retain their full image.
+    bool mCircularPortrait = false;
 
 private:
     void loadImage(const LLSD& value, S32 priority);
