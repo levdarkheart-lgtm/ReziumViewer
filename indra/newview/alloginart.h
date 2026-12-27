@@ -21,4 +21,6 @@ struct Photo
 Photo  photo(std::span<const uint8_t> bytes);
 Pixels symbol(const char* name);
 Pixels rounded(int radius);
+Pixels checkbox(bool checked);
+Pixels primaryButton();
 } // namespace ALLogin

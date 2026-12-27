@@ -1,6 +1,8 @@
 // Rezium Viewer, 2026. Licensed under the GNU LGPL version 2.1 only.
 // Login artwork uses local macOS symbols and public destination JPEGs and PNGs only.
 #include "alloginart.h"
+#include <algorithm>
+#include <cstring>
 
 #import <AppKit/AppKit.h>
 #import <ImageIO/ImageIO.h>
@@ -41,6 +43,16 @@ void clip(CGContextRef context, CGRect rect, CGFloat radius)
     CGContextClip(context);
     CGPathRelease(path);
 }
+
+// The bitmap is drawn in Quartz coordinates and flipped once for LLUI.
+void gradient(CGContextRef context, CGFloat bottom, CGFloat top, const CGFloat (&colors)[8])
+{
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGGradientRef fill = CGGradientCreateWithColorComponents(space, colors, nullptr, 2);
+    CGContextDrawLinearGradient(context, fill, CGPointMake(0, bottom), CGPointMake(0, top), 0);
+    CGGradientRelease(fill);
+    CGColorSpaceRelease(space);
+}
 }
 
 Pixels rounded(int radius)
@@ -51,6 +63,40 @@ Pixels rounded(int radius)
         clip(context, rect, radius);
         CGContextSetGrayFillColor(context, 1, 1);
         CGContextFillRect(context, rect);
+    });
+}
+
+Pixels primaryButton()
+{
+    return bitmap(48, 48, [](CGContextRef context) {
+        clip(context, CGRectMake(0, 0, 48, 48), 10);
+        gradient(context, 0, 48, {0.0, 0.30, 0.89, 1, 0.01, 0.53, 1.0, 1});
+    });
+}
+
+Pixels checkbox(bool checked)
+{
+    return bitmap(16, 16, [checked](CGContextRef context) {
+        clip(context, CGRectMake(0, 0, 16, 16), 4);
+        if (!checked)
+        {
+            CGContextSetGrayFillColor(context, 1, .55);
+            CGContextFillRect(context, CGRectMake(0, 0, 16, 16));
+            clip(context, CGRectMake(1, 1, 14, 14), 3);
+            CGContextSetRGBFillColor(context, .11, .13, .18, 1);
+            CGContextFillRect(context, CGRectMake(0, 0, 16, 16));
+            return;
+        }
+        CGContextSetRGBFillColor(context, 0, .48, 1, 1);
+        CGContextFillRect(context, CGRectMake(0, 0, 16, 16));
+        CGContextSetGrayStrokeColor(context, 1, 1);
+        CGContextSetLineWidth(context, 1.9);
+        CGContextSetLineCap(context, kCGLineCapRound);
+        CGContextSetLineJoin(context, kCGLineJoinRound);
+        CGContextMoveToPoint(context, 3.8, 8);
+        CGContextAddLineToPoint(context, 7, 4.9);
+        CGContextAddLineToPoint(context, 12.4, 11.6);
+        CGContextStrokePath(context);
     });
 }
 
@@ -113,8 +159,7 @@ Photo photo(std::span<const uint8_t> bytes)
                 CGFloat scale = std::max(384. / w, 224. / h);
                 CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
                 CGContextDrawImage(context, CGRectMake((384-w*scale)/2, (224-h*scale)/2, w*scale, h*scale), image);
-                CGContextSetGrayFillColor(context, 0.03, 0.82);
-                CGContextFillRect(context, CGRectMake(0, 0, 384, 94));
+                gradient(context, 0, 162, {0.01, 0.025, 0.07, .98, 0.01, 0.025, 0.07, 0});
             });
         }
         CGImageRelease(image);

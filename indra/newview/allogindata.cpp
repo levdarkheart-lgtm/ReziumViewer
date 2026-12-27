@@ -51,7 +51,7 @@ std::vector<Place> destinations(std::string_view json)
 {
     LLSD               root;
     std::vector<Place> places;
-    if (json.size() > 512 * 1024 || !LlsdFromJsonString(json, root))
+    if (json.empty() || json.size() > 512 * 1024 || !LlsdFromJsonString(json, root))
         return places;
     const auto& items = std::as_const(root)["destinations"];
     if (!items.isArray())
@@ -124,11 +124,25 @@ std::optional<int> inworld(std::string_view xml)
 
 Layout layout(int width, int height, bool grid)
 {
-    int margin     = std::clamp(std::min(width / 26, (height - 460) / 3), 10, 76);
-    int formWidth  = std::clamp(width / 3, 300, 410);
-    int formHeight = std::min(height - 2 * margin, 640 + (grid ? 50 : 0));
-    int guide      = width - 3 * margin - formWidth;
-    int columns    = std::clamp((guide - 64) / 172, 1, 4);
-    return { margin, formWidth, formHeight, guide, columns, std::clamp(height / 7, 76, 158) };
+    const int margin     = std::clamp(std::min(width / 26, (height - 460) / 3), 10, 76);
+    const int formWidth  = std::clamp(width / 3, 300, 410);
+    const int formHeight = std::min(height - 2 * margin, 640 + (grid ? 56 : 0));
+    const int available  = formHeight - (grid ? 56 : 0);
+    const int field      = std::clamp(available / 14, 28, 43);
+    const int sign       = std::clamp(available / 19, 14, 33);
+    const int connect    = sign + field + std::clamp(available / 12, 38, 54);
+    const int server     = connect + field + 3 + std::clamp(available / 32, 10, 20);
+    const int location   = server + (grid ? field + 12 : 0);
+    const int password   = location + field + std::clamp(available / 9, 54, 68);
+    const int username   = password + field + std::clamp(available / 14, 33, 45);
+
+    // Keep thumbnails near their native 12:7 crop, including on ultrawide
+    // screens. Reserve 34 on either side for arrows and 12 between cards.
+    const int maxWidth   = std::clamp(height / 4, 168, 284);
+    const int guide      = std::clamp(width - 3 * margin - formWidth, 180, maxWidth * 4 + 104);
+    const int columns    = std::clamp((guide - 56) / 164, 1, 4);
+    const int cardWidth  = (guide - 68 - (columns - 1) * 12) / columns;
+    const int cardHeight = std::clamp(cardWidth * 7 / 12, 66, std::max(72, height / 5));
+    return { margin, formWidth, formHeight, guide, columns, cardHeight, field, sign, connect, server, location, password, username };
 }
 } // namespace ALLogin

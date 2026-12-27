@@ -41,15 +41,30 @@ int main()
     check(places[3].image.ends_with(".png"), "destination PNG");
     check(!places[3].population, "unknown population");
     for (int width : { 800, 1024, 1440, 2560, 3840 })
-        for (int height : { 500, 600, 768, 1080, 1440 })
+        for (int height : { 480, 500, 582, 600, 768, 1080, 1440 })
             for (bool grid : { false, true })
             {
                 auto p = layout(width, height, grid);
-                check(p.formWidth + p.guideWidth + p.margin * 3 == width, "horizontal bounds");
+                check(p.formWidth + p.guideWidth + p.margin * 3 <= width, "horizontal bounds");
+                check(p.username + p.fieldHeight + 60 <= p.formHeight, "brand clearance");
+                check(p.username - p.password >= p.fieldHeight + 32, "remember username clearance");
+                check(p.password - p.location >= p.fieldHeight + 54, "remember password and caption clearance");
+                check(!grid || p.location - p.server >= p.fieldHeight + 12, "server clearance");
+                check(p.server - p.connect >= p.fieldHeight + 13, "login button clearance");
+                check(p.connect - p.sign >= p.fieldHeight + 38, "help link clearance");
                 check(p.formHeight + 2 * p.margin <= height, "vertical bounds");
                 check(p.columns >= 1 && p.columns <= 4 && p.guideWidth >= 400, "gallery width");
             }
+    check(layout(1024, 582, true).columns == 3, "compact card density");
+    check(destinations({}).empty(), "empty feed");
     check(photo({}).full.bytes.empty(), "empty image");
     check(rounded(8).bytes.size() == 20 * 20 * 4, "rounded UI mask");
+    auto checked   = checkbox(true);
+    auto unchecked = checkbox(false);
+    check(checked.bytes.size() == 16 * 16 * 4 && unchecked.bytes.size() == checked.bytes.size() && checked.bytes != unchecked.bytes,
+          "distinct checkbox states");
+    auto primary = primaryButton();
+    check(primary.bytes.size() == 48 * 48 * 4 && primary.bytes[3] == 0 && primary.bytes[(24 * 48 + 24) * 4 + 3] == 255,
+          "rounded primary button");
     return failed != 0;
 }

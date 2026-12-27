@@ -22,6 +22,11 @@ std::vector<Place> destinations(std::string_view json);
 std::optional<int> inworld(std::string_view xml);
 
 struct Layout
-{ int margin, formWidth, formHeight, guideWidth, columns, cardHeight; };
+{
+    int margin, formWidth, formHeight, guideWidth, columns, cardHeight;
+    // Bottom edges relative to the form. Leave room for both remember
+    // controls and the start-location caption, even with a grid selector.
+    int fieldHeight, sign, connect, server, location, password, username;
+};
 Layout layout(int width, int height, bool grid);
 } // namespace ALLogin

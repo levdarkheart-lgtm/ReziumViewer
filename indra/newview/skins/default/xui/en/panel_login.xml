@@ -14,7 +14,7 @@
   <panel.string name="featured">Featured</panel.string>
   <panel.string name="events">Events ↗</panel.string>
   <panel.string name="status">Status ↗</panel.string>
-  <panel.string name="online">[COUNT] online in Second Life · At opening</panel.string>
+  <panel.string name="online">[COUNT] online in Second Life at [TIME]</panel.string>
   <panel.string name="offline_count">Online count unavailable</panel.string>
   <panel.string name="one_person">1 person</panel.string>
   <panel.string name="people">[COUNT] people</panel.string>

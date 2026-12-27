@@ -19,6 +19,7 @@
 #include "llviewertexture.h"
 #include "llweb.h"
 #include "workqueue.h"
+#include <ctime>
 
 namespace
 {
@@ -26,7 +27,6 @@ using Adapter = LLCoreHttpUtil::HttpCoroutineAdapter;
 using namespace ALLogin;
 const LLColor4 white(1.f, 1.f, 1.f, 1.f);
 const LLColor4 secondary(.82f, .89f, 1.f, 1.f);
-const LLColor4 blue(.015f, .40f, .97f, 1.f);
 
 LLUIImagePtr uiImage(const Pixels& pixels, int radius = 0)
 {
@@ -48,7 +48,7 @@ LLUIImagePtr shade()
     for (int i = 0; i < pixels.height; ++i)
     {
         float y     = i / 127.f;
-        float alpha = std::max(0.f, 1.f - y / .68f) * .94f + std::max(0.f, (y - .70f) / .30f) * .76f;
+        float alpha = std::max(0.f, 1.f - y / .70f) * .96f + std::max(0.f, (y - .58f) / .42f) * .88f;
         pixels.bytes.insert(pixels.bytes.end(), { 3, 10, 25, U8(255 * alpha) });
     }
     return uiImage(pixels);
@@ -70,12 +70,14 @@ LLButton* action(LLPanel& parent, const std::string& name, std::function<void()>
     p.name(name);
     p.hover_hand_cursor(true);
     p.label("");
+    p.hover_glow_amount(0.f);
     p.pad_bottom(0);
     LLButton* button = LLUICtrlFactory::create<LLButton>(p);
     auto      clear  = LLUI::getUIImage("Transparent");
     button->setImageUnselected(clear);
     button->setImageSelected(clear);
     button->setImageDisabled(clear);
+    button->setImagePressed(clear);
     button->setClickedCallback([callback](LLUICtrl*, const LLSD&) { callback(); });
     parent.addChild(button);
     return button;
@@ -189,18 +191,22 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     setFollowsAll();
     setBackgroundVisible(false);
     setRect(login.getLocalRect());
-    mSmall    = LLFontGL::getFont({ "Login", "Small", 0 });
-    mBody     = LLFontGL::getFont({ "Login", "Medium", 0 });
-    mBold     = LLFontGL::getFont({ "Login", "Medium", LLFontGL::BOLD });
-    mTitle    = LLFontGL::getFont({ "Login", "Large", LLFontGL::BOLD });
-    mHeadline = LLFontGL::getFont({ "Login", "Huge", LLFontGL::BOLD });
-    mGlass    = uiImage(rounded(24), 24);
-    mField    = uiImage(rounded(9), 9);
-    mShade    = shade();
-    mPerson   = uiImage(symbol("person"));
-    mLock     = uiImage(symbol("lock"));
-    mHouse    = uiImage(symbol("house"));
-    mArrow    = uiImage(symbol("chevron.down"));
+    mSmall     = LLFontGL::getFont({ "Login", "Small", 0 });
+    mBody      = LLFontGL::getFont({ "Login", "Medium", 0 });
+    mBold      = LLFontGL::getFont({ "Login", "Medium", LLFontGL::BOLD });
+    mTitle     = LLFontGL::getFont({ "Login", "Large", LLFontGL::BOLD });
+    mHeadline  = LLFontGL::getFont({ "Login", "Huge", LLFontGL::BOLD });
+    mGlass     = uiImage(rounded(24), 24);
+    mField     = uiImage(rounded(9), 9);
+    mShade     = shade();
+    mPrimary   = uiImage(primaryButton(), 10);
+    mChecked   = uiImage(checkbox(true));
+    mUnchecked = uiImage(checkbox(false));
+    mGlobe     = uiImage(symbol("globe"));
+    mPerson    = uiImage(symbol("person"));
+    mLock      = uiImage(symbol("lock"));
+    mHouse     = uiImage(symbol("house"));
+    mArrow     = uiImage(symbol("chevron.down"));
 
     // Move the existing widgets, never read or copy their values. Preserve
     // their localized labels, dirty flags, selection, and keyboard handlers.
@@ -208,7 +214,12 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
                        "connect_btn", "forgot_password_text", "sign_btn" })
     {
         auto* child = login.getChildView(name);
-        mFields.push_back({ child, child->getParent(), child->getRect() });
+        // The classic controls follow their parent's top edge, including
+        // across a window resize while the gallery owns them.
+        auto* parent = child->getParent();
+        auto  rect   = child->getRect();
+        rect.translate(0, -parent->getRect().getHeight());
+        mFields.push_back({ child, parent, rect });
         addChild(child);
     }
     styleForm(true);
@@ -231,8 +242,15 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mVisit->setLabel(login.getString("visit"));
     mVisit->setFont(mBold);
     arrange();
+    const auto now = std::time(nullptr);
+    std::tm    local{};
+    localtime_r(&now, &local);
+    char clock[6]{};
+    std::strftime(clock, sizeof(clock), "%H:%M", &local);
+    std::string online = login.getString("online");
+    LLStringUtil::replaceString(online, "[TIME]", clock);
     mSession->stats.get("https://api.secondlife.com/datafeeds/secondlife.xml",
-                        [weak = std::weak_ptr(mSession), format = login.getString("online"),
+                        [weak = std::weak_ptr(mSession), format = std::move(online),
                          unavailable = login.getString("offline_count")](const LLSD::Binary& data) mutable
                         {
                             if (auto session = weak.lock())
@@ -254,7 +272,9 @@ void ALLoginGallery::restoreForm()
     for (const auto& field : mFields)
     {
         field.parent->addChild(field.view);
-        field.view->setShape(field.rect);
+        auto rect = field.rect;
+        rect.translate(0, field.parent->getRect().getHeight());
+        field.view->setShape(rect);
     }
 }
 
@@ -280,8 +300,28 @@ void ALLoginGallery::styleForm(bool active)
         editor->setCursorColor(active ? LLUIColor(white) : colors.getColor("TextCursorColor"));
         editor->setTentativeFgColor(
             active ? LLUIColor(secondary) : colors.getColor(editor->getName() == "password_edit" ? "TextFgTentativeColor" : "TextFgColor"));
-        editor->setTextPadding(active ? 39 : 8, 2);
+        S32 left, right;
+        editor->getTextPadding(&left, &right);
+        editor->setTextPadding(active ? 39 : 8, right);
     }
+    for (auto name : { "remember_name", "remember_password" })
+    {
+        auto* button = getChildView(name)->getChild<LLButton>("CheckboxCtrl Button");
+        button->setImageSelected(active ? mChecked : LLUI::getUIImage("Checkbox_Slim_On"));
+        button->setImageUnselected(active ? mUnchecked : LLUI::getUIImage("Checkbox_Slim_Off"));
+        button->setImagePressed(active ? mUnchecked : LLUI::getUIImage("Checkbox_Slim_Off"));
+    }
+    auto* grid      = getChild<LLComboBox>("server_combo")->getChild<LLButton>("Drop Down Button");
+    auto  gridImage = LLUI::getUIImage(active ? "Transparent" : "TextField_Active");
+    grid->setImageUnselected(gridImage);
+    grid->setImageSelected(gridImage);
+    grid->setImagePressed(gridImage);
+    grid->setFont(active ? mBody : LLFontGL::getFontSansSerifBig());
+    grid->setLeftHPad(active ? 39 : 10);
+    grid->setUnselectedLabelColor(colors.getColor(active ? "White" : "Black"));
+    grid->setSelectedLabelColor(colors.getColor(active ? "White" : "Black"));
+    grid->setImageOverlay(active ? "" : "ComboButton_Arrow");
+
     auto* connect = getChild<LLButton>("connect_btn");
     auto* sign    = getChild<LLButton>("sign_btn");
     for (auto* button : { connect, sign })
@@ -380,43 +420,33 @@ void ALLoginGallery::reshape(S32 width, S32 height, bool called_from_parent)
 void ALLoginGallery::arrange()
 {
     int  w = getRect().getWidth(), h = getRect().getHeight();
-    bool grid      = getChildView("server_combo")->getVisible();
-    auto layout    = ALLogin::layout(w, h, grid);
-    mMargin        = layout.margin;
-    mColumns       = layout.columns;
-    mWidth         = layout.guideWidth;
-    mCardHeight    = std::min(layout.cardHeight, (mWidth - 68) / mColumns * 3 / 5);
-    int body       = layout.formWidth;
-    int height     = layout.formHeight;
-    mForm          = box(w - mMargin - body, (h - height) / 2, body, height);
-    int  pad       = body / 12;
-    int  left      = mForm.mLeft + pad;
-    int  content   = body - 2 * pad;
-    int  available = height - (grid ? 48 : 0);
-    int  field     = std::clamp(available / 14, 30, 43);
-    int  step      = std::clamp((available - 136) / 5, 65, 98);
-    int  bottom    = mForm.mBottom + std::clamp(available / 19, 16, 33);
-    auto place     = [&](const char* name, int y, int size)
+    bool grid         = getChildView("server_combo")->getVisible();
+    auto layout       = ALLogin::layout(w, h, grid);
+    mMargin           = layout.margin;
+    mColumns          = layout.columns;
+    mWidth            = layout.guideWidth;
+    mCardHeight       = layout.cardHeight;
+    int body          = layout.formWidth;
+    int height        = layout.formHeight;
+    mForm             = box(w - mMargin - body, (h - height) / 2, body, height);
+    int       pad     = body / 12;
+    int       left    = mForm.mLeft + pad;
+    int       content = body - 2 * pad;
+    const int field   = layout.fieldHeight;
+    auto      place   = [&](const char* name, int y, int size)
     {
-        getChildView(name)->setShape(box(left, y, content, size));
+        getChildView(name)->setShape(box(left, mForm.mBottom + y, content, size));
     };
-    place("sign_btn", bottom, field);
-    place("forgot_password_text", bottom + field + (step - field - 18) / 2, 18);
-    bottom += step;
-    place("connect_btn", bottom, field + 3);
+    place("sign_btn", layout.sign, field);
+    place("forgot_password_text", (layout.sign + field + layout.connect - 18) / 2, 18);
+    place("connect_btn", layout.connect, field + 3);
     if (grid)
-    {
-        bottom += 48;
-        place("server_combo", bottom, 28);
-    }
-    bottom += field + step / 3;
-    place("start_location_combo", bottom, field);
-    bottom += step + 6;
-    place("password_edit", bottom, field);
-    place("remember_password", bottom - 26, 24);
-    bottom += step - 8;
-    place("username_combo", bottom, field);
-    place("remember_name", bottom - 26, 24);
+        place("server_combo", layout.server, field);
+    place("start_location_combo", layout.location, field);
+    place("password_edit", layout.password, field);
+    place("remember_password", layout.password - 26, 24);
+    place("username_combo", layout.username, field);
+    place("remember_name", layout.username - 26, 24);
 
     int tabWidth = std::min(108, mWidth / 5);
     for (int i = 0; i < mTabs.size(); ++i)
@@ -478,7 +508,7 @@ void ALLoginGallery::drawGuide()
     drawLabel(mBold, population(place), mMargin, base + (compact ? 31 : 62), mWidth, secondary);
     if (!compact)
         drawLabel(mBody, place.description, mMargin, base + 29, mWidth);
-    mField->draw(visit, mVisit->hasMouseCapture() ? LLColor4(.04f, .28f, .8f, 1.f) : blue);
+    drawPrimary(mVisit);
     if (mNext->getVisible())
     {
         for (auto* button : { mPrevious, mNext })
@@ -503,6 +533,16 @@ void ALLoginGallery::drawGuide()
         drawLabel(mSmall, item.name, x, y + 32, width);
         drawLabel(mSmall, population(item), x, y + 13, width, secondary);
     }
+}
+
+void ALLoginGallery::drawPrimary(LLButton* button)
+{
+    auto edge = button->getRect();
+    edge.stretch(1);
+    const F32 alpha = button->getEnabled() ? 1.f : .53f;
+    mField->draw(edge, LLColor4(.42f, .76f, 1.f, .62f * alpha));
+    auto tint = button->hasMouseCapture() ? LLColor4(.70f, .80f, .92f, 1.f) : white;
+    mPrimary->draw(button->getRect(), tint % alpha);
 }
 
 void ALLoginGallery::drawForm()
@@ -537,10 +577,14 @@ void ALLoginGallery::drawForm()
     field("username_combo", mPerson, true);
     field("password_edit", mLock, false);
     field("start_location_combo", mHouse, true);
+    if (getChildView("server_combo")->getVisible())
+        field("server_combo", mGlobe, true);
     auto loc = getChildView("start_location_combo")->getRect();
     drawLabel(mSmall, mLogin.getChild<LLTextBox>("location_text")->getText(), loc.mLeft, loc.mTop + 14, loc.getWidth());
-    auto* button = getChild<LLButton>("connect_btn");
-    mField->draw(button->getRect(), blue % (button->getEnabled() && !button->hasMouseCapture() ? 1.f : .55f));
-    auto* sign = getChild<LLButton>("sign_btn");
-    mField->draw(sign->getRect(), white % (sign->hasMouseCapture() ? .24f : .13f));
+    drawPrimary(getChild<LLButton>("connect_btn"));
+    auto* sign     = getChild<LLButton>("sign_btn");
+    auto  signEdge = sign->getRect();
+    signEdge.stretch(1);
+    mField->draw(signEdge, white % .36f);
+    mField->draw(sign->getRect(), LLColor4(.11f, .13f, .18f, sign->hasMouseCapture() ? .54f : .89f));
 }

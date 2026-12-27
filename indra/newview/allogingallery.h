@@ -36,6 +36,7 @@ private:
     void updateCards();
     void drawGuide();
     void drawForm();
+    void drawPrimary(LLButton* button);
 
     LLPanelLogin&            mLogin;
     std::shared_ptr<Session> mSession;
@@ -46,5 +47,6 @@ private:
     LLRect                   mForm;
     int                      mColumns{}, mWidth{}, mMargin{}, mCardHeight{};
     const LLFontGL *         mSmall{}, *mBody{}, *mHeadline{}, *mTitle{}, *mBold{};
-    LLUIImagePtr             mGlass, mField, mShade, mPerson, mLock, mHouse, mArrow;
+    LLUIImagePtr             mGlass, mField, mShade, mPrimary, mChecked, mUnchecked;
+    LLUIImagePtr             mPerson, mLock, mHouse, mGlobe, mArrow;
 };
