@@ -4057,6 +4057,12 @@
       "title": "People window Friends sort actions appear ineffective",
       "status": "open",
       "next_action": "Exercise sort and check state with controlled data. Review other People commands without modifying the owner's account or contacting residents."
+    },
+    {
+      "id": "PPD-897",
+      "title": "Sky weight appears inert in a 10 pm environment",
+      "status": "open",
+      "next_action": "Check control bindings and GPU response including the EV limit. Keep the actual scene cause open unless its metering inputs and output are established."
     }
   ]
 }

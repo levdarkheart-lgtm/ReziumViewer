@@ -21731,3 +21731,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the report during review of the same Studio 70434 People window as PPD-881. The scope includes inherited list behavior.
+- 2026-12-27 · Expanded the review before editing. The Nearby and Recent remove-friend buttons start disabled in panel_people.xml and have no corresponding enable path. Delayed name notifications only sort the exact name comparator. The distance comparator assumes every displayed row still has a position after a roster change.
+
+## PPD-897 — Sky weight appears inert in a 10 pm environment
+
+- Status: open
+- Confirmation: reported
+- Owner: Lightbox and native automatic exposure
+- Discovered: 2026-12-27
+- Original reference: Owner reports that changing Sky weight in either direction at 10 pm has no visible effect. Check all five advanced controls and section reset.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The screenshot shows the controls and a small strip of the world. The log lacks main-frame exposure values. A diagnostic for a pass without display ownership does not describe the main frame.
+- Next action: Check control bindings and GPU response including the EV limit. Keep the actual scene cause open unless its metering inputs and output are established.
+- Verification: Controlled GPU case reproduces a flat response in darkness at the default limit. Private evidence pending write-up.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered during review of 70434. No change to exposure math, defaults or owner settings.
