@@ -14730,13 +14730,15 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - Next action: Verify the VLC-free #65 candidate in-world and confirm accepted playback gaps before resolving this packaging defect.
 - Verification: Static missing dependencies are confirmed in both identical plugin pairs. The main viewer does not link them. Plugin selection, media impact and external-machine runtime failure are unproved. Exact review packaging preserves the tested application; no repair attempted.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
 - 2026-11-24: Read-only portability inspection during owner-requested private DMG packaging finds the two inherited optional plugin references. Register before any repair. All346 Mach-O components are ARM64; main executable requires macOS26.0 and has no developer-machine absolute dependency. No viewer launch or media deletion is part of packaging.
 
-- 2026-12-26: The owner requested removing VLC and accepting unsupported formats with an explanation. The [local #65 candidate](work/active/issue-65-native-video.md) removes the package containing both plugins. No historical runtime failure is inferred. The earlier plan for older builds was to check plugin selection before changing dependencies or excluding an unused plugin.
+- 2026-12-26: The owner requested removing VLC and accepting unsupported formats with an explanation. The [#65 implementation](work/active/issue-65-native-video.md) removes the package containing both plugins. No historical runtime failure is inferred. The earlier plan for older builds was to check plugin selection before changing dependencies or excluding an unused plugin.
+
+- 2026-12-27: The owner authorized merge and Alpha 34 publication through [PR 193](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/193). Build 70351 at `d3478666da` passed package validation without VLC. In-world review remains open.
 
 ## PPD-593 — Graphics presets omit the main resolution mode
 

@@ -1,8 +1,8 @@
 # Direct media on Apple Silicon
 
-[Issue 65](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/65) · 2026-12-26 · Local candidate based on `d097d81e8d`, including #191.
+[Issue 65](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/65) · 2026-12-26 · [PR 193](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/193) based on `d097d81e8d`, including #191.
 
-The owner requested removal of VLC and accepted compatibility gaps with a clear playback message. This supersedes the optional H.264 preview in `e9cc3793e2` and its fallback plan. The installed viewer and published releases are unchanged.
+The owner requested removal of VLC and accepted compatibility gaps with a clear playback message. This supersedes the optional H.264 preview in `e9cc3793e2` and its fallback plan. The owner authorized merging and publishing this change as Alpha 34.
 
 ## Routing and ownership
 
@@ -13,6 +13,8 @@ The owner requested removal of VLC and accepted compatibility gaps with a clear 
 - Unsupported media and unavailable sources have different viewer notifications. Neither includes the source URL. There is no codec fallback. Packaging checks require the native host and CEF and reject VLC components.
 
 ## Local verification
+
+The Release build at `d3478666da` (70351) passed the three focused suites, ARM64 inspection, signature and packaged-source validation. The tooling suite ran 317 tests with one optional fixture skipped. The graphics audit found no blockers. Public release verification uses the merge revision.
 
 Use the normal build prerequisites, Python llsd and ffmpeg with H.264, AAC and MP3 encoders. The encoder supplies silent test fixtures only.
 
