@@ -12,6 +12,7 @@ owner-assisted visual/performance acceptance. State unavailable/skipped checks. 
 ## Review
 
 - [ ] I followed [the contribution guide](../CONTRIBUTING.md) and retained supported behavior.
+- [ ] I checked [production controls](../docs/QUALITY.md#production-controls), including removed writers, safety constraints and leftover experimental code.
 - [ ] Relevant tests and documentation were updated, with failed/reverted evidence preserved.
 - [ ] Logs/media are sanitized; no credentials or private raw captures are included.
 - [ ] Remaining owner acceptance and publication/push authorization are stated explicitly.

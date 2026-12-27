@@ -38,6 +38,12 @@ modernization pass with a fix. Format changed CMake with the repository's gersem
 configuration. Retain meaningful tests and dependency/license notices. Use the
 [upstream-intake skill](.agents/skills/upstream-intake/SKILL.md) for inherited changes.
 
+Apply the [production controls policy](docs/QUALITY.md#production-controls) when
+adding, disabling or retiring functionality. Stage new files and run
+`python3 tools/metal/audit_production.py --base origin/main` alongside the affected
+tests. Identify the supported way to activate a feature or the constraint that
+requires its fixed behavior in your review.
+
 For a newly discovered defect, append a stable PPD record before repair; preserve
 the original symptom, source reference, failures and owner acceptance history.
 Distinguish confirmed causes from hypotheses. Do not close an unresolved item
