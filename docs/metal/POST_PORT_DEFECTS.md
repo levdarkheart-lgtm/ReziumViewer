@@ -21463,14 +21463,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-882 — Studio menu bar still uses the compact legacy layout
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Menu and status bar
 - Discovered: 2026-12-27
 - Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
-- Next action: Check the menu baseline, keyboard jump underlines, Search Menus typing and clearing and the right-side controls at normal and small window widths.
-- Verification: Local 70416 at bfacaf820e. Built the native viewer. Confirmed no source changes to the statistics graph and its sampling path relative to the prior combined baseline. The in-world header still needs interaction checks. Local 70434 at cc8ab50156. Metal pixel checks passed on nine English labels and both search buttons. Layout tests cover both Studio palettes, 110 and 164 point widths and repeated DPI changes.
+- Next action: Check narrow and full-size menu and status bar, search, wallet button clicks, clock, music and media in world.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21484,17 +21484,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Owner's later Search Menus crop shows the magnifier high in its field. The XUI creates an 18 point editor and top-following controls. Studio grows it to 22 after construction. Include both magnifier and clear targets in the header check.
 - 2026-12-27 · Aligned flat capitals and restored both search buttons to the center of the enlarged field. 70433 still used the old press art. Corrected the pressed and disabled bindings. Keyboard and live header review pending.
 - 2026-12-27 · The owner’s 70461 wallet crop shows the currency and shopping button edges nearly touching. Reopened for alignment.
+- 2026-12-27 · Eight points between actions for short, obscured and large balances in the offscreen check. Centered the Shop label and removed text shadows in Studio. The media controls now occupy two slots.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Friend notifications
 - Discovered: 2026-12-27
 - Original reference: The 15:58 owner image shows the left edge of an 18 point photo 3 points from the toast boundary. Its center is above the status text.
 - Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
-- Next action: Verify a live friend transition in each direction and the online IM action. Check long display names and translations.
-- Verification: Local 70416 at bfacaf820e. Resource checks cover the square portrait slot, symmetric insets, line separation, ellipsis and alignment with the music toast.
+- Next action: Check both directions with actual portraits, long names and the online IM action.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21503,6 +21504,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Recorded owner review before repair.
 - 2026-12-27 · Use the supplied name and localized status on separate lines, with an online marker and the shared round portrait.
 - 2026-12-27 · The owner’s 70461 offline toast reserves an empty marker column, shifting the second line away from the name. Reopened for alignment.
+- 2026-12-27 · Set both lines to the same leading inset. Moved the outlined indicator to the portrait edge. Reviewed substitute names and portraits in both Studio palettes.
 
 ## PPD-884 — Studio inventory retains the compact inherited folder visuals
 
@@ -21853,17 +21855,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-903 — Parcel music button starts nearby media and duplicates shared streams
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: source_confirmed
 - Owner: Codex integrator
 - Discovered: 2026-12-27
 - Original reference: Owner review of 70461. A parcel with a shared music and media URL plays twice when the status bar triangle is pressed.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). PPD-009 changed the indicator. LLStatusBar::onClickMediaToggle still calls setAllMediaPaused.
-- Next action: Separate music and media, check shared URLs and improve the expanded controls.
-- Verification: Pending.
+- Next action: Listen on the owner parcel and check a different video, pause and retry, permissions, crossing and empty music state.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Registered before repair. The older session also had CEF tab recovery warnings. No causal connection established.
+- 2026-12-27 · Separate notes and media controls. Shared parcel URLs transfer on explicit selection and do not get a second automatic player. ASan/UBSan routing checks passed. The native audio suite passed against loopback. Authenticated playback is pending.
