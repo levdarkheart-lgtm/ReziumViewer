@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-877 -->
+<!-- next-defect-id: PPD-879 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21358,3 +21358,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-26 · Separated application, completed original and actual presentation timing. Fixed startup period truncation and the native test’s first-drawable assumption. Review branch publication only.
 - 2026-12-26 · Owner requested merge, push and a new release after running build 70334. Integration scope is the reviewed statistics change with release notes and records.
+
+## PPD-877 — Dock Quit can leave the viewer running at login
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: SDL application events
+- Discovered: 2026-12-27
+- Original reference: Owner selected Quit from the Dock with Text Review at the login screen and reported no exit, then a not responding indication.
+- Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). SDL 3.4.18 Cocoa termination sends an application quit event. At 3abcb1b55f LLWindowSDL handles window-close requests only. No userQuit before Command-Q. A temporary stall overlapped diagnostic sampling and is not attributed to the missing handler.
+- Next action: Route the application event through the existing close policy. Exercise Dock Quit at login.
+- Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
+- Owner verification: pending
+- Push approval: pending
+
+### History
+
+- 2026-12-27 · Registered before changing the event handler. Keyboard Quit is a working control.
+
+## PPD-878 — Apple Music stutters when switching to the viewer login space
+
+- Status: investigating
+- Confirmation: reported
+- Owner: Viewer scheduling and audio
+- Discovered: 2026-12-27
+- Original reference: Owner heard Apple Music stutter on swiping to Text Review at login.
+- Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). Core Audio reported client timeout overloads during foreground activity. Initial skips overlap sampling. Later overloads occurred under concurrent compilation. Neither establishes the offending client or an audio root cause.
+- Next action: Compare foreground and background with compilation and sampling stopped. Do not change system audio settings.
+- Verification: Pending isolated observation.
+- Owner verification: pending
+- Push approval: pending
+
+### History
+
+- 2026-12-27 · Recorded separately from PPD-877. No attribution to a renderer, audio library or Music.
