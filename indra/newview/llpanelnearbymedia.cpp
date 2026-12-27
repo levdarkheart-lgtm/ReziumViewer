@@ -98,10 +98,14 @@ public:
         setTextWidth(llmax(0, width - TEXT_OFFSET - 8));
     }
 
+    // The list provides a high-contrast foreground on both selected and
+    // unselected rows. Reserve the activity tint for the source icon.
+    void setColor(const LLColor4& color) override { mIconColor = color; }
+
     void draw(const LLColor4& color, const LLColor4& highlight) override
     {
         if (mIcon && getWidth() >= TEXT_OFFSET)
-            mIcon->draw(8, mInset + (getHeight() - 16) / 2, 16, 16, mUseColor ? mColor : color);
+            mIcon->draw(8, mInset + (getHeight() - 16) / 2, 16, 16, mIconColor);
         if (getTextWidth() > 0)
         {
             LLUI::pushMatrix();
@@ -115,6 +119,7 @@ private:
     static constexpr S32 TEXT_OFFSET = 31;
     const S32 mInset;
     LLUIImagePtr mIcon;
+    LLColor4 mIconColor = LLColor4::white;
 };
 }
 
@@ -479,13 +484,15 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item, LLViewerMediaImp
         }
     }
 
+    const bool time_based = impl->isMediaTimeBased();
+    const bool playing = time_based && impl->isMediaPlaying();
     updateListItem(item,
                    item_name,
                    item_tooltip,
                    impl->getProximity(),
                    impl->isMediaDisabled(),
-                   impl->hasMedia(),
-                   impl->isMediaTimeBased() &&  impl->isMediaPlaying(),
+                   impl->hasMedia() && (!time_based || playing),
+                   playing,
                    media_class,
                    debug_str);
 }
@@ -542,7 +549,8 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
     {
         std::string name = item_name;
         std::string old_name = cell->getValue().asString();
-        if (has_media)
+        // Loaded HTML and paused movies are not evidence of playback.
+        if (has_media && (!ALViewerTheme::active() || is_time_based_and_playing))
         {
             name += " " + mPlayingString;
         }
@@ -682,13 +690,15 @@ void LLPanelNearByMedia::refreshParcelItems()
             tooltip = name + " : " + url;
         }
         LLViewerMediaImpl *impl = LLViewerParcelMedia::getInstance()->getParcelMedia();
+        const bool time_based = impl && impl->isMediaTimeBased();
+        const bool playing = time_based && impl->isMediaPlaying();
         updateListItem(mParcelMediaItem,
                        mParcelMediaName,
                        tooltip,
                        -2, // Proximity closer than anything else, before Parcel Audio
                        impl == NULL || impl->isMediaDisabled(),
-                       impl != NULL && !LLViewerParcelMedia::getInstance()->getURL().empty(),
-                       impl != NULL && impl->isMediaTimeBased() &&  impl->isMediaPlaying(),
+                       impl && impl->hasMedia() && (!time_based || playing),
+                       playing,
                        MEDIA_CLASS_ALL,
                        "parcel media");
     }
