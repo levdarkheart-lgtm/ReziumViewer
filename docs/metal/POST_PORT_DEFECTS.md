@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-903 -->
+<!-- next-defect-id: PPD-904 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21463,7 +21463,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-882 — Studio menu bar still uses the compact legacy layout
 
-- Status: ready_for_owner
+- Status: open
 - Confirmation: reproduced
 - Owner: Menu and status bar
 - Discovered: 2026-12-27
@@ -21483,10 +21483,11 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Reopened after the owner supplied a 70422 Graphite crop. At 2× the 60 pixel bar has 22–23 pixels above the English labels and 20 below the baseline, 16 below the two descenders. Lettering centers by brightness are at y = 31.99–32.95 from the top. Prior full-window review missed this offset. The draw path truncates a line box in logical points before the font adds its descent.
 - 2026-12-27 · Owner's later Search Menus crop shows the magnifier high in its field. The XUI creates an 18 point editor and top-following controls. Studio grows it to 22 after construction. Include both magnifier and clear targets in the header check.
 - 2026-12-27 · Aligned flat capitals and restored both search buttons to the center of the enlarged field. 70433 still used the old press art. Corrected the pressed and disabled bindings. Keyboard and live header review pending.
+- 2026-12-27 · The owner’s 70461 wallet crop shows the currency and shopping button edges nearly touching. Reopened for alignment.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
-- Status: ready_for_owner
+- Status: open
 - Confirmation: reproduced
 - Owner: Friend notifications
 - Discovered: 2026-12-27
@@ -21501,6 +21502,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded owner review before repair.
 - 2026-12-27 · Use the supplied name and localized status on separate lines, with an online marker and the shared round portrait.
+- 2026-12-27 · The owner’s 70461 offline toast reserves an empty marker column, shifting the second line away from the name. Reopened for alignment.
 
 ## PPD-884 — Studio inventory retains the compact inherited folder visuals
 
@@ -21848,3 +21850,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded before changing the heading. The sign-in completion gate is independent of shutdown progress.
 - 2026-12-27 · Reused the application title for shutdown and restored the sign-in title on a fresh attempt. No changes to cancellation or progress gates.
+
+## PPD-903 — Parcel music button starts nearby media and duplicates shared streams
+
+- Status: open
+- Confirmation: source_confirmed
+- Owner: Codex integrator
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70461. A parcel with a shared music and media URL plays twice when the status bar triangle is pressed.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). PPD-009 changed the indicator. LLStatusBar::onClickMediaToggle still calls setAllMediaPaused.
+- Next action: Separate music and media, check shared URLs and improve the expanded controls.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered before repair. The older session also had CEF tab recovery warnings. No causal connection established.

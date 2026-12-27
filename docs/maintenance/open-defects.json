@@ -3971,13 +3971,13 @@
     {
       "id": "PPD-882",
       "title": "Studio menu bar still uses the compact legacy layout",
-      "status": "ready_for_owner",
+      "status": "open",
       "next_action": "Check the menu baseline, keyboard jump underlines, Search Menus typing and clearing and the right-side controls at normal and small window widths."
     },
     {
       "id": "PPD-883",
       "title": "Studio friendship toast has a misaligned square portrait",
-      "status": "ready_for_owner",
+      "status": "open",
       "next_action": "Verify a live friend transition in each direction and the online IM action. Check long display names and translations."
     },
     {
@@ -4093,6 +4093,12 @@
       "title": "Studio reuses the sign-in heading during logout",
       "status": "ready_for_owner",
       "next_action": "Confirm the title during a live shutdown and subsequent sign-in."
+    },
+    {
+      "id": "PPD-903",
+      "title": "Parcel music button starts nearby media and duplicates shared streams",
+      "status": "open",
+      "next_action": "Separate music and media, check shared URLs and improve the expanded controls."
     }
   ]
 }
