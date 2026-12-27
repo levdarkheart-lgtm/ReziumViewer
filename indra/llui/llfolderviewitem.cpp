@@ -30,6 +30,7 @@
 #include "linden_common.h"
 #include "llapp.h"
 #include "llfolderviewitem.h"
+#include "alstudio.h"
 #include "llfolderview.h"
 #include "llfolderviewmodel.h"
 #include "llcallbacklist.h"
@@ -85,7 +86,7 @@ LLFontGL* LLFolderViewItem::getLabelFontForStyle(U8 style)
     LLFontGL* rtn = sFonts[style];
     if (!rtn) // grab label font with this style, lazily
     {
-        LLFontDescriptor labelfontdesc("SansSerif", "Small", style);
+        LLFontDescriptor labelfontdesc("SansSerif", ALViewerTheme::active() ? "Medium" : "Small", style);
         rtn = LLFontGL::getFont(labelfontdesc);
         if (!rtn)
         {
@@ -1254,17 +1255,29 @@ void LLFolderViewItem::draw()
     const S32 icon_x = mIndentation + mStyle->arrowSize + mStyle->textPad;
     const S32 rect_height = getRect().getHeight();
     const LLUIImagePtr icon = getDrawIcon();
+    // Studio folder artwork is supplied at Retina resolution. Place both
+    // the icon and the link overlay in the same logical row slot.
+    static const bool studio = ALViewerTheme::active();
+    const S32 slot = llmin(mStyle->iconWidth, mStyle->itemHeight);
+    const auto draw_icon = [&](const LLUIImagePtr& image, S32 original_height)
+    {
+        if (studio && slot > 0)
+        {
+            const S32 bottom = rect_height - (mStyle->itemHeight + slot) / 2;
+            image->draw(icon_x, bottom, slot, slot);
+        }
+        else
+        {
+            image->draw(icon_x, rect_height - original_height - sTopPad + 1);
+        }
+    };
     if (icon)
     {
-        icon->draw(icon_x, rect_height - icon->getHeight() - sTopPad + 1);
+        draw_icon(icon, icon->getHeight());
     }
-
     if (mIconOverlay && getRoot()->showItemLinkOverlays())
     {
-        // mIcon may be null (see the 'else if (mIcon)' above); fall back to the
-        // overlay's own height rather than dereferencing a null icon.
-        S32 overlay_icon_height = mIcon ? mIcon->getHeight() : mIconOverlay->getHeight();
-        mIconOverlay->draw(icon_x, rect_height - overlay_icon_height - sTopPad + 1);
+        draw_icon(mIconOverlay, mIcon ? mIcon->getHeight() : mIconOverlay->getHeight());
     }
 
     //--------------------------------------------------------------------------------//

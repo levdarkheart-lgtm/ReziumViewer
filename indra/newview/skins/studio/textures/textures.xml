@@ -128,4 +128,20 @@
   <texture name="StudioBearing" file_name="chrome/bearing.png" preload="true" />
   <texture name="StudioScrim" file_name="chrome/scrim.png" preload="true" />
   <texture name="StudioTrack" file_name="chrome/soft-track.png" preload="true" scale.left="5" scale.bottom="5" scale.right="7" scale.top="7" />
+  <texture name="StudioPresence" file_name="chrome/presence.png" preload="true" />
+  <texture name="Inv_FolderClosed" file_name="chrome/folder.png" preload="false" />
+  <texture name="Inv_FolderOpen" file_name="chrome/folder-open.png" preload="false" />
+  <texture name="Inv_SysClosed" file_name="chrome/system.png" preload="false" />
+  <texture name="Inv_SysOpen" file_name="chrome/system-open.png" preload="false" />
+  <texture name="Inv_TrashClosed" file_name="chrome/trash.png" preload="false" />
+  <texture name="Inv_TrashOpen" file_name="chrome/trash-open.png" preload="false" />
+  <texture name="Inv_LostClosed" file_name="chrome/lost.png" preload="false" />
+  <texture name="Inv_LostOpen" file_name="chrome/lost-open.png" preload="false" />
+  <texture name="Inv_LookFolderClosed" file_name="chrome/look.png" preload="false" />
+  <texture name="Inv_LookFolderOpen" file_name="chrome/look-open.png" preload="false" />
+  <texture name="Inv_StockFolderClosed" file_name="chrome/stock.png" preload="false" />
+  <texture name="Inv_StockFolderOpen" file_name="chrome/stock-open.png" preload="false" />
+  <texture name="Inv_VersionFolderClosed" file_name="chrome/version.png" preload="false" />
+  <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
+  <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
 </textures>

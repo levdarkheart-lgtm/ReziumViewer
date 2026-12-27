@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llfloaterimsessiontab.h"
+#include "alstudio.h"
 
 #include "llagent.h"
 #include "llagentcamera.h"
@@ -323,6 +324,43 @@ bool LLFloaterIMSessionTab::postBuild()
     mInputEditor->setCommitOnFocusLost( false );
     mInputEditor->setPassDelete(true);
     mInputEditor->setFont(LLViewerChat::getChatFont());
+
+    if (ALViewerTheme::active())
+    {
+        // Preserve the session-specific button stacks, including narrow
+        // layouts, disabled states and tear-off callbacks. Draw a surface
+        // only on hover, selection and press.
+        const auto transparent = LLUI::getUIImage("Transparent");
+        const auto clear_toolbar = [&](auto&& recurse, LLView* view) -> void
+        {
+            if (auto* button = view->as<LLButton>())
+            {
+                button->setImageUnselected(transparent);
+                button->setImageDisabled(transparent);
+                return;
+            }
+            for (auto* child : *view->getChildList()) recurse(recurse, child);
+        };
+        clear_toolbar(clear_toolbar, mToolbarPanel);
+
+        // Configure the composer before measuring its expandable padding.
+        // Each session swaps between one of these three leading icons.
+        auto* editor_panel = mInputEditor->getParent();
+        for (const auto& name : {ICN_AVATAR, ICN_GROUP, ICN_NEARBY})
+        {
+            if (auto* icon = editor_panel->findChildView(name, false))
+            {
+                icon->setShape(LLRect(6, 34, 34, 6));
+            }
+        }
+        LLRect entry = mInputEditor->getRect();
+        entry.mLeft = 42;
+        entry.mBottom = 6;
+        entry.mTop = 34;
+        mInputEditor->setShape(entry);
+        mEmojiRecentPanelToggleBtn->translate(0, 5);
+        mChatLayoutPanel->reshape(mChatLayoutPanel->getRect().getWidth(), 42, false);
+    }
 
     mChatLayoutPanelHeight = mChatLayoutPanel->getRect().getHeight();
     mInputEditorPad = mChatLayoutPanelHeight - mInputEditor->getRect().getHeight();

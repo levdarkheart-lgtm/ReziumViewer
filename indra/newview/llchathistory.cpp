@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llchathistory.h"
+#include "alstudio.h"
 
 #include <boost/signals2.hpp>
 
@@ -902,7 +903,7 @@ public:
                 icon->setValue(chat.mFromID);
                 break;
             case CHAT_SOURCE_OBJECT:
-                icon->setValue(LLSD("OBJECT_Icon"));
+                icon->setValue(LLSD(ALViewerTheme::active() ? "StudioObjectSender" : "OBJECT_Icon"));
                 break;
             case CHAT_SOURCE_SYSTEM:
             case CHAT_SOURCE_REGION:
@@ -1490,7 +1491,9 @@ void LLChatHistory::appendMessage(const LLChat& chat, const LLSD &args, const LL
     // We graying out chat history by graying out messages that contains full date in a time string
     if (message_from_log)
     {
-        txt_color = LLColor4::grey;
+        static const LLUIColor history = ALViewerTheme::active()
+            ? LLUIColorTable::instance().getColor("StudioSecondary") : LLUIColor(LLColor4::grey);
+        txt_color = history;
         body_message_params.color(txt_color);
         body_message_params.readonly_color(txt_color);
         name_params.color(txt_color);
