@@ -4031,50 +4031,62 @@
     {
       "id": "PPD-892",
       "title": "Square Second Life badge in Studio chat",
-      "status": "open",
-      "next_action": "Align the two Studio bindings with circular portraits and verify corners, size and Classic inheritance."
+      "status": "ready_for_owner",
+      "next_action": "Check a system chat line and a system notice in both Studio palettes in world."
     },
     {
       "id": "PPD-893",
       "title": "Disconnected Studio sign-in controls on wide screens",
-      "status": "open",
-      "next_action": "Group the sign-in controls, preserve the destination, real milestones, wrapped status, clickable announcements and cancellation. Check both Studio palettes and Classic through the embedded layout at multiple widths."
+      "status": "ready_for_owner",
+      "next_action": "Check status changes, announcements and Quit in an authenticated sign-in."
     },
     {
       "id": "PPD-894",
       "title": "Studio chat lacks separation between controls and conversation groups",
-      "status": "open",
-      "next_action": "Distinguish the toolbar and entry area from history and separate sender groups. Preserve compact chat, copy and paste, timestamps, scrolling, translations, Classic and interaction."
+      "status": "ready_for_owner",
+      "next_action": "Check live and restored group boundaries, compact chat, copy and scroll in world."
     },
     {
       "id": "PPD-895",
       "title": "Sign-in can show 100 percent, then fall back to 99",
-      "status": "open",
-      "next_action": "Keep the presentation gate, cancellable timeout, retry and fade while separating completed sign-in work from transient display readiness. Test delayed avatars, repeated invalidation, a fresh attempt and logout."
+      "status": "ready_for_owner",
+      "next_action": "Watch an authenticated login during the transition to HDR and check retry."
     },
     {
       "id": "PPD-896",
       "title": "People window Friends sort actions appear ineffective",
-      "status": "open",
-      "next_action": "Exercise sort and check state with controlled data. Review other People commands without modifying the owner's account or contacting residents."
+      "status": "ready_for_owner",
+      "next_action": "Check the actual roster under presence and delayed name changes. Leave relationship changes to the owner."
     },
     {
       "id": "PPD-897",
       "title": "Sky weight appears inert in a 10 pm environment",
       "status": "open",
-      "next_action": "Check control bindings and GPU response including the EV limit. Keep the actual scene cause open unless its metering inputs and output are established."
+      "next_action": "Compare the same view at settled 0 and \u22121 EV with measured gain and sky coverage. Verify whether the active range explains the original scene."
     },
     {
       "id": "PPD-898",
       "title": "Scopes report preserved HDR highlights as blown",
-      "status": "open",
-      "next_action": "Preserve source values across the active range for the scope measurement, make the measurement scale explicit and verify switching display modes. Preserve the graded frame and SDR reference semantics."
+      "status": "ready_for_owner",
+      "next_action": "Compare the same bright HDR object and near-black detail in SDR and HDR, including closing and reopening the floater."
     },
     {
       "id": "PPD-899",
       "title": "Check Neutral night grading controls and dark coat response in HDR",
       "status": "open",
-      "next_action": "Exercise HDR and SDR pipeline inputs, bypass states, Look defaults and controls independently. Leave scene-light causality open without equivalent live frame inputs."
+      "next_action": "Check the same sky, coat and Look with the camera fixed, gain established and HDR state recorded. Inspect live eyedropper, file LUT and reference comparison separately."
+    },
+    {
+      "id": "PPD-900",
+      "title": "Incomplete water transaction during the 70434 owner session",
+      "status": "open",
+      "next_action": "Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report."
+    },
+    {
+      "id": "PPD-901",
+      "title": "AgX white point offers inactive values and rounds its own default",
+      "status": "ready_for_owner",
+      "next_action": "Check AgX white point, reset and operator switching with a saved Look."
     }
   ]
 }

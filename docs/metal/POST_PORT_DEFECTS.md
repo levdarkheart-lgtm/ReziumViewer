@@ -21649,82 +21649,86 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-892 — Square Second Life badge in Studio chat
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio chat and notification textures
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot at 19:21 UTC in Graphite 70434 shows the blue Second Life hand on a dark square next to round portraits.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). System chat uses SL_Logo. System_Notification also references the 25-pixel default square logo. The earlier Unknown_Icon and conversation selection fixes do not affect either binding.
-- Next action: Align the two Studio bindings with circular portraits and verify corners, size and Classic inheritance.
-- Verification: Pending.
+- Next action: Check a system chat line and a system notice in both Studio palettes in world.
+- Verification: Local 70453 at 1b1e07a6f8. Resource checks and 2× offscreen sampling found visible hand artwork and clear outer corners in both themes.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the system sender path from LLChatHistoryHeader and LLChatItemsContainerCtrl separately from PPD-889 before implementation.
+- 2026-12-27 · Both SL_Logo and System_Notification resolve to the Studio circular hand. Classic still uses its existing assets.
 
 ## PPD-893 — Disconnected Studio sign-in controls on wide screens
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio login progress panel
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot at 19:19 UTC during Graphite 70434 sign-in shows offset branding, widely spaced labels and a detached Quit button.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The login screen at 40 percent now shows the controls missing in PPD-880. The Studio layout pins the 560 point panel and Quit to opposite viewport edges with the message on a different left margin.
-- Next action: Group the sign-in controls, preserve the destination, real milestones, wrapped status, clickable announcements and cancellation. Check both Studio palettes and Classic through the embedded layout at multiple widths.
-- Verification: Pending.
+- Next action: Check status changes, announcements and Quit in an authenticated sign-in.
+- Verification: Local 70453 at 1b1e07a6f8. Native layout tests and offscreen Metal passed in both palettes. Isolated runs reached the destination login screen only.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the layout report before changes. The owner's login reached STATE_STARTED at 19:19:45 UTC. This observation concerns the composition while waiting.
+- 2026-12-27 · Grouped the controls in a responsive card with a thin track and percentage. Keep the existing destination and collapse empty announcements.
 
 ## PPD-894 — Studio chat lacks separation between controls and conversation groups
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Conversation tab and history
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot of the Graphite 70434 Conversations window at 19:23 UTC shows a toolbar blending into the scene, an indistinct boundary to the history and no rules between speakers.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The toolbar uses transparent resting buttons. Expanded history uses a header for a new group and a separate zero-height widget for consecutive lines. The latter must stay quiet.
-- Next action: Distinguish the toolbar and entry area from history and separate sender groups. Preserve compact chat, copy and paste, timestamps, scrolling, translations, Classic and interaction.
-- Verification: Pending.
+- Next action: Check live and restored group boundaries, compact chat, copy and scroll in world.
+- Verification: Local 70453 at 1b1e07a6f8. Resource checks and offscreen divider and sender contrast probes passed for both palettes with a simplified icon host.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the reference before making changes to the conversation chrome and sender grouping.
+- 2026-12-27 · Added toolbar and composer edges and inset sender group lines in Studio.
 
 ## PPD-895 — Sign-in can show 100 percent, then fall back to 99
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Login progress view and startup milestones
 - Discovered: 2026-12-27
 - Original reference: Owner observed a final backward step near Entering world on Studio 70434.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The first real world was submitted for startup epoch 2 at frame 144. LLProgressView logged the fade at 19:19:45 and again at 19:19:47 UTC. The display reported 44 output epochs as EDR headroom moved from 1.2 to 16. The renderer requires the submitted output context to match. A lost match during the fade re-enters the waiting branch, which explicitly resets 100 to 99. The log lacks per-frame UI captures.
-- Next action: Keep the presentation gate, cancellable timeout, retry and fade while separating completed sign-in work from transient display readiness. Test delayed avatars, repeated invalidation, a fresh attempt and logout.
-- Verification: Pending.
+- Next action: Watch an authenticated login during the transition to HDR and check retry.
+- Verification: Local 70453 at 1b1e07a6f8. Sanitized extracted-method test shows 99, 100, 99, 100 before and 99, 100, 100, 100 after in both appearances with intro enabled and disabled.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded before repair. The precache calculation can also exceed 100 percent while the avatar is unavailable, then return to 99 in cleanup. A static authentication percentage accumulates across retries. Neither secondary route is established as the cause of the owner's observed reversal. Teleport uses a different view.
+- 2026-12-27 · Latch progress for sign-in only. Continue to require presentation readiness and retain timeout, retry and logout. Teleport has separate state.
 
 ## PPD-896 — People window Friends sort actions appear ineffective
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: reproduced
 - Owner: People panel and avatar lists
 - Discovered: 2026-12-27
 - Original reference: Owner reports that Sort by Name and Sort by Status have no visible effect on the Friends tab and requests review of the other People actions.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The sort menu declares two People.Friends.ViewSort.Action parameters. The callback registrations exist. Inspect list routing, loaded rows, comparator and settings behavior before attribution.
-- Next action: Exercise sort and check state with controlled data. Review other People commands without modifying the owner's account or contacting residents.
-- Verification: Pending.
+- Next action: Check the actual roster under presence and delayed name changes. Leave relationship changes to the owner.
+- Verification: Local 70453 at 1b1e07a6f8. All three themes passed LLUI menu actions, order, checkmarks, visibility and selection rules on controlled data. The Online group could fill the viewport above the sorted All list.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21732,6 +21736,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the report during review of the same Studio 70434 People window as PPD-881. The scope includes inherited list behavior.
 - 2026-12-27 · Expanded the review before editing. The Nearby and Recent remove-friend buttons start disabled in panel_people.xml and have no corresponding enable path. Delayed name notifications only sort the exact name comparator. The distance comparator assumes every displayed row still has a position after a roster change.
+- 2026-12-27 · Expose All on an explicit sort. Guard stale positions, refresh filter and sort on name changes and reconnect eligible remove buttons. Hide unsupported bulk actions and refresh nearby colors.
 
 ## PPD-897 — Sky weight appears inert in a 10 pm environment
 
@@ -21741,8 +21746,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Owner reports that changing Sky weight in either direction at 10 pm has no visible effect. Check all five advanced controls and section reset.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The screenshot shows the controls and a small strip of the world. The log lacks main-frame exposure values. A diagnostic for a pass without display ownership does not describe the main frame.
-- Next action: Check control bindings and GPU response including the EV limit. Keep the actual scene cause open unless its metering inputs and output are established.
-- Verification: Controlled GPU case reproduces a flat response in darkness at the default limit. Private evidence pending write-up.
+- Next action: Compare the same view at settled 0 and −1 EV with measured gain and sky coverage. Verify whether the active range explains the original scene.
+- Verification: Local 70453 at 1b1e07a6f8. All five advanced rows and both reset scopes passed. Controlled Metal tests changed gain from 1.4385 to 0.6841 across sky weights in a mixed scene. Neutral held at 8× on dark input at 0, −1 and −2, with a clear response on moderate input.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21750,23 +21755,25 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered during review of 70434. No change to exposure math, defaults or owner settings.
 - 2026-12-27 · Owner also reports little change at compensation −1 or lower with Neutral. The bundled Neutral Look uses a −3 to +4 EV range and Center-weighted. Check Average, Center-weighted and Spot separately from global defaults and with dark and moderate luminance.
+- 2026-12-27 · Described the limit in control help. Exposure math and Look defaults are unchanged. The actual owner frame was not instrumented.
 
 ## PPD-898 — Scopes report preserved HDR highlights as blown
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Display-post scope sampling and Scopes floater
 - Discovered: 2026-12-27
 - Original reference: Owner requests verification of the histogram, Crushed and Blown messages and HDR support while grading a poolside night scene.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The 70434 log shows active 16× EDR before the screenshot. In an independent Metal control the original scope fragment converts linear float 1, 2, 4 and 8 to 255. A positive 0.0001 becomes 0. The histogram accurately counts those bytes but the old messages cannot establish clipping. A fully saturated primary alone can populate both extremes.
-- Next action: Preserve source values across the active range for the scope measurement, make the measurement scale explicit and verify switching display modes. Preserve the graded frame and SDR reference semantics.
-- Verification: Before control at fb7c69f602 passed 15 cases with 15358 assertions including the adverse conversion and all RGB bins. Capture is a diagnostic of the actual sampling shader using controlled inputs, not an attribution of scene lighting.
+- Next action: Compare the same bright HDR object and near-black detail in SDR and HDR, including closing and reopening the floater.
+- Verification: Before control at fb7c69f602 passed 15 cases with 15358 assertions including the adverse conversion and all RGB bins. Capture is a diagnostic of the actual sampling shader using controlled inputs, not an attribution of scene lighting. Local 70453 at 1b1e07a6f8. Validated Metal levels 71, 99, 137 and 188 for 1, 2, 4 and 8 at 16×, near-zero and ceiling endpoints, independent RGB bins and an SDR return. Both footer variants fit all three themes at the revised minimum.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Registered before changes. Inherited Alchemy 408fd6c014 scopes use an 8-bit display measurement. Only the native viewer presents extended-linear-sRGB frames.
+- 2026-12-27 · Use sample-specific range and mark reference white. Show per-channel endpoint shares with unambiguous labels. Replaced history on range changes and cleared it on close. Minimum 300 leaves a 20 point gap.
 
 ## PPD-899 — Check Neutral night grading controls and dark coat response in HDR
 
@@ -21776,8 +21783,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Owner reports very dark coat, blue and bright sky, weak Shadows lift, darkening toward the right on Black point and asks for a full HDR wiring review. See also PPD-874 and issue 149.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The 19:49:37 HEIC contains nonzero variation in a central 41002 pixel coat patch. This is display evidence only. Upstream 408fd6c014 and pre-retirement 49fa6b4401 colorGradeUtilF.glsl remap black and white before multiplying shadows by up to 1.3. Native grade_display retains those controls and the previously accepted Highlights change.
-- Next action: Exercise HDR and SDR pipeline inputs, bypass states, Look defaults and controls independently. Leave scene-light causality open without equivalent live frame inputs.
-- Verification: Pending.
+- Next action: Check the same sky, coat and Look with the camera fixed, gain established and HDR state recorded. Inspect live eyedropper, file LUT and reference comparison separately.
+- Verification: Local 70453 at 1b1e07a6f8. LLUI exercised 48 settings including wheels and switches, all ten section resets and both exposure reset scopes. Validated Metal grading, curves, LUT, bypass and all seven tone maps in SDR and HDR. CPU model checks passed 110 cases.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21785,6 +21792,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered from the running 70434 owner review without adjusting their scene, Look, light or profile.
 - 2026-12-27 · Intermediate 70447. Real XUI at 260 points leaves a negative 20 point gap between Layout and Log scale and gives the worst HDR line only 244 of its required 260 points. Correct before owner review.
+- 2026-12-27 · Increasing Black point darkens and can remove detail before Shadows. Nonzero detail remained in the sampled coat area. The screenshot does not establish cause. Kept grading and lighting unchanged.
 
 ## PPD-900 — Incomplete water transaction during the 70434 owner session
 
@@ -21805,17 +21813,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Lightbox Look tone mapping controls
 - Discovered: 2026-12-27
 - Original reference: Owner requested checking all grading controls under SDR and HDR.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). Both native pipeline.cpp and Alchemy 408fd6c014 clamp the AgX white setting to at least 2. The Look slider starts at 1. Its one decimal step displays the reset value as 16.3 while the setting is 16.29.
-- Next action: Align the slider with the operator and test the actual setting and control together.
-- Verification: Intermediate 70450 LLUI fixture failed the reset comparison on this one of 33 Look rows.
+- Next action: Check AgX white point, reset and operator switching with a saved Look.
+- Verification: Intermediate 70450 LLUI fixture failed the reset comparison on this one of 33 Look rows. Local 70453 at 1b1e07a6f8. The white slider and setting now both read 16.29 after reset on all three themes. In SDR and EDR the GPU test found images equal at 1 and 2, distinct at 2 and 3.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded before changing the control. This is separate from Neutral automatic exposure.
+- 2026-12-27 · Match the native and inherited minimum of 2. Use hundredths for the reset value and keep presets unchanged.
