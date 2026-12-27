@@ -21802,3 +21802,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
+
+## PPD-901 — AgX white point offers inactive values and rounds its own default
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Lightbox Look tone mapping controls
+- Discovered: 2026-12-27
+- Original reference: Owner requested checking all grading controls under SDR and HDR.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Both native pipeline.cpp and Alchemy 408fd6c014 clamp the AgX white setting to at least 2. The Look slider starts at 1. Its one decimal step displays the reset value as 16.3 while the setting is 16.29.
+- Next action: Align the slider with the operator and test the actual setting and control together.
+- Verification: Intermediate 70450 LLUI fixture failed the reset comparison on this one of 33 Look rows.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded before changing the control. This is separate from Neutral automatic exposure.
