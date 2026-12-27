@@ -217,6 +217,18 @@ void LLIconCtrl::loadImage(const LLSD& tvalue, S32 priority)
         mImagep = LLUI::getUIImage(tvalue.asString(), priority);
     }
 
+    if (mCircularPortrait && priority == LLGLTexture::BOOST_ICON && tvalue.isUUID() &&
+        mImagep && mImagep->getImage() && getRect().getWidth() <= 64 && getRect().getHeight() <= 64)
+    {
+        const auto& scale = LLUI::getScaleFactor();
+        const S32 side = llmin(getRect().getWidth(), getRect().getHeight());
+        if (side > 0)
+        {
+            const S32 pixels = ALPortrait::pixels(side, llmax(scale.mV[VX], scale.mV[VY]));
+            mImagep->getImage()->setKnownDrawSize(pixels, pixels);
+        }
+    }
+
     if(mImagep.notNull()
         && mImagep->getImage().notNull()
         && mMinWidth

@@ -145,4 +145,29 @@
   <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
   <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
   <texture name="StudioMusic" file_name="chrome/music.png" preload="true" />
+  <!-- Double-density flat icons retain logical button dimensions. -->
+  <texture name="Arrow_Small_Down" file_name="chrome/Arrow_Small_Down@2x.png" preload="false" />
+  <texture name="Command_Chat_Icon" file_name="chrome/Command_Chat_Icon@2x.png" preload="false" />
+  <texture name="Command_Speak_Icon" file_name="chrome/Command_Speak_Icon@2x.png" preload="false" />
+  <texture name="Conv_collapse_to_one_line" file_name="chrome/Conv_collapse_to_one_line@2x.png" preload="false" />
+  <texture name="Conv_expand_one_line" file_name="chrome/Conv_expand_one_line@2x.png" preload="false" />
+  <texture name="Conv_toolbar_add_person" file_name="chrome/Conv_toolbar_add_person@2x.png" preload="false" />
+  <texture name="Conv_toolbar_arrow_ne" file_name="chrome/Conv_toolbar_arrow_ne@2x.png" preload="false" />
+  <texture name="Conv_toolbar_arrow_sw" file_name="chrome/Conv_toolbar_arrow_sw@2x.png" preload="false" />
+  <texture name="Conv_toolbar_close" file_name="chrome/Conv_toolbar_close@2x.png" preload="false" />
+  <texture name="Conv_toolbar_collapse" file_name="chrome/Conv_toolbar_collapse@2x.png" preload="false" />
+  <texture name="Conv_toolbar_expand" file_name="chrome/Conv_toolbar_expand@2x.png" preload="false" />
+  <texture name="Conv_toolbar_hang_up" file_name="chrome/Conv_toolbar_hang_up@2x.png" preload="false" />
+  <texture name="Conv_toolbar_open_call" file_name="chrome/Conv_toolbar_open_call@2x.png" preload="false" />
+  <texture name="Conv_toolbar_pay" file_name="chrome/Conv_toolbar_pay@2x.png" preload="false" />
+  <texture name="Conv_toolbar_plus" file_name="chrome/Conv_toolbar_plus@2x.png" preload="false" />
+  <texture name="Conv_toolbar_snooze" file_name="chrome/Conv_toolbar_snooze@2x.png" preload="false" />
+  <texture name="Conv_toolbar_sort" file_name="chrome/Conv_toolbar_sort@2x.png" preload="false" />
+  <texture name="Conv_toolbar_teleport" file_name="chrome/Conv_toolbar_teleport@2x.png" preload="false" />
+  <texture name="Conv_typing" file_name="chrome/Conv_typing@2x.png" preload="false" />
+  <texture name="Emoji_Picker_Icon" file_name="chrome/Emoji_Picker_Icon@2x.png" preload="false" />
+  <texture name="Nearby_chat_icon" file_name="chrome/Nearby_chat_icon@2x.png" preload="false" />
+  <texture name="Notices_Unread" file_name="chrome/Notices_Unread@2x.png" preload="false" />
+  <texture name="OptionsMenu_Off" file_name="chrome/OptionsMenu_Off@2x.png" preload="false" />
+  <texture name="Web_Profile_Off" file_name="chrome/Web_Profile_Off@2x.png" preload="false" />
 </textures>

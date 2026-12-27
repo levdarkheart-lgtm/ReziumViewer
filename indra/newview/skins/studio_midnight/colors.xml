@@ -4,6 +4,7 @@
   <color name="StudioInactive" value="0.051 0.0824 0.149 1" />
   <color name="StudioInput" value="0.1373 0.1922 0.2863 1" />
   <color name="StudioInk" value="0.9451 0.9608 1.0 1" />
+  <color name="StudioHistory" value="0.8353 0.8824 0.9451 1" />
   <color name="StudioSecondary" value="0.7451 0.8 0.898 1" />
   <color name="StudioDisabled" value="0.5882 0.6471 0.7412 1" />
   <color name="StudioSeparator" value="0.2196 0.2784 0.3765 1" />

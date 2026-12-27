@@ -1241,6 +1241,10 @@ LLChatHistory::LLChatHistory(const LLChatHistory::Params& p)
     editor_params.text_valign = LLFontGL::VAlign::VCENTER;
     editor_params.use_color = true;
     mEditor = LLUICtrlFactory::create<LLTextEditor>(editor_params, this);
+    if (ALViewerTheme::active())
+    {
+        mEditor->setBgReadOnlyColor(LLUIColorTable::instance().getColor("StudioInactive"));
+    }
 // [SL:KB] - Patch: Chat-Alerts | Checked: 2012-07-10 (Catznip-3.3)
     mEditor->setHighlightsCallback(boost::bind(&LLChatHistory::onTextHighlight, this, _1, _2));
 // [/SL:KB]
@@ -1492,7 +1496,7 @@ void LLChatHistory::appendMessage(const LLChat& chat, const LLSD &args, const LL
     if (message_from_log)
     {
         static const LLUIColor history = ALViewerTheme::active()
-            ? LLUIColorTable::instance().getColor("StudioSecondary") : LLUIColor(LLColor4::grey);
+            ? LLUIColorTable::instance().getColor("StudioHistory") : LLUIColor(LLColor4::grey);
         txt_color = history;
         body_message_params.color(txt_color);
         body_message_params.readonly_color(txt_color);

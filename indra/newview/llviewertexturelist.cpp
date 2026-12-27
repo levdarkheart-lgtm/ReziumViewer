@@ -30,6 +30,8 @@
 #include <sys/stat.h>
 
 #include "llviewertexturelist.h"
+#include "alretinaicon.h"
+#include "alstudio.h"
 
 #include "altexturepressurequeue.h"
 
@@ -1936,7 +1938,11 @@ LLUIImagePtr LLUIImageList::loadUIImage(LLViewerFetchedTexture* imagep, std::str
 
     //don't compress UI images
 
-    LLUIImagePtr new_imagep = new LLUIImage(std::string(name), imagep);
+    const bool retina = scale_rect == LLRect::null && clip_rect == LLRect::null &&
+                        ALRetinaIcon::matches(imagep->getUrl()) && ALViewerTheme::active();
+    LLUIImagePtr new_imagep = retina
+        ? new ALRetinaIcon(std::string(name), imagep)
+        : new LLUIImage(std::string(name), imagep);
     new_imagep->setScaleStyle(scale_style);
 
     if (imagep->getBoostLevel() != LLGLTexture::BOOST_ICON

@@ -51,6 +51,7 @@
   <color name="LoginProgressBoxTextColor" reference="StudioInk" />
   <color name="AccordionHeaderTextColor" reference="StudioInk" />
   <color name="FilterTextColor" reference="StudioInk" />
+  <color name="StudioHistory" value="0.8706 0.8784 0.8941 1" />
   <color name="StudioSecondary" value="0.7608 0.7647 0.7922 1" />
   <color name="TextFgTentativeColor" reference="StudioSecondary" />
   <color name="InventoryItemSuffixColor" reference="StudioSecondary" />

@@ -1,12 +1,21 @@
 // Rezium Viewer, 2026. Licensed under the GNU LGPL version 2.1 only.
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
 
 namespace ALPortrait
 {
+// Fetched icons otherwise get reduced to 32 pixels before upload.
+// Request backing pixels at image assignment, never on every paint.
+// Bound small UI thumbnails even at maximum UI zoom.
+inline int pixels(int points, float scale)
+{
+    return std::clamp(static_cast<int>(std::ceil(points * scale)), 32, 128);
+}
+
 // Unit disc for small avatar photos. The final two triangles of each
 // segment form a feathered rim. No per-avatar tessellation or mask image.
 struct Point

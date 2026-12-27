@@ -31,6 +31,7 @@
 #include "alparamfingerprint.h"
 #include "alstudio.h"
 #include "alportrait.h"
+#include "alretinaicon.h"
 #include "lllayoutstack.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
@@ -381,6 +382,19 @@ static int checkAppearance(const std::string& theme)
                    std::abs(info.mBottom - icon.mBottom) <= 1, "stream text alignment");
         }
     }
+    // A clipped local image uses its source pixels for sampling but
+    // reports the logical icon dimensions to overlay and layout code.
+    ALRetinaIcon glyph(std::string("test"), new TestTexture);
+    glyph.setClipRegion(LLRectf(0.f, .75f, 1.f, 0.f));
+    expect(glyph.getWidth() == 8 && glyph.getHeight() == 6 &&
+           glyph.getImage()->getWidth(0) == 16 && glyph.getImage()->getHeight(0) == 16, "Retina icon size");
+    expect(ALRetinaIcon::matches("file:///skins/studio/textures/chrome/face@2x.png") &&
+           !ALRetinaIcon::matches("file:///skins/studio/textures/chrome/face.png") &&
+           !ALRetinaIcon::matches("file:///icons/face@2x.png") &&
+           !ALRetinaIcon::matches("https://example.invalid/textures/chrome/face@2x.png"), "Retina icon scope");
+    expect(ALPortrait::pixels(32, 1.f) == 32 && ALPortrait::pixels(30, 2.f) == 60 &&
+           ALPortrait::pixels(32, 2.f) == 64 && ALPortrait::pixels(40, 2.f) == 80 &&
+           ALPortrait::pixels(64, 3.f) == 128, "portrait backing pixel budget");
     // All wedges face the same way, the core covers a disc, and the
     // antialias fringe ends in transparent vertices at unit radius.
     const auto& mesh = ALPortrait::triangles();

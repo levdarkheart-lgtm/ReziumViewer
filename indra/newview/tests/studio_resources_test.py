@@ -95,6 +95,31 @@ class StudioResources(unittest.TestCase):
         self.assertGreater(windows, 0)
         print(f"Checked active and inactive backgrounds of {windows} window layouts")
 
+    def test_conversation_icons_and_history(self):
+        icons = entries(STUDIO / "textures/textures.xml")
+        names = {"Conv_toolbar_hang_up", "Conv_toolbar_expand", "Conv_toolbar_arrow_sw",
+                 "Conv_collapse_to_one_line", "Nearby_chat_icon", "Conv_typing"}
+        for path in ("floater_im_container.xml", "floater_im_session.xml"):
+            for element in ET.parse(DEFAULT / XUI / path).iter():
+                overlay = element.get("image_overlay")
+                if overlay:
+                    names.add(overlay)
+        for name in sorted(names):
+            with self.subTest(name=name):
+                asset = icons[name].get("file_name")
+                self.assertTrue(asset.startswith("chrome/") and asset.endswith("@2x.png"))
+                size = struct.unpack(">II", (STUDIO / "textures" / asset).read_bytes()[16:24])
+                self.assertTrue(all(axis >= 26 and axis % 2 == 0 for axis in size), size)
+                self.assertNotIn("scale.left", icons[name].attrib)
+        for skin in (STUDIO, MIDNIGHT):
+            colors = entries(skin / "colors.xml")
+            def rgba(token):
+                return list(map(float, colors["Studio"+token].get("value").split()))
+            bg = rgba("Inactive")
+            self.assertGreater(contrast(rgba("History"), bg), contrast(rgba("Secondary"), bg))
+            self.assertGreater(contrast(rgba("History"), bg), 10)
+            self.assertLess(contrast(rgba("History"), bg), contrast(rgba("Ink"), bg))
+
     def test_notification_geometry(self):
         for name, icon, detail in (("stream_info", "music_icon", "stream_details"),
                                    ("online_status", "avatar_icon", "presence_label")):
