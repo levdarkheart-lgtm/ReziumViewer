@@ -82,6 +82,8 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>LSApplicationCategoryType</key>
-	<string>public.app-category.social-networking</string>
+	<string>public.app-category.games</string>
+	<key>LSSupportsGameMode</key>
+	<false/>
 </dict>
 </plist>
