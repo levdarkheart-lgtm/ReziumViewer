@@ -1,5 +1,5 @@
 # Maintenance transition work
-- [Issue 198 · Production controls](../metal/work/active/issue-198-housekeeping.md) · Check UI scaling, picking, snapshots and ordinary scene visibility in the review viewer.
+- [Issue 198 · Production controls](../metal/work/active/issue-198-housekeeping.md) · Owner approved the cleanup and production controls. Keep terrain occlusion and media mipmaps deferred.
 - [Issue 194 · Soft text shadows](../metal/work/active/issue-194-soft-text-shadows.md) · Owner approved default-on soft text shadows. Keep the compatibility switch and check cached labels if a text regression is reported.
 - [Issue 65 · Direct media](../metal/work/active/issue-65-native-video.md) · Check parcel and object permissions, notifications, playback controls, audible sync, browser coexistence and simultaneous surfaces in-world.
 - [Issue 191 · CEF browser paint](../metal/work/active/issue-191-cef-default.md) · Compare moving content, resize and tab closure in-world with accelerated paint on and off.

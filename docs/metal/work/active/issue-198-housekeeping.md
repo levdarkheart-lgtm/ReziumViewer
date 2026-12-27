@@ -1,7 +1,7 @@
 # Issue 198 · Production controls and viewer housekeeping
 
 [Owner review](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/198) ·
-Base `3abcb1b55f3bfaad445789fe5aa4eba35fcd88e4` · local branch
+Base `3abcb1b55f3bfaad445789fe5aa4eba35fcd88e4` · branch
 `codex/issue-198-housekeeping`.
 
 ## Source and invariants
@@ -39,7 +39,11 @@ build channel and found a missing script executable bit. After fixing the mode
 and restoring the normal test environment, 321 tests passed. One optional
 retained-stream fixture was unavailable.
 
-Before acceptance, verify the ARM64 review app and focused window, attachment,
-texture and query tests. Check ordinary avatar and attachment rendering, terrain,
-picking after UI scaling, snapshots, mouselook and hiding the UI in the viewer.
-No performance or live visual parity claim.
+The owner approved integration of review build 70362 from `2fcf402464` on
+2026-12-27. The Release build passed 18 focused groups covering the viewport,
+attachment visibility and recovery, terrain, texture pressure, the object cache
+and queries. Two Metal visibility cases passed 6,696 assertions with API and
+GPU validation enabled. The strict graphics audit, production check, harness,
+ARM64, source, PNJ2K and ad-hoc signature checks passed. The review viewer
+reached login and exited normally. No frame-rate or scene-wide visual parity
+claim. Terrain occlusion and media mipmaps remain separate decisions.
