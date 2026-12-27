@@ -21646,3 +21646,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the collapsed conversation selection defect separately from PPD-889 before implementation.
 - 2026-12-27 · Replace collapsed Studio folder highlighting with one tinted image behind the icon. Keep expanded and Classic behavior. Initial private probe missed the icon tint and cleanup. Reran successfully with widget tint and cache teardown.
+
+## PPD-892 — Square Second Life badge in Studio chat
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Studio chat and notification textures
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 19:21 UTC in Graphite 70434 shows the blue Second Life hand on a dark square next to round portraits.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). System chat uses SL_Logo. System_Notification also references the 25-pixel default square logo. The earlier Unknown_Icon and conversation selection fixes do not affect either binding.
+- Next action: Align the two Studio bindings with circular portraits and verify corners, size and Classic inheritance.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the system sender path from LLChatHistoryHeader and LLChatItemsContainerCtrl separately from PPD-889 before implementation.
+
+## PPD-893 — Disconnected Studio sign-in controls on wide screens
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Studio login progress panel
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 19:19 UTC during Graphite 70434 sign-in shows offset branding, widely spaced labels and a detached Quit button.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The login screen at 40 percent now shows the controls missing in PPD-880. The Studio layout pins the 560 point panel and Quit to opposite viewport edges with the message on a different left margin.
+- Next action: Group the sign-in controls, preserve the destination, real milestones, wrapped status, clickable announcements and cancellation. Check both Studio palettes and Classic through the embedded layout at multiple widths.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the layout report before changes. The owner's login reached STATE_STARTED at 19:19:45 UTC. This observation concerns the composition while waiting.

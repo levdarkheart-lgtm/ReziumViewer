@@ -4027,6 +4027,18 @@
       "title": "Rectangular selection behind a round portrait in collapsed Conversations",
       "status": "ready_for_owner",
       "next_action": "Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic."
+    },
+    {
+      "id": "PPD-892",
+      "title": "Square Second Life badge in Studio chat",
+      "status": "open",
+      "next_action": "Align the two Studio bindings with circular portraits and verify corners, size and Classic inheritance."
+    },
+    {
+      "id": "PPD-893",
+      "title": "Disconnected Studio sign-in controls on wide screens",
+      "status": "open",
+      "next_action": "Group the sign-in controls, preserve the destination, real milestones, wrapped status, clickable announcements and cancellation. Check both Studio palettes and Classic through the embedded layout at multiple widths."
     }
   ]
 }
