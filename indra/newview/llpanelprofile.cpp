@@ -790,15 +790,15 @@ bool LLPanelProfileSecondLife::postBuild()
     mStudioHeader = findChild<LLPanel>("studio_identity");
     if (mStudioHeader)
     {
-        mStudioHeader->getChild<LLButton>("studio_message")->setClickedCallback([this]()
+        mStudioHeader->getChild<LLButton>("studio_message")->setClickedCallback([this](LLUICtrl*, const LLSD&)
         {
             onCommitMenu("im");
         });
-        mStudioHeader->getChild<LLButton>("studio_friend")->setClickedCallback([this]()
+        mStudioHeader->getChild<LLButton>("studio_friend")->setClickedCallback([this](LLUICtrl*, const LLSD&)
         {
             onCommitMenu(LLAvatarActions::isFriend(getAvatarId()) ? "agent_permissions" : "add_friend");
         });
-        getChild<LLButton>("studio_copy")->setClickedCallback([this]() { onCommitMenu("copy_user_id"); });
+        getChild<LLButton>("studio_copy")->setClickedCallback([this](LLUICtrl*, const LLSD&) { onCommitMenu("copy_user_id"); });
     }
 
     mGroupList              = getChild<LLGroupList>("group_list");

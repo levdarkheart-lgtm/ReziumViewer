@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel background_visible="false" default_tab_group="1" follows="all" height="570" label="Places" layout="topleft" min_height="350" name="places panel" top="0" left="0" width="356">
+    <string name="landmarks_tab_title" value="Landmarks" />
+    <string name="teleport_history_tab_title" value="Visited" />
+    <string name="favorites_tab_title" value="Favorites" />
+    <string name="tooltip_trash_items" value="Remove selected landmark or folder" />
+    <string name="tooltip_trash_history" value="Delete list of visited places" />
+    <layout_stack animate="false" border_size="0" follows="all" layout="topleft" orientation="vertical" name="places_layout_panel" left="0" top="0" width="356" height="570">
+        <layout_panel auto_resize="true" height="521" layout="topleft" name="main_panel" width="356">
+            <panel name="studio_toolbar" layout="topleft" top="0" height="43" width="356" left="0" follows="left|right|top" mouse_opaque="false" background_visible="true" bg_alpha_color="StudioChatToolbar" bg_opaque_color="StudioChatToolbar" />
+            <layout_stack animate="false" border_size="0" follows="left|top|right" layout="topleft" orientation="horizontal" name="top_menu_panel" top="0" left="6" width="344" height="43">
+                <layout_panel auto_resize="true" layout="topleft" name="filter_panel" width="216" height="43">
+                    <filter_editor text_pad_left="5" follows="left|top|right" font="SansSerif" layout="topleft" label="Search places" max_length_chars="300" name="Filter" tab_group="1" left="5" top="8" width="206" height="27" />
+                </layout_panel>
+                <layout_panel auto_resize="false" height="43" layout="topleft" name="add_btn_panel" width="32">
+                    <menu_button follows="left|top" image_hover_unselected="Toolbar_Middle_Over" image_overlay="Conv_toolbar_plus" image_selected="Toolbar_Middle_Selected" image_unselected="Transparent" menu_position="bottomleft" layout="topleft" name="add_menu_btn" tool_tip="Add new landmark or folder" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" left="1" top="6" width="30" height="30" image_overlay_color="StudioInk" />
+                </layout_panel>
+                <layout_panel auto_resize="false" height="43" layout="topleft" name="trash_btn_panel" width="32">
+                    <dnd_button follows="left|top" image_hover_unselected="Toolbar_Middle_Over" image_overlay="StudioTrash" image_selected="Toolbar_Middle_Selected" image_unselected="Transparent" layout="topleft" name="trash_btn" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" left="1" top="6" width="30" height="30" image_overlay_color="StudioInk" />
+                </layout_panel>
+                <layout_panel auto_resize="false" height="43" layout="topleft" name="options_sort_btn_panel" width="32">
+                    <menu_button follows="left|top" tool_tip="Show sorting options" image_hover_unselected="Toolbar_Middle_Over" image_overlay="Conv_toolbar_sort" image_selected="Toolbar_Middle_Selected" image_unselected="Transparent" menu_position="bottomleft" layout="topleft" name="sorting_menu_btn" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" left="1" top="6" width="30" height="30" image_overlay_color="StudioInk" />
+                </layout_panel>
+                <layout_panel auto_resize="false" height="43" layout="topleft" name="options_gear_btn_panel" width="32">
+                    <menu_button follows="left|top" tool_tip="Show options" image_hover_unselected="Toolbar_Middle_Over" image_overlay="OptionsMenu_Off" image_selected="Toolbar_Middle_Selected" image_unselected="Transparent" menu_position="bottomleft" layout="topleft" name="options_gear_btn" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" left="1" top="6" width="30" height="30" image_overlay_color="StudioInk" />
+                </layout_panel>
+            </layout_stack>
+            <tab_container follows="all" layout="topleft" halign="center" name="Places Tabs" tab_min_width="91" tab_max_width="91" tab_group="2" tab_position="top" visible="true" fill_width="true" tab_height="30" label_pad_bottom="2" font="SansSerif" font.size="Medium" left="9" top="54" width="338" height="466" />
+            <panel class="panel_place_profile" filename="panel_place_profile.xml" follows="all" layout="topleft" height="514" left="0" top="4" help_topic="place_profile" name="panel_place_profile" visible="false" width="346" />
+            <panel class="panel_landmark_info" filename="panel_landmark_info.xml" follows="all" layout="topleft" height="514" left="0" top="4" help_topic="landmark" name="panel_landmark_info" visible="false" width="346" />
+            <panel name="toolbar_rule" layout="topleft" background_visible="true" bg_alpha_color="StudioChatRule" bg_opaque_color="StudioChatRule" mouse_opaque="false" top="43" left="0" right="-1" height="1" follows="left|top|right" />
+        </layout_panel>
+        <layout_panel auto_resize="false" layout="topleft" height="25" name="button_layout_panel" visible="false" width="356">
+            <panel follows="bottom|left|right" height="23" layout="topleft" left="4" top="2" name="button_panel" width="345">
+                <layout_stack follows="bottom|left|right" height="23" layout="topleft" mouse_opaque="false" name="bottom_bar_ls0" animate="false" left="4" orientation="horizontal" top="0" width="338">
+                    <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left="0" mouse_opaque="false" name="lp1" auto_resize="true" width="193">
+                        <layout_stack follows="bottom|left|right" height="23" layout="topleft" mouse_opaque="false" name="bottom_bar_ls1" left="0" orientation="horizontal" top="0" width="193">
+                            <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left="0" mouse_opaque="false" name="teleport_btn_lp" auto_resize="true" width="109">
+                                <button follows="bottom|left|right" height="23" label="Teleport" layout="topleft" left="1" name="teleport_btn" tool_tip="Teleport to the selected area" top="0" width="108" />
+                            </layout_panel>
+                            <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left_pad="3" mouse_opaque="false" name="chat_btn_lp" auto_resize="true" width="86">
+                                <button follows="bottom|left|right" height="23" label="Map" layout="topleft" left="1" name="map_btn" tool_tip="Show the corresponding area on the World Map" top="0" width="85" />
+                            </layout_panel>
+                        </layout_stack>
+                    </layout_panel>
+                    <layout_panel follows="bottom|right" height="23" layout="bottomleft" left_pad="0" mouse_opaque="false" visible="false" name="lp_options" auto_resize="false" width="23">
+                        <menu_button follows="bottom|right" height="23" image_disabled="ComboButton_UpOff" image_unselected="ComboButton_UpOff" image_selected="ComboButton_UpSelected" layout="topleft" mouse_opaque="false" name="overflow_btn" tool_tip="Show additional options" top="0" left="0" width="23" />
+                    </layout_panel>
+                    <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left_pad="0" mouse_opaque="false" name="lp2" auto_resize="true" width="116">
+                        <layout_stack follows="bottom|left|right" height="23" layout="topleft" mouse_opaque="false" name="bottom_bar_close_ls3" left="0" orientation="horizontal" top="0" width="112">
+                            <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left_pad="3" mouse_opaque="false" name="close_btn_lp" top="0" auto_resize="true" width="51">
+                                <button follows="bottom|left|right" height="23" label="Close" layout="topleft" mouse_opaque="false" name="close_btn" left="1" top="0" width="50" />
+                            </layout_panel>
+                        </layout_stack>
+                    </layout_panel>
+                </layout_stack>
+                <layout_stack follows="bottom|left|right" animate="false" height="23" layout="topleft" mouse_opaque="false" name="bottom_bar_ls2" left="4" orientation="horizontal" top="0" width="338">
+                    <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left_pad="3" mouse_opaque="false" name="save_btn_lp" top="0" auto_resize="true" width="153">
+                        <button follows="bottom|left|right" height="23" label="Save" layout="topleft" mouse_opaque="false" name="save_btn" left="1" top_pad="0" width="152" />
+                    </layout_panel>
+                    <layout_panel follows="bottom|left|right" height="23" layout="bottomleft" left_pad="3" mouse_opaque="false" name="cancel_btn_lp" top="0" auto_resize="true" width="154">
+                        <button follows="bottom|left|right" height="23" label="Cancel" layout="topleft" mouse_opaque="false" name="cancel_btn" left="1" top="0" width="153" />
+                    </layout_panel>
+                </layout_stack>
+            </panel>
+        </layout_panel>
+        <layout_panel name="studio_places_actions" layout="topleft" auto_resize="false" user_resize="false" height="49" follows="all" width="356" background_visible="false">
+            <panel name="places_rule" layout="topleft" background_visible="true" bg_alpha_color="StudioChatRule" bg_opaque_color="StudioChatRule" mouse_opaque="false" top="0" left="0" right="-1" height="1" follows="left|top|right" />
+            <button name="studio_map" layout="topleft" top="9" width="76" height="32" label="Map" follows="left|top" image_overlay="StudioMap" image_overlay_alignment="left" image_overlay_color="StudioInk" imgoverlay_label_space="4" pad_left="10" pad_right="10" font="SansSerif" tool_tip="Show on world map" enabled="false" left="12" />
+            <button name="studio_details" layout="topleft" top="9" width="32" height="32" label="" follows="left|top" image_overlay="StudioInfo" image_overlay_alignment="center" image_overlay_color="StudioInk" imgoverlay_label_space="4" pad_left="0" pad_right="0" font="SansSerif" tool_tip="Show place details" enabled="false" left="94" image_unselected="Transparent" image_hover_unselected="Toolbar_Middle_Over" image_selected="Toolbar_Middle_Selected" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" />
+            <button name="studio_teleport" layout="topleft" top="9" width="110" height="32" label="Teleport" follows="right|top" image_overlay="Conv_toolbar_teleport" image_overlay_alignment="left" image_overlay_color="StudioOnAccent" imgoverlay_label_space="4" pad_left="10" pad_right="10" font="SansSerifBold" tool_tip="Teleport to the selected place" enabled="false" right="-12" image_unselected="StudioPrimary" image_selected="StudioPrimary" image_pressed="StudioPrimary" label_color="StudioOnAccent" label_color_selected="StudioOnAccent" />
+        </layout_panel>
+    </layout_stack>
+</panel>

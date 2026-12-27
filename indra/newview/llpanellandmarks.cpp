@@ -290,6 +290,7 @@ LLToggleableMenu* LLLandmarksPanel::getCreateMenu()
 
 void LLLandmarksPanel::updateVerbs()
 {
+    if (mSelectionChanged) mSelectionChanged();
     if (sRemoveBtn)
     {
         sRemoveBtn->setEnabled(isActionEnabled("delete") && (isFolderSelected() || isLandmarkSelected()));
@@ -1102,6 +1103,7 @@ void LLLandmarksPanel::doShowOnMap(LLLandmark* landmark)
         LLFloaterReg::showInstance("world_map", "center");
     }
 
+    if (mSelectionChanged) mSelectionChanged();
     if (mGearLandmarkMenu)
     {
         mGearLandmarkMenu->setItemEnabled("show_on_map", true);

@@ -96,6 +96,7 @@ private:
 
     LLButton* mProfileBtn;
     LLTextBox* mTitle;
+    LLTextBox* mRegionSubtitle = nullptr;
     LLTextBox* mTimeTextBox;
 
     LLToggleableMenu *mMenu;
@@ -157,6 +158,7 @@ LLTeleportHistoryFlatItem::~LLTeleportHistoryFlatItem()
 bool LLTeleportHistoryFlatItem::postBuild()
 {
     mTitle = getChild<LLTextBox>("region");
+    mRegionSubtitle = findChild<LLTextBox>("studio_region");
 
     mTimeTextBox = getChild<LLTextBox>("timestamp");
 
@@ -249,11 +251,30 @@ void LLTeleportHistoryFlatItem::updateTitle()
 {
     static LLUIColor sFgColor = LLUIColorTable::instance().getColor("MenuItemEnabledColor", LLColor4U(255, 255, 255));
 
-    LLTextUtil::textboxSetHighlightedVal(
-        mTitle,
-        LLStyle::Params().color(sFgColor),
-        mRegionName,
-        mHighlight);
+    if (mRegionSubtitle)
+    {
+        // LOCATION_FORMAT_NORMAL stores either a region or "parcel, region".
+        // A parcel name may contain commas. Keep mRegionName for filtering.
+        const auto split = mRegionName.rfind(", ");
+        const bool pair = split != std::string::npos && split > 0 && split + 2 < mRegionName.size();
+        mTitle->setToolTip(mRegionName);
+        mRegionSubtitle->setToolTip(mRegionName);
+        mRegionSubtitle->setVisible(pair);
+        LLRect title = mTitle->getRect();
+        title.translate(0, getRect().getHeight() - (pair ? 5 : 13) - title.mTop);
+        mTitle->setRect(title);
+        if (pair)
+        {
+            LLTextUtil::textboxSetHighlightedVal(mRegionSubtitle,
+                LLStyle::Params().color(LLUIColorTable::instance().getColor("StudioSecondary")),
+                mRegionName.substr(split + 2), mHighlight);
+        }
+        LLTextUtil::textboxSetHighlightedVal(mTitle, LLStyle::Params().color(sFgColor),
+            pair ? mRegionName.substr(0, split) : mRegionName, mHighlight);
+        return;
+    }
+    LLTextUtil::textboxSetHighlightedVal(mTitle, LLStyle::Params().color(sFgColor),
+        mRegionName, mHighlight);
 }
 
 void LLTeleportHistoryFlatItem::updateTimestamp()
@@ -262,7 +283,7 @@ void LLTeleportHistoryFlatItem::updateTimestamp()
 
     LLTextUtil::textboxSetHighlightedVal(
         mTimeTextBox,
-        LLStyle::Params().color(sFgColor),
+        LLStyle::Params().color(mRegionSubtitle ? LLUIColorTable::instance().getColor("StudioSecondary") : sFgColor),
         getTimestamp(),
         mHighlight);
 }
@@ -278,7 +299,7 @@ void LLTeleportHistoryFlatItem::onMouseEnter(S32 x, S32 y, MASK mask)
 void LLTeleportHistoryFlatItem::onMouseLeave(S32 x, S32 y, MASK mask)
 {
     getChildView("hovered_icon")->setVisible( false);
-    mProfileBtn->setVisible(false);
+    mProfileBtn->setVisible(mRegionSubtitle != nullptr);
 
     LLPanel::onMouseLeave(x, y, mask);
 }
@@ -501,7 +522,10 @@ void LLTeleportHistoryPanel::onSearchEdit(const std::string& string)
 // virtual
 bool LLTeleportHistoryPanel::isSingleItemSelected()
 {
-    return mLastSelectedFlatlList && mLastSelectedFlatlList->getSelectedItem();
+    auto* item = mLastSelectedFlatlList ?
+        ALViewType::as<LLTeleportHistoryFlatItem>(mLastSelectedFlatlList->getSelectedItem()) : nullptr;
+    return item && mTeleportHistory && item->getIndex() >= 0 &&
+           static_cast<size_t>(item->getIndex()) < mTeleportHistory->getItems().size();
 }
 
 // virtual
@@ -585,6 +609,7 @@ void LLTeleportHistoryPanel::onCopySLURL()
 // virtual
 void LLTeleportHistoryPanel::updateVerbs()
 {
+    if (mSelectionChanged) mSelectionChanged();
     if (!isTabVisible())
         return;
 

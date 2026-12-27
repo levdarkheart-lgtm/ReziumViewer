@@ -87,7 +87,7 @@ private:
     LLFlatListView* getFlatListViewFromTab(LLAccordionCtrlTab *);
     static void gotSLURLCallback(const std::string& slurl);
     void onGearMenuAction(const LLSD& userdata);
-    bool isActionEnabled(const LLSD& userdata) const;
+    bool isActionEnabled(const LLSD& userdata) const override;
 
     void setAccordionCollapsedByUser(LLUICtrl* acc_tab, bool collapsed);
     bool isAccordionCollapsedByUser(LLUICtrl* acc_tab);
