@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-889 -->
+<!-- next-defect-id: PPD-890 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21589,3 +21589,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Preserve the running ordinary session and its log. No graphics, Game Mode or power changes. AC power, no system thermal or performance warning recorded. No concurrent build during the reported interval.
 - 2026-12-27 · Restoring niceness in the live process was denied. Next launch used the normal priority and reached world entry. The authorized five-second Overview plus Thread Activity trace finalized but the collector flagged its raw limit. Bounded offline exports recovered CPU, thread and GPU layer tables. No per-pass GPU diagnosis or changes to rendering settings.
+
+## PPD-889 — Square legacy sender icon in Studio nearby chat history
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Studio chat history artwork
+- Discovered: 2026-12-27
+- Original reference: Owner provided a 70422 Graphite crop with square corners around a question mark and a wider screenshot showing the same sender with a round speech badge on a live message.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChat::loadHistory can restore a line without a resolved ID as CHAT_SOURCE_UNKNOWN. LLChatHistoryHeader::setup then asks for Unknown_Icon. Studio inherits the small Classic question mark for this path.
+- Next action: Align the unknown sender fallback with Studio speech badges without changing sender classification, profile actions, persisted chat or Classic.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the two owner captures and verified the historical and live icon bindings before repair. The unknown sender is distinct from an unresolved inventory item.

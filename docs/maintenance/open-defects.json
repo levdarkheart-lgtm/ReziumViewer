@@ -4009,6 +4009,12 @@
       "title": "Owner reports lower in-world FPS during Studio review",
       "status": "investigating",
       "next_action": "Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876."
+    },
+    {
+      "id": "PPD-889",
+      "title": "Square legacy sender icon in Studio nearby chat history",
+      "status": "investigating",
+      "next_action": "Align the unknown sender fallback with Studio speech badges without changing sender classification, profile actions, persisted chat or Classic."
     }
   ]
 }
