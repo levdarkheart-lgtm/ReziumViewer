@@ -3973,6 +3973,18 @@
       "title": "Studio menu bar still uses the compact legacy layout",
       "status": "investigating",
       "next_action": "Align the menu and status controls, improve spacing and type, and preserve the search, wallet, audio, FPS, debug menus and Classic layout."
+    },
+    {
+      "id": "PPD-883",
+      "title": "Studio friendship toast has a misaligned square portrait",
+      "status": "investigating",
+      "next_action": "Align a round portrait with the name and localized status. Retain the online IM action."
+    },
+    {
+      "id": "PPD-884",
+      "title": "Studio inventory retains the compact inherited folder visuals",
+      "status": "investigating",
+      "next_action": "Check larger folder art and row pitch, open and selected states, labels, item overlays and Classic."
     }
   ]
 }

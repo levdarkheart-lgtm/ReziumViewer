@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-883 -->
+<!-- next-defect-id: PPD-885 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21473,3 +21473,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Registered the menu and status layout discrepancy before implementation.
+
+## PPD-883 — Studio friendship toast has a misaligned square portrait
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Friend notifications
+- Discovered: 2026-12-27
+- Original reference: The 15:58 owner image shows the left edge of an 18 point photo 3 points from the toast boundary. Its center is above the status text.
+- Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
+- Next action: Align a round portrait with the name and localized status. Retain the online IM action.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded owner review before repair.
+
+## PPD-884 — Studio inventory retains the compact inherited folder visuals
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Inventory tree
+- Discovered: 2026-12-27
+- Original reference: The 15:59 owner image shows inherited icons in 21 point rows in Inventory and Received items.
+- Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
+- Next action: Check larger folder art and row pitch, open and selected states, labels, item overlays and Classic.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded owner review before repair.
