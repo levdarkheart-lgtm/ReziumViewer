@@ -13,13 +13,21 @@ struct Pixels
     int                  width{}, height{};
     std::vector<uint8_t> bytes;
 };
+enum class Quality : uint32_t
+{
+    Source,
+    Resampled,
+    SuperResolution
+};
 struct Photo
 {
-    Pixels full;
-    Pixels card;
+    Pixels  full;
+    Pixels  card;
+    Quality quality{ Quality::Source };
 };
 
 Photo  photo(std::span<const uint8_t> bytes);
+void   prepareBackdrop(Photo& image);
 Photo  cachedPhoto(const std::string& directory, const std::string& url);
 bool   cachePhoto(const std::string& directory, const std::string& url, const Photo& image);
 bool   reduceMotion();

@@ -2213,6 +2213,7 @@ if(AL_BUILD_VIEWER)
       ${AL_VIEWER_BINARY_NAME}
       PRIVATE almetal "${al_im_translation_archive}" ${IOSURFACE_FRAMEWORK} ${COREGRAPHICS_FRAMEWORK}
         "-L${al_im_swift_runtime}" "-L/usr/lib/swift" "-Wl,-rpath,/usr/lib/swift"
+        "-framework VideoToolbox" "-framework CoreVideo" "-framework CoreMedia"
         "-framework ImageIO" "-framework Accelerate" "-framework AppKit" "-framework SwiftUI" "-framework Translation" "-framework NaturalLanguage"
     )
   endif()
@@ -2545,6 +2546,7 @@ endif()
 if(AL_BUILD_TESTS)
   add_executable(allogindata_test tests/allogindata_test.cpp allogindata.cpp alloginart.mm)
   target_link_libraries(allogindata_test PRIVATE al::flags llcommon
+      "-framework VideoToolbox" "-framework CoreVideo" "-framework CoreMedia"
       "-framework ImageIO" "-framework Accelerate" "-framework AppKit" "-framework CoreGraphics")
   add_test(NAME newview/login_gallery COMMAND allogindata_test)
 

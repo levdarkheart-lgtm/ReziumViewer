@@ -75,10 +75,19 @@ int main()
     if (!fs::create_directory(directory))
         return 1;
     Photo entry{ primary, { 384, 224, std::vector<uint8_t>(384 * 224 * 4, 17) } };
+    Photo tiny{ checkbox(true), entry.card };
+    prepareBackdrop(tiny);
+    check(tiny.quality == Quality::Resampled && tiny.full.width == 48 && tiny.full.height == 48 && tiny.card.bytes == entry.card.bytes,
+          "small artwork uses bounded resampling and keeps card unchanged");
+    auto pixels = tiny.full.bytes;
+    prepareBackdrop(tiny);
+    check(tiny.full.bytes == pixels, "prepared artwork is never scaled twice");
+    entry.quality = Quality::SuperResolution;
     check(cachedPhoto(directory, "first").full.bytes.empty(), "cold cache");
     check(cachePhoto(directory, "first", entry), "write photo");
     auto hit = cachedPhoto(directory, "first");
-    check(hit.full.width == primary.width && hit.full.bytes == entry.full.bytes && hit.card.bytes == entry.card.bytes,
+    check(hit.quality == Quality::SuperResolution && hit.full.width == primary.width && hit.full.bytes == entry.full.bytes &&
+              hit.card.bytes == entry.card.bytes,
           "lossless photo and card cache");
     check(cachedPhoto(directory, "changed").full.bytes.empty(), "new artwork URL misses");
     check(!cachePhoto(directory, "changed", {}), "failed photo is never cached");

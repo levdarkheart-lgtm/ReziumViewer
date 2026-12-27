@@ -161,14 +161,17 @@ struct Request
 
 struct Picture
 {
-    Request      request;
-    LLUIImagePtr full, card;
-    Pixels       pending;
+    Request                request;
+    LLUIImagePtr           full, card;
+    std::shared_ptr<Photo> pending;
 
-    void install(Photo& image)
+    void install(std::shared_ptr<Photo> image)
     {
-        card    = uiImage(image.card);
-        pending = std::move(image.full);
+        if (!image->full.bytes.empty())
+        {
+            card    = uiImage(image->card);
+            pending = std::move(image);
+        }
     }
 };
 
@@ -199,12 +202,12 @@ void download(const std::shared_ptr<Picture>& picture, const std::string& url, c
                                  [weak](std::shared_ptr<Photo> result)
                                  {
                                      if (auto image = weak.lock())
-                                         image->install(*result);
+                                         image->install(std::move(result));
                                  });
                          });
 }
 
-std::shared_ptr<Picture> loadPicture(const std::string& url)
+std::shared_ptr<Picture> loadPicture(const std::string& url, const std::string& directory)
 {
     auto picture = std::make_shared<Picture>();
     if (url.empty())
@@ -214,8 +217,6 @@ std::shared_ptr<Picture> loadPicture(const std::string& url)
     if (!main || !worker)
         return picture;
 
-    // Never block the UI on disk or change another running viewer's cache.
-    const std::string directory = LLAppViewer::instance()->isSecondInstance() ? "" : gDirUtilp->getCacheDir();
     main->postTo(
         worker, [url, directory] { return std::make_shared<Photo>(cachedPhoto(directory, url)); },
         [weak = std::weak_ptr(picture), url, directory](std::shared_ptr<Photo> cached)
@@ -227,7 +228,7 @@ std::shared_ptr<Picture> loadPicture(const std::string& url)
                 else
                 {
                     LL_DEBUGS("LoginGallery") << "Restored destination artwork from disk" << LL_ENDL;
-                    image->install(*cached);
+                    image->install(std::move(cached));
                 }
             }
         });
@@ -235,7 +236,7 @@ std::shared_ptr<Picture> loadPicture(const std::string& url)
 }
 } // namespace
 
-struct ALLoginGallery::Session
+struct ALLoginGallery::Session : std::enable_shared_from_this<ALLoginGallery::Session>
 {
     struct Category
     {
@@ -250,7 +251,43 @@ struct ALLoginGallery::Session
     Request                                 stats;
     std::string                             online;
     std::map<int, std::shared_ptr<Picture>> images;
-    bool                                    changed = true;
+    // A second viewer must never replace entries in the first one's cache.
+    const std::string directory = LLAppViewer::instance()->isSecondInstance() ? "" : gDirUtilp->getCacheDir();
+    bool              preparing = false;
+    bool              changed   = true;
+
+    // Serialize work per gallery. A quick sequence of card selections can
+    // have only one pass outstanding. At completion only the matching card
+    // receives the texture, and the next draw processes the latest selection.
+    void prepare(const std::shared_ptr<Picture>& selected, const std::string& url)
+    {
+        auto main    = LL::WorkQueue::getInstance("mainloop");
+        auto worker  = LL::WorkQueue::getInstance("General");
+        auto pending = std::exchange(selected->pending, {});
+        if (!main || !worker)
+            return;
+        preparing = main->postTo(
+            worker,
+            [weak = std::weak_ptr(selected), pending, url, directory = directory]
+            {
+                if (!weak.expired())
+                {
+                    prepareBackdrop(*pending);
+                    if (pending->quality != Quality::Source && !directory.empty() && !cachePhoto(directory, url, *pending))
+                        LL_WARNS_ONCE("LoginGallery") << "Could not cache prepared destination" << LL_ENDL;
+                }
+                return pending;
+            },
+            [owner = weak_from_this(), weak = std::weak_ptr(selected)](std::shared_ptr<Photo> result)
+            {
+                if (auto session = owner.lock())
+                {
+                    session->preparing = false;
+                    if (auto image = weak.lock(); image && result->quality != Quality::Source)
+                        image->pending = std::move(result);
+                }
+            });
+    }
 };
 
 ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(std::make_shared<Session>())
@@ -467,9 +504,9 @@ void ALLoginGallery::updateCards()
         if (!visible)
             continue;
         const auto& place = page.places[index];
-        mCards[i]->setToolTip(place.name + "\n" + place.description);
+        mCards[i]->setToolTip(mSmall->getWidth(place.name) > mCards[i]->getRect().getWidth() - 20 ? place.name : "");
         if (!mSession->images.contains(index))
-            mSession->images[index] = loadPicture(place.image);
+            mSession->images[index] = loadPicture(place.image, mSession->directory);
     }
     mPrevious->setVisible(page.places.size() > 1);
     mNext->setVisible(page.places.size() > 1);
@@ -583,12 +620,28 @@ void ALLoginGallery::drawBackdrop()
         mCurrent = mPreviousImage = nullptr;
         return;
     }
-    // Only upload a large texture once it is actually selected.
     auto& picture = *found->second;
-    if (!picture.pending.bytes.empty())
+    if (picture.pending)
     {
-        picture.full    = uiImage(picture.pending);
-        picture.pending = {};
+        // Show the original as soon as it arrives. Only a selected image
+        // needs a full texture or a resolution pass, never the entire strip.
+        if (!picture.full || picture.pending->quality != Quality::Source)
+            picture.full = uiImage(picture.pending->full);
+        if (picture.pending->quality != Quality::Source)
+        {
+            LL_INFOS("LoginGallery") << "Destination backdrop " << picture.pending->full.width << "x" << picture.pending->full.height
+                                     << " using "
+                                     << (picture.pending->quality == Quality::SuperResolution
+                                             ? "VideoToolbox 4x"
+                                             : "Accelerate (system model, format or size unavailable)")
+                                     << LL_ENDL;
+            picture.pending.reset();
+        }
+        else if (!mSession->preparing)
+        {
+            const auto& page = mSession->active();
+            mSession->prepare(found->second, page.places[page.selected].image);
+        }
     }
 
     const float dt = std::clamp(LLFrameTimer::getFrameDeltaTimeF32(), 0.f, .064f);
