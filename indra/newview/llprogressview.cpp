@@ -52,6 +52,7 @@
 #include "llweb.h"
 #include "lluictrlfactory.h"
 #include "llpanellogin.h"
+#include "alstudio.h"
 #include "lltrans.h"
 #include "pipeline.h"
 
@@ -104,7 +105,13 @@ bool LLProgressView::postBuild()
     mLayoutMOTD = getChild<LLView>("panel_motd");
     mLayoutMOTDRectInitial = mLayoutMOTD->getRect();
 
-    getChild<LLTextBox>("title_text")->setText(LLStringExplicit(LLAppViewer::instance()->getSecondLifeTitle()));
+    mStudio = ALViewerTheme::active();
+    if (mStudio)
+    {
+        mScrim = LLUI::getUIImage("StudioScrim");
+    }
+    getChild<LLTextBox>("title_text")->setText(LLStringExplicit(
+        mStudio ? getString("signing_in") : LLAppViewer::instance()->getSecondLifeTitle()));
 
     getChild<LLTextBox>("message_text")->setClickedCallback(onClickMessage, this);
 
@@ -257,6 +264,7 @@ void LLProgressView::setVisible(bool visible)
     // hiding progress view
     if (getVisible() && !visible)
     {
+        mBackdrop = nullptr;
         LLPanel::setVisible(false);
     }
     // showing progress view
@@ -271,8 +279,20 @@ void LLProgressView::setVisible(bool visible)
 
 void LLProgressView::drawStartTexture(F32 alpha)
 {
+    const S32 w = getRect().getWidth();
+    const S32 h = getRect().getHeight();
+    if (w <= 0 || h <= 0) return;
+
     gGL.pushMatrix();
-    if (gStartTexture)
+    if (mBackdrop)
+    {
+        const F32 scale = llmax(F32(w) / mBackdrop->getWidth(), F32(h) / mBackdrop->getHeight());
+        const F32 halfU = .5f * w / (mBackdrop->getWidth() * scale);
+        const F32 halfV = .5f * h / (mBackdrop->getHeight() * scale);
+        gl_draw_scaled_image(0, 0, w, h, mBackdrop->getImage(), LLColor4::white % alpha,
+                             LLRectf(.5f - halfU, .5f + halfV, .5f + halfU, .5f - halfV));
+    }
+    else if (gStartTexture)
     {
         LLGLSUIDefault gls_ui;
         gGL.getTextureSlot(0)->bindSampled(gStartTexture.get(), ALSamplers::AnisoWrap);
@@ -302,6 +322,10 @@ void LLProgressView::drawStartTexture(F32 alpha)
         gl_rect_2d(getRect());
     }
     gGL.popMatrix();
+    if (mScrim)
+    {
+        mScrim->draw(getLocalRect(), LLColor4::white % alpha);
+    }
 }
 
 void LLProgressView::draw()
@@ -378,13 +402,35 @@ void LLProgressView::setPercent(const F32 percent)
     mProgressBar->setValue(percent);
 }
 
+void LLProgressView::reshape(S32 width, S32 height, bool called_from_parent)
+{
+    LLPanel::reshape(width, height, called_from_parent);
+    if (mStudio && mLayoutPanel4 && mLayoutMOTD)
+    {
+        // Keep the text column clear of Quit at high UI scales.
+        const S32 column = llclamp(width - 216, 180, mLayoutPanel4RectInitial.getWidth());
+        if (column != mLayoutPanel4->getRect().getWidth())
+        {
+            mLayoutPanel4->reshape(column, mLayoutPanel4->getRect().getHeight());
+            setMessage(mMessage);
+        }
+    }
+}
+
 void LLProgressView::setMessage(const std::string& msg)
 {
     mMessage = msg;
     mMessageText->setValue(mMessage);
     S32 height = mMessageText->getTextPixelHeight();
     S32 delta  = height - mMessageTextRectInitial.getHeight();
-    if (delta > 0)
+    if (mStudio)
+    {
+        delta = llclamp(delta, 0, llmax(0, getRect().getHeight() - mLayoutPanel4RectInitial.getHeight() - 64));
+        const S32 width = mLayoutPanel4->getRect().getWidth();
+        mLayoutPanel4->reshape(width, mLayoutPanel4RectInitial.getHeight() + delta);
+        mLayoutMOTD->reshape(width, mLayoutMOTDRectInitial.getHeight() + delta);
+    }
+    else if (delta > 0)
     {
         mLayoutPanel4->reshape(mLayoutPanel4RectInitial.getWidth(), mLayoutPanel4RectInitial.getHeight() + delta);
         mLayoutMOTD->reshape(mLayoutMOTDRectInitial.getWidth(), mLayoutMOTDRectInitial.getHeight() + delta);
@@ -398,6 +444,7 @@ void LLProgressView::setMessage(const std::string& msg)
 
 void LLProgressView::initStartTexture(S32 location_id, bool is_in_production)
 {
+    mBackdrop = nullptr;
     if (gStartTexture.notNull())
     {
         gStartTexture = NULL;
@@ -436,6 +483,17 @@ void LLProgressView::initStartTexture(S32 location_id, bool is_in_production)
     {
         LL_INFOS("AppInit") << "Bitmap load disabled" << LL_ENDL;
         return;
+    }
+    if (mStudio)
+    {
+        // Hold only the displayed image across panel teardown. No gallery
+        // session, download, decode or second GPU upload is needed here.
+        auto image = LLPanelLogin::currentBackdrop();
+        if (image && image->getWidth() > 0 && image->getHeight() > 0)
+        {
+            mBackdrop = image;
+            return;
+        }
     }
     const auto load_start_image = [](const std::string& filename, U8 codec)
     {
@@ -487,6 +545,7 @@ void LLProgressView::initTextures(S32 location_id, bool is_in_production)
 
 void LLProgressView::releaseTextures()
 {
+    mBackdrop = nullptr;
     gStartTexture = NULL;
 }
 

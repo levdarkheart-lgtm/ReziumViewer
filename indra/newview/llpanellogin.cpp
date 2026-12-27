@@ -554,6 +554,11 @@ void LLPanelLogin::show(const LLRect &rect,
     gFocusMgr.setDefaultKeyboardFocus(sInstance);
 }
 
+LLUIImagePtr LLPanelLogin::currentBackdrop()
+{
+    return sInstance && sInstance->mGallery ? sInstance->mGallery->backdrop() : LLUIImagePtr();
+}
+
 //static
 void LLPanelLogin::reshapePanel()
 {

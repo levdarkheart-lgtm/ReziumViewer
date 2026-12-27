@@ -55,6 +55,7 @@ public:
 
     /*virtual*/ void draw() override;
     void drawStartTexture(F32 alpha);
+    void reshape(S32 width, S32 height, bool called_from_parent = true) override;
 
     /*virtual*/ bool handleHover(S32 x, S32 y, MASK mask) override;
     /*virtual*/ bool handleKeyHere(KEY key, MASK mask) override;
@@ -87,6 +88,9 @@ public:
 protected:
     void requestFadeToWorld();
     void updateWorldReadiness();
+    bool mStudio = false;
+    LLUIImagePtr mBackdrop;
+    LLUIImagePtr mScrim;
     bool mWaitingForWorld = false;
     bool mWorldWaitWarning = false;
     LLFrameTimer mWorldWaitTimer;

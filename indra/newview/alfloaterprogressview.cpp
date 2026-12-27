@@ -31,6 +31,10 @@
 #include "llviewerprecompiledheaders.h"
 #include "alfloaterprogressview.h"
 
+#include "alstudio.h"
+#include "llrender2dutils.h"
+#include "llviewerregion.h"
+#include "rlvactions.h"
 #include "llfloaterreg.h"
 #include "llprogressbar.h"
 #include "lltextbase.h"
@@ -46,10 +50,19 @@ ALFloaterProgressView::ALFloaterProgressView(const LLSD& key)
 
 bool ALFloaterProgressView::postBuild()
 {
-    mProgressBar = getChild<LLProgressBar>("progress_bar");
+    mStudio = ALViewerTheme::active();
+    if (!mStudio)
+    {
+        mProgressBar = getChild<LLProgressBar>("progress_bar");
+    }
     mProgressText = getChild<LLTextBase>("progress_text");
     mLocationText = getChild<LLTextBase>("location");
     mCancelBtn = getChild<LLButton>("cancel_btn");
+    if (mStudio)
+    {
+        setCanDrag(false);
+        setRegion();
+    }
     return LLFloater::postBuild();
 }
 
@@ -60,7 +73,7 @@ void ALFloaterProgressView::setRegion(const std::string& region)
     else
     {
         LLStringUtil::format_map_t arg;
-        arg["REGION"] = region;
+        arg["[REGION]"] = region;
         mLocationText->setText(getString("loc_fmt", arg));
     }
 }
@@ -72,7 +85,64 @@ void ALFloaterProgressView::setProgressText(const std::string& text)
 
 void ALFloaterProgressView::setProgressPercent(const F32 percent)
 {
-    mProgressBar->setValue(percent);
+    if (!mStudio)
+    {
+        mProgressBar->setValue(percent);
+        return;
+    }
+
+    mFraction = std::isfinite(percent) ? llclamp(percent * .01f, 0.f, 1.f) : 0.f;
+    // Before arrival the agent can still be in the source region.
+    const std::string& region = gAgent.getTeleportState() == LLAgent::TELEPORT_ARRIVING &&
+        gAgent.getRegion() && RlvActions::canShowLocation() ? gAgent.getRegion()->getName() : LLStringUtil::null;
+    if (mArrival != region)
+    {
+        mArrival = region;
+        setRegion(mArrival);
+    }
+
+    if (getParent())
+    {
+        const auto bounds = getParent()->getSnapRect();
+        const auto& rect = getRect();
+        const S32 left = bounds.getCenterX() - rect.getWidth() / 2;
+        const S32 bottom = bounds.mBottom + llclamp(bounds.getHeight() - rect.getHeight(), 0, 40);
+        if (rect.mLeft != left || rect.mBottom != bottom)
+        {
+            setOrigin(left, bottom);
+        }
+    }
+}
+
+void ALFloaterProgressView::drawShadow(LLPanel* panel)
+{
+    if (!mStudio)
+    {
+        LLFloater::drawShadow(panel);
+    }
+}
+
+void ALFloaterProgressView::draw()
+{
+    LLFloater::draw();
+    if (!mStudio) return;
+
+    static const auto accent = LLUIColorTable::instance().getColor("StudioAccent");
+    static const auto track = LLUIColorTable::instance().getColor("StudioTrack");
+    const auto alpha = getCurrentTransparency();
+    const LLColor4 rail = track.get() % alpha;
+    const LLColor4 fill = accent.get() % alpha;
+
+    // The bearing is a static XUI icon. Only this arc changes during travel.
+    gGL.pushMatrix();
+    gGL.translatef(47.f, getRect().getHeight() * .5f, 0.f);
+    gl_washer_segment_2d(24.f, 21.f, 0.f, F_TWO_PI, 72, rail, rail);
+    if (mFraction > 0.f)
+    {
+        gl_washer_segment_2d(24.f, 21.f, F_PI_BY_TWO - F_TWO_PI * mFraction,
+                             F_PI_BY_TWO, llmax(1, ll_round(72.f * mFraction)), fill, fill);
+    }
+    gGL.popMatrix();
 }
 
 void ALFloaterProgressView::setShowProgress(bool visible)

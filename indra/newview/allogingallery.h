@@ -20,6 +20,7 @@ public:
     void draw() override;
     void reshape(S32 width, S32 height, bool called_from_parent = true) override;
     void arrange();
+    LLUIImagePtr backdrop() const { return mCurrent; }
 
 private:
     struct Session;
