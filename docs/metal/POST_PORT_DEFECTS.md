@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-911 -->
+<!-- next-defect-id: PPD-912 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21995,3 +21995,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the private screenshot report before repair.
+
+## PPD-911 — Profile photo detail omits texture upload information
+
+- Status: open
+- Confirmation: source_confirmed
+- Owner: Profile photo preview
+- Discovered: 2026-12-27
+- Original reference: Owner requests full profile image on portrait click with uploader and upload date when available in the Studio design (PPD-906).
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The existing profile photo click opens LLFloaterProfileTexture. The regular texture preview reads uploader and date from optional JPEG 2000 comments.
+- Next action: Add the mockup interaction and Studio photo attribution, keeping absent and restricted metadata private and Classic unchanged.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the request before changing the profile photo preview.
