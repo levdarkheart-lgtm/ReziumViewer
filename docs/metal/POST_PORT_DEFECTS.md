@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-892 -->
+<!-- next-defect-id: PPD-902 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
