@@ -117,6 +117,7 @@ void ALFloaterScopes::onOpen(const LLSD& key)
 void ALFloaterScopes::onClose(bool app_quitting)
 {
     LLPipeline::sScopeCapture = false;
+    gPipeline.releaseScopeBuffers();
     LLFloater::onClose(app_quitting);
 }
 
@@ -374,6 +375,16 @@ void ALFloaterScopes::drawHistogram(const ALScopeData& data, EMode mode, const L
         }
     }
 
+    const F32 headroom = gPipeline.getScopeHeadroom();
+    if (headroom > 1.f)
+    {
+        // Locate reference white on the same display-relative sRGB axis.
+        const F32 relative = 1.f / headroom;
+        const F32 white = relative <= .0031308f ? relative * 12.92f :
+            1.055f * powf(relative, 1.f / 2.4f) - .055f;
+        const S32 x = plot.mLeft + ll_round(white * (plot.getWidth() - 1));
+        gl_line_2d(x, plot.mBottom, x, plot.mTop, LLColor4(1.f, .75f, .32f, .9f));
+    }
     gl_rect_2d(plot, ALSurface::well().get(), false);
 }
 
@@ -506,8 +517,8 @@ void ALFloaterScopes::updateReadouts(const ALScopeData& data)
         return;
     }
 
-    // Report the worst channel: one blown channel is a clipped pixel even when
-    // the other two have headroom, and averaging would hide it.
+    // Endpoint shares are per channel. A saturated red pixel can hit both
+    // ends without the pixel itself being black or white.
     F32 low = 0.f;
     F32 high = 0.f;
     for (S32 c = ALScopeData::CH_RED; c <= ALScopeData::CH_BLUE; ++c)
@@ -518,6 +529,8 @@ void ALFloaterScopes::updateReadouts(const ALScopeData& data)
     }
 
     LLStringUtil::format_map_t args;
+    const F32 headroom = gPipeline.getScopeHeadroom();
+    args["[RANGE]"] = headroom > 1.f ? llformat("HDR %.2f×", headroom) : "SDR";
     args["[LOW]"] = llformat("%.2f", low * 100.f);
     args["[HIGH]"] = llformat("%.2f", high * 100.f);
 

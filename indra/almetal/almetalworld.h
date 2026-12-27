@@ -3387,11 +3387,14 @@ public:
     // Point-decimate a completed display-post target into the exact RGBA8
     // CPU scope format. RGB10_A2 therefore takes its real 10-to-8-bit
     // quantization on the GPU before the nonblocking readback ring sees it.
+    // A linear EDR source can be measured relative to the submitted
+    // display ceiling. Existing SDR preview consumers keep reference white.
     std::unique_ptr<ALMetalRenderTarget> renderDisplaySample(
         const ALMetalRenderTarget& source,
         std::uint32_t width,
         std::uint32_t height,
-        std::string* error = nullptr);
+        std::string* error = nullptr,
+        float headroom = 1.f);
 
     // Read one raw-storage row/column from a completed linear final-color
     // target as float RGBA. This is intentionally synchronous for sparse CPU

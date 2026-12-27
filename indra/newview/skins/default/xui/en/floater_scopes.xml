@@ -16,11 +16,11 @@
 	</floater.string>
 	<floater.string
 	 name="clipping">
-		Crushed [LOW]%   Blown [HIGH]%   ([SAMPLES] samples)
+		[RANGE]    Low [LOW]%    High [HIGH]%&#10;[SAMPLES] samples
 	</floater.string>
 	<floater.string
 	 name="clipping_pixel">
-		Crushed [LOW]%   Blown [HIGH]%      R [R]  G [G]  B [B]
+		[RANGE]    Low [LOW]%    High [HIGH]%&#10;R [R]    G [G]    B [B]
 	</floater.string>
 	<!-- Corner labels, drawn into each pane once more than one is shown so you
 	     can tell which scope you are looking at. Kept short: the label shares
@@ -87,19 +87,19 @@
 	 left="8"
 	 top_pad="9"
 	 right="-8"
-	 height="230"
+	 height="212"
 	 background_visible="false"
 	 name="scope_plot"
-	 tool_tip="Right-click a scope to choose what it shows: a histogram, a waveform, a parade or the vectorscope." />
+	 tool_tip="Right-click to choose a scope. The amber line on an HDR histogram marks SDR white. Brighter highlights continue to the right." />
 	<text
 	 follows="left|bottom|right"
 	 layout="topleft"
 	 left="8"
 	 top_pad="8"
 	 right="-8"
-	 height="15"
+	 height="33"
 	 font="SansSerifSmall"
 	 name="scope_clipping"
-	 tool_tip="Share of sampled pixels sitting exactly on black or exactly on white in their worst channel. Measured from a point sample of the frame, so it estimates the true share rather than counting every pixel. Point at the world and this reads the value under the cursor instead."
+	 tool_tip="Low and High show the largest share in bin 0 and bin 255 among the red, green and blue channels. A saturated color can reach both. RGB values use the displayed range, with 255 at its upper limit. The plots are smoothed. The pointer reads the latest sample."
 	 value="" />
 </floater>
