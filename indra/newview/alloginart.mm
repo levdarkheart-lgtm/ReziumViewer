@@ -3,6 +3,10 @@
 #include "alloginart.h"
 #include <algorithm>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#import <Accelerate/Accelerate.h>
 
 #import <AppKit/AppKit.h>
 #import <ImageIO/ImageIO.h>
@@ -91,12 +95,13 @@ Pixels checkbox(bool checked)
         CGContextFillRect(context, CGRectMake(0, 0, 16, 16));
         CGContextSetGrayStrokeColor(context, 1, 1);
         CGContextSetLineWidth(context, 1.9);
-        CGContextSetLineCap(context, kCGLineCapRound);
-        CGContextSetLineJoin(context, kCGLineJoinRound);
         CGContextMoveToPoint(context, 3.8, 8);
         CGContextAddLineToPoint(context, 7, 4.9);
         CGContextAddLineToPoint(context, 12.4, 11.6);
         CGContextStrokePath(context);
+        CGContextSetGrayFillColor(context, 1, 1);
+        CGContextFillEllipseInRect(context, CGRectMake(2.85, 7.05, 1.9, 1.9));
+        CGContextFillEllipseInRect(context, CGRectMake(11.45, 10.65, 1.9, 1.9));
     });
 }
 
@@ -116,6 +121,45 @@ Pixels symbol(const char* name)
     for (size_t i = 0; i < result.bytes.size(); i += 4)
         result.bytes[i] = result.bytes[i+1] = result.bytes[i+2] = 255;
     return result;
+}
+
+bool reduceMotion()
+{
+    return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;
+}
+
+namespace
+{
+// Keep the guide's 5:3 photograph intact. Correct local contrast at source
+// resolution before Lanczos scaling, where a small filter is inexpensive.
+// Limit the luminance correction to avoid halos around trees and buildings.
+constexpr size_t maxPixels = 2500000;
+Pixels backdrop(Pixels source)
+{
+    const int w = source.width, h = source.height;
+    if (w < 13 || h < 13 || source.bytes.empty()) return source;
+    std::vector<uint8_t> blurred(source.bytes.size());
+    vImage_Buffer input{source.bytes.data(), size_t(h), size_t(w), size_t(4*w)};
+    vImage_Buffer low{blurred.data(), size_t(h), size_t(w), size_t(4*w)};
+    if (vImageBoxConvolve_ARGB8888(&input, &low, nullptr, 0, 0, 13, 13, nullptr, kvImageEdgeExtend) == kvImageNoError)
+    {
+        auto luminance = [](const uint8_t* p) { return (54*p[0] + 183*p[1] + 19*p[2]) >> 8; };
+        for (size_t i = 0; i < blurred.size(); i += 4)
+        {
+            auto* p = source.bytes.data() + i;
+            int y = luminance(p);
+            int detail = std::clamp((y - luminance(blurred.data() + i)) / 5, -9, 9);
+            for (int c = 0; c < 3; ++c)
+                p[c] = std::clamp(p[c] + detail + (p[c] - y) / 12, 0, 255);
+        }
+    }
+    const double scale = std::min({3., 2048. / std::max(w,h), std::sqrt(double(maxPixels) / (w*h))});
+    const int width = int(scale*w), height = int(scale*h);
+    Pixels result{width, height, std::vector<uint8_t>(4*width*height)};
+    vImage_Buffer output{result.bytes.data(), size_t(height), size_t(width), size_t(4*width)};
+    if (vImageScale_ARGB8888(&input, &output, nullptr, kvImageHighQualityResampling) != kvImageNoError) return source;
+    return result;
+}
 }
 
 Photo photo(std::span<const uint8_t> bytes)
@@ -151,9 +195,9 @@ Photo photo(std::span<const uint8_t> bytes)
         Photo result;
         if (w > 0 && h > 0 && w <= 1280 && h <= 1280)
         {
-            result.full = bitmap(w, h, [&](CGContextRef context) {
+            result.full = backdrop(bitmap(w, h, [&](CGContextRef context) {
                 CGContextDrawImage(context, CGRectMake(0, 0, w, h), image);
-            });
+            }));
             result.card = bitmap(384, 224, [&](CGContextRef context) {
                 clip(context, CGRectMake(0, 0, 384, 224), 17);
                 CGFloat scale = std::max(384. / w, 224. / h);
@@ -166,4 +210,108 @@ Photo photo(std::span<const uint8_t> bytes)
         return result;
     }
 }
+
+namespace
+{
+// Two pages of four photos, capped at 79 MiB in the viewer cache. No
+// credentials, location or counts. Change the version for a different grade,
+// crop or pixel format. Only these eight files can be replaced.
+namespace fs = std::filesystem;
+constexpr int slots = 8;
+constexpr uint32_t version = 0x524c4701;
+constexpr int cardBytes = 384 * 224 * 4;
+struct Header
+{
+    uint32_t magic, width, height, length;
+    char key[256];
+};
+std::mutex writeMutex;
+
+fs::path slotPath(const std::string& directory, int index)
+{
+    return fs::path(directory) / ("rezium-login-" + std::to_string(index) + ".bin");
 }
+
+bool matches(const Header& header, const std::string& url)
+{
+    return header.magic == version && header.length == url.size() && header.length <= sizeof(header.key) &&
+           std::memcmp(header.key, url.data(), header.length) == 0;
+}
+}
+
+Photo cachedPhoto(const std::string& directory, const std::string& url)
+{
+    if (directory.empty() || url.empty()) return {};
+    for (int i = 0; i < slots; ++i)
+    {
+        auto path = slotPath(directory, i);
+        std::error_code error;
+        auto stamp = fs::last_write_time(path, error);
+        auto now = fs::file_time_type::clock::now();
+        if (error || stamp > now || now - stamp >= std::chrono::hours(24)) continue;
+        std::ifstream input(path, std::ios::binary);
+        Header header{};
+        if (!input.read(reinterpret_cast<char*>(&header), sizeof(header)) || !matches(header, url)) continue;
+        if (!header.width || !header.height || header.width > 2048 || header.height > 2048 ||
+            header.width * header.height > maxPixels) continue;
+        const size_t size = 4 * header.width * header.height;
+        if (fs::file_size(path, error) != sizeof(header) + size + cardBytes || error) continue;
+        Photo result{{int(header.width), int(header.height), std::vector<uint8_t>(size)},
+                     {384, 224, std::vector<uint8_t>(cardBytes)}};
+        if (input.read(reinterpret_cast<char*>(result.full.bytes.data()), size) &&
+            input.read(reinterpret_cast<char*>(result.card.bytes.data()), cardBytes))
+            return result;
+    }
+    return {};
+}
+
+bool cachePhoto(const std::string& directory, const std::string& url, const Photo& image)
+{
+    const auto& full = image.full;
+    if (directory.empty() || url.empty() || url.size() > sizeof(Header::key) ||
+        full.width <= 0 || full.height <= 0 || full.width > 2048 || full.height > 2048 ||
+        size_t(full.width * full.height) > maxPixels || full.bytes.size() != 4 * full.width * full.height ||
+        image.card.width != 384 || image.card.height != 224 || image.card.bytes.size() != cardBytes) return false;
+
+    @autoreleasepool
+    {
+        Header header{version, uint32_t(full.width), uint32_t(full.height), uint32_t(url.size()), {}};
+        std::memcpy(header.key, url.data(), url.size());
+        auto data = [NSMutableData dataWithCapacity:sizeof(header) + full.bytes.size() + cardBytes];
+        [data appendBytes:&header length:sizeof(header)];
+        [data appendBytes:full.bytes.data() length:full.bytes.size()];
+        [data appendBytes:image.card.bytes.data() length:cardBytes];
+
+        // Readers see either the entire previous photo or the new one. Only
+        // writers serialize, on workers, when selecting the oldest slot.
+        std::lock_guard lock(writeMutex);
+        auto oldest = fs::file_time_type::max();
+        fs::path target;
+        for (int i = 0; i < slots; ++i)
+        {
+            auto path = slotPath(directory, i);
+            std::error_code error;
+            auto time = fs::last_write_time(path, error);
+            if (error)
+            {
+                if (oldest != fs::file_time_type::min()) target = path;
+                oldest = fs::file_time_type::min();
+                continue;
+            }
+            std::ifstream file(path, std::ios::binary);
+            Header entry{};
+            if (file.read(reinterpret_cast<char*>(&entry), sizeof(entry)) && matches(entry, url))
+            {
+                target = path;
+                break;
+            }
+            if (time < oldest)
+            {
+                oldest = time;
+                target = path;
+            }
+        }
+        return !target.empty() && [data writeToFile:[NSString stringWithUTF8String:target.c_str()] atomically:YES];
+    }
+}
+} // namespace ALLogin

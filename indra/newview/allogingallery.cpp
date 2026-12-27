@@ -4,7 +4,10 @@
 
 #include "alloginart.h"
 #include "allogindata.h"
+#include "llappviewer.h"
 #include "llbutton.h"
+#include "lldir.h"
+#include "llframetimer.h"
 #include "llcombobox.h"
 #include "llcorehttputil.h"
 #include "llfontregistry.h"
@@ -19,7 +22,6 @@
 #include "llviewertexture.h"
 #include "llweb.h"
 #include "workqueue.h"
-#include <ctime>
 
 namespace
 {
@@ -44,12 +46,21 @@ LLUIImagePtr uiImage(const Pixels& pixels, int radius = 0)
 
 LLUIImagePtr shade()
 {
-    Pixels pixels{ 1, 128, {} };
+    // Protect the description even when the guide supplies a bright sky or
+    // snow. Leave the center of the image clear.
+    Pixels pixels{ 96, 128, {} };
     for (int i = 0; i < pixels.height; ++i)
     {
-        float y     = i / 127.f;
-        float alpha = std::max(0.f, 1.f - y / .70f) * .96f + std::max(0.f, (y - .58f) / .42f) * .88f;
-        pixels.bytes.insert(pixels.bytes.end(), { 3, 10, 25, U8(255 * alpha) });
+        const float y    = i / 127.f;
+        const float edge = std::max(0.f, 1.f - y / .65f) * .94f + std::max(0.f, (y - .64f) / .36f) * .86f;
+        for (int j = 0; j < pixels.width; ++j)
+        {
+            const float x       = j / 95.f;
+            const float left    = std::clamp(1.13f - x * 1.65f, 0.f, 1.f);
+            const float caption = std::clamp((.81f - y) * 3.8f, 0.f, 1.f);
+            const float alpha   = edge + (1.f - edge) * left * caption * .56f;
+            pixels.bytes.insert(pixels.bytes.end(), { 3, 10, 25, U8(255 * alpha) });
+        }
     }
     return uiImage(pixels);
 }
@@ -135,34 +146,74 @@ struct Picture
 {
     Request      request;
     LLUIImagePtr full, card;
+    Pixels       pending;
+
+    void install(Photo& image)
+    {
+        card    = uiImage(image.card);
+        pending = std::move(image.full);
+    }
 };
+
+void download(const std::shared_ptr<Picture>& picture, const std::string& url, const std::string& directory)
+{
+    picture->request.get(url,
+                         [weak = std::weak_ptr(picture), url, directory](const LLSD::Binary& body)
+                         {
+                             if (weak.expired() || body.empty() || body.size() > 4 * 1024 * 1024)
+                                 return;
+                             auto main   = LL::WorkQueue::getInstance("mainloop");
+                             auto worker = LL::WorkQueue::getInstance("General");
+                             if (!main || !worker)
+                                 return;
+                             main->postTo(
+                                 worker,
+                                 [weak, body, directory, url]
+                                 {
+                                     auto result = std::make_shared<Photo>();
+                                     if (!weak.expired())
+                                     {
+                                         *result = photo(body);
+                                         if (!result->full.bytes.empty() && !directory.empty() && !cachePhoto(directory, url, *result))
+                                             LL_WARNS_ONCE("LoginGallery") << "Could not cache destination artwork" << LL_ENDL;
+                                     }
+                                     return result;
+                                 },
+                                 [weak](std::shared_ptr<Photo> result)
+                                 {
+                                     if (auto image = weak.lock())
+                                         image->install(*result);
+                                 });
+                         });
+}
 
 std::shared_ptr<Picture> loadPicture(const std::string& url)
 {
     auto picture = std::make_shared<Picture>();
-    if (!url.empty())
-    {
-        picture->request.get(url,
-                             [weak = std::weak_ptr(picture)](const LLSD::Binary& body)
-                             {
-                                 if (weak.expired() || body.empty() || body.size() > 4 * 1024 * 1024)
-                                     return;
-                                 auto main   = LL::WorkQueue::getInstance("mainloop");
-                                 auto worker = LL::WorkQueue::getInstance("General");
-                                 if (!main || !worker)
-                                     return;
-                                 main->postTo(
-                                     worker, [body] { return photo(body); },
-                                     [weak](Photo decoded)
-                                     {
-                                         if (auto image = weak.lock())
-                                         {
-                                             image->full = uiImage(decoded.full);
-                                             image->card = uiImage(decoded.card);
-                                         }
-                                     });
-                             });
-    }
+    if (url.empty())
+        return picture;
+    auto main   = LL::WorkQueue::getInstance("mainloop");
+    auto worker = LL::WorkQueue::getInstance("General");
+    if (!main || !worker)
+        return picture;
+
+    // Never block the UI on disk or change another running viewer's cache.
+    const std::string directory = LLAppViewer::instance()->isSecondInstance() ? "" : gDirUtilp->getCacheDir();
+    main->postTo(
+        worker, [url, directory] { return std::make_shared<Photo>(cachedPhoto(directory, url)); },
+        [weak = std::weak_ptr(picture), url, directory](std::shared_ptr<Photo> cached)
+        {
+            if (auto image = weak.lock())
+            {
+                if (cached->full.bytes.empty())
+                    download(image, url, directory);
+                else
+                {
+                    LL_DEBUGS("LoginGallery") << "Restored destination artwork from disk" << LL_ENDL;
+                    image->install(*cached);
+                }
+            }
+        });
     return picture;
 }
 } // namespace
@@ -242,15 +293,8 @@ ALLoginGallery::ALLoginGallery(LLPanelLogin& login) : mLogin(login), mSession(st
     mVisit->setLabel(login.getString("visit"));
     mVisit->setFont(mBold);
     arrange();
-    const auto now = std::time(nullptr);
-    std::tm    local{};
-    localtime_r(&now, &local);
-    char clock[6]{};
-    std::strftime(clock, sizeof(clock), "%H:%M", &local);
-    std::string online = login.getString("online");
-    LLStringUtil::replaceString(online, "[TIME]", clock);
     mSession->stats.get("https://api.secondlife.com/datafeeds/secondlife.xml",
-                        [weak = std::weak_ptr(mSession), format = std::move(online),
+                        [weak = std::weak_ptr(mSession), format = login.getString("online"),
                          unavailable = login.getString("offline_count")](const LLSD::Binary& data) mutable
                         {
                             if (auto session = weak.lock())
@@ -407,6 +451,40 @@ void ALLoginGallery::updateCards()
     mPrevious->setVisible(page.places.size() > 1);
     mNext->setVisible(page.places.size() > 1);
     mVisit->setVisible(!page.places.empty());
+    // Shape just once per selection or resize. The supplied copy can be
+    // several paragraphs long, so prefer a complete sentence over a cut line.
+    mDescription.clear();
+    if (!page.places.empty())
+    {
+        int         lines = getRect().getHeight() < 540 ? 2 : getRect().getHeight() < 680 ? 3 : 4;
+        std::string text  = page.places[page.selected].description;
+        std::replace_if(text.begin(), text.end(), [](unsigned char ch) { return ch <= 32; }, ' ');
+        LLStringUtil::trim(text);
+        const int width = std::min(mWidth, 650);
+        while (!text.empty() && mDescription.size() < lines)
+        {
+            int length = mBody->maxDrawableBytes(text, width, S32_MAX, LLFontGL::WORD_BOUNDARY_IF_POSSIBLE);
+            if (!length)
+                break;
+            auto line = text.substr(0, length);
+            LLStringUtil::trimTail(line);
+            text.erase(0, length);
+            LLStringUtil::trimHead(text);
+            if (!text.empty() && mDescription.size() + 1 == lines)
+            {
+                auto end = line.find_last_of(".!?");
+                if (end != std::string::npos)
+                    line.resize(end + 1);
+                else
+                {
+                    line.resize(mBody->maxDrawableBytes(line, width - mBody->getWidth("…"), S32_MAX, LLFontGL::WORD_BOUNDARY_IF_POSSIBLE));
+                    LLStringUtil::trimTail(line);
+                    line += "…";
+                }
+            }
+            mDescription.push_back(std::move(line));
+        }
+    }
     mSession->changed = false;
 }
 
@@ -460,21 +538,81 @@ void ALLoginGallery::arrange()
     updateCards();
 }
 
+void ALLoginGallery::drawBackdrop()
+{
+    const auto rect = getLocalRect();
+    const int  w = rect.getWidth(), h = rect.getHeight();
+    gl_rect_2d(rect, LLColor4(.09f, .16f, .26f, 1.f));
+    auto found = mSession->images.find(mSession->active().selected);
+    if (found == mSession->images.end() || w <= 0 || h <= 0)
+    {
+        mCurrent = mPreviousImage = nullptr;
+        return;
+    }
+    // Only upload a large texture once it is actually selected.
+    auto& picture = *found->second;
+    if (!picture.pending.bytes.empty())
+    {
+        picture.full    = uiImage(picture.pending);
+        picture.pending = {};
+    }
+
+    const float dt = std::clamp(LLFrameTimer::getFrameDeltaTimeF32(), 0.f, .064f);
+    mMotionCheck -= dt;
+    if (mMotionCheck <= 0)
+    {
+        mReduceMotion = reduceMotion();
+        mMotionCheck  = 1.f;
+    }
+    if (picture.full != mCurrent)
+    {
+        mPreviousImage = mCurrent;
+        mCurrent       = picture.full;
+        mTransition    = 0.f;
+    }
+    if (!mCurrent)
+    {
+        mPreviousImage = nullptr;
+        return;
+    }
+    if (mReduceMotion)
+    {
+        mTransition = 1.f;
+        mOffsetX = mOffsetY = 0.f;
+    }
+    else
+    {
+        mTransition = std::min(1.f, mTransition + dt / .42f);
+        S32 x, y;
+        LLUI::getInstance()->getMousePositionLocal(this, &x, &y);
+        float blend = 1.f - std::exp(-dt * 6.f);
+        mOffsetX += (std::clamp(2.f * x / w - 1.f, -1.f, 1.f) - mOffsetX) * blend;
+        mOffsetY += (std::clamp(2.f * y / h - 1.f, -1.f, 1.f) - mOffsetY) * blend;
+    }
+
+    // Subpixel texture coordinates move the photo behind the stationary UI.
+    // The small overscan keeps every edge covered even at the pointer limits.
+    auto drawImage = [&](const LLUIImagePtr& image, F32 opacity)
+    {
+        const F32 scale = std::max(F32(w) / image->getWidth(), F32(h) / image->getHeight()) * (mReduceMotion ? 1.f : 1.026f);
+        const F32 u = w / (image->getWidth() * scale), v = h / (image->getHeight() * scale);
+        const F32 left   = (1.f - u) * .5f + .012f * u * mOffsetX;
+        const F32 bottom = (1.f - v) * .5f + .012f * v * mOffsetY;
+        gl_draw_scaled_image(0, 0, w, h, image->getImage(), white % opacity, LLRectf(left, bottom + v, left + u, bottom));
+    };
+    if (mTransition >= 1.f)
+        mPreviousImage = nullptr;
+    if (mPreviousImage)
+        drawImage(mPreviousImage, 1.f);
+    drawImage(mCurrent, mTransition * mTransition * (3.f - 2.f * mTransition));
+}
+
 void ALLoginGallery::draw()
 {
     if (mSession->changed)
         updateCards();
-    auto       found = mSession->images.find(mSession->active().selected);
-    const auto rect  = getLocalRect();
-    gl_rect_2d(rect, LLColor4(.09f, .16f, .26f, 1.f));
-    if (found != mSession->images.end() && found->second->full && rect.getHeight() > 0)
-    {
-        const auto& image = found->second->full;
-        F32         scale = std::max(F32(rect.getWidth()) / image->getWidth(), F32(rect.getHeight()) / image->getHeight());
-        int         w = ll_round(image->getWidth() * scale), h = ll_round(image->getHeight() * scale);
-        image->draw((rect.getWidth() - w) / 2, (rect.getHeight() - h) / 2, w, h);
-    }
-    mShade->draw(rect);
+    drawBackdrop();
+    mShade->draw(getLocalRect());
     drawGuide();
     drawForm();
     LLPanel::draw();
@@ -501,13 +639,18 @@ void ALLoginGallery::drawGuide()
         LLStringUtil::replaceString(text, "[COUNT]", grouped(*entry.population));
         return text;
     };
-    const int   base    = visit.mTop;
-    const bool  compact = getRect().getHeight() < 680 || mWidth < 560;
-    const auto* heading = compact ? mTitle : mHeadline;
-    drawLabel(heading, place.name, mMargin, base + (compact ? 66 : 104), mWidth);
-    drawLabel(mBold, population(place), mMargin, base + (compact ? 31 : 62), mWidth, secondary);
-    if (!compact)
-        drawLabel(mBody, place.description, mMargin, base + 29, mWidth);
+    const bool  compact  = getRect().getHeight() < 680 || mWidth < 560;
+    const auto* heading  = compact ? mTitle : mHeadline;
+    const int   leading  = std::max(compact ? 20 : 23, int(mBody->getLineHeight()) + 3);
+    int         baseline = visit.mTop + (compact ? 24 : 30);
+    for (auto line = mDescription.rbegin(); line != mDescription.rend(); ++line)
+    {
+        drawLabel(mBody, *line, mMargin, baseline, std::min(mWidth, 650), LLColor4(.95f, .97f, 1.f, 1.f));
+        baseline += leading;
+    }
+    baseline += compact ? 7 : 10;
+    drawLabel(mBold, population(place), mMargin, baseline, mWidth, secondary);
+    drawLabel(heading, place.name, mMargin, baseline + (compact ? 34 : 45), mWidth);
     drawPrimary(mVisit);
     if (mNext->getVisible())
     {

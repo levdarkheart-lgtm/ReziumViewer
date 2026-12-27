@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace ALLogin
@@ -19,6 +20,9 @@ struct Photo
 };
 
 Photo  photo(std::span<const uint8_t> bytes);
+Photo  cachedPhoto(const std::string& directory, const std::string& url);
+bool   cachePhoto(const std::string& directory, const std::string& url, const Photo& image);
+bool   reduceMotion();
 Pixels symbol(const char* name);
 Pixels rounded(int radius);
 Pixels checkbox(bool checked);

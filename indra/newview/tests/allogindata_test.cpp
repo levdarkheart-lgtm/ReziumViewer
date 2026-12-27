@@ -2,6 +2,8 @@
 #include "../allogindata.h"
 #include "../alloginart.h"
 #include <iostream>
+#include <filesystem>
+#include <chrono>
 
 int main()
 {
@@ -66,5 +68,29 @@ int main()
     auto primary = primaryButton();
     check(primary.bytes.size() == 48 * 48 * 4 && primary.bytes[3] == 0 && primary.bytes[(24 * 48 + 24) * 4 + 3] == 255,
           "rounded primary button");
+    namespace fs = std::filesystem;
+    auto directory =
+        (fs::temp_directory_path() / ("rezium-gallery-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())))
+            .string();
+    if (!fs::create_directory(directory))
+        return 1;
+    Photo entry{ primary, { 384, 224, std::vector<uint8_t>(384 * 224 * 4, 17) } };
+    check(cachedPhoto(directory, "first").full.bytes.empty(), "cold cache");
+    check(cachePhoto(directory, "first", entry), "write photo");
+    auto hit = cachedPhoto(directory, "first");
+    check(hit.full.width == primary.width && hit.full.bytes == entry.full.bytes && hit.card.bytes == entry.card.bytes,
+          "lossless photo and card cache");
+    check(cachedPhoto(directory, "changed").full.bytes.empty(), "new artwork URL misses");
+    check(!cachePhoto(directory, "changed", {}), "failed photo is never cached");
+    auto file = fs::directory_iterator(directory)->path();
+    fs::last_write_time(file, fs::file_time_type::clock::now() - std::chrono::hours(25));
+    check(cachedPhoto(directory, "first").full.bytes.empty(), "stale photo");
+    check(cachePhoto(directory, "first", entry), "replace stale artwork");
+    fs::resize_file(file, 42);
+    check(cachedPhoto(directory, "first").full.bytes.empty(), "truncated photo");
+    for (int i = 0; i < 10; ++i)
+        check(cachePhoto(directory, std::to_string(i), entry), "rotate photo");
+    check(std::distance(fs::directory_iterator(directory), fs::directory_iterator()) == 8, "bounded cache");
+    fs::remove_all(directory);
     return failed != 0;
 }

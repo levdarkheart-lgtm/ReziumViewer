@@ -34,6 +34,7 @@ private:
     void select(int index);
     void visit();
     void updateCards();
+    void drawBackdrop();
     void drawGuide();
     void drawForm();
     void drawPrimary(LLButton* button);
@@ -41,12 +42,16 @@ private:
     LLPanelLogin&            mLogin;
     std::shared_ptr<Session> mSession;
     std::vector<Field>       mFields;
+    std::vector<std::string> mDescription;
     std::array<LLButton*, 5> mTabs{};
     std::array<LLButton*, 4> mCards{};
     LLButton *               mVisit{}, *mPrevious{}, *mNext{};
     LLRect                   mForm;
     int                      mColumns{}, mWidth{}, mMargin{}, mCardHeight{};
     const LLFontGL *         mSmall{}, *mBody{}, *mHeadline{}, *mTitle{}, *mBold{};
+    LLUIImagePtr             mCurrent, mPreviousImage;
+    F32                      mOffsetX{}, mOffsetY{}, mTransition{}, mMotionCheck{};
+    bool                     mReduceMotion{};
     LLUIImagePtr             mGlass, mField, mShade, mPrimary, mChecked, mUnchecked;
     LLUIImagePtr             mPerson, mLock, mHouse, mGlobe, mArrow;
 };
