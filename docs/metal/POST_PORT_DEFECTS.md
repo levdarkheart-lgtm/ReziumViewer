@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-902 -->
+<!-- next-defect-id: PPD-903 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21829,3 +21829,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded before changing the control. This is separate from Neutral automatic exposure.
 - 2026-12-27 · Match the native and inherited minimum of 2. Use hundredths for the reset value and keep presets unchanged.
+
+## PPD-902 — Studio reuses the sign-in heading during logout
+
+- Status: open
+- Confirmation: source_confirmed
+- Owner: Studio progress view
+- Discovered: 2026-12-27
+- Original reference: Review of all sign-in caption states after the 70453 composition was rejected.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLAppViewer uses setShowProgress, setProgressPercent and setProgressString at shutdown. LLViewerWindow forwards these to the same progress view. Its Studio title was set once to Signing in.
+- Next action: Distinguish the sign-in caption from the shutdown heading, preserving both progress signals and the Classic view.
+- Verification: Source trace. No live logout screenshot.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded before changing the heading. The sign-in completion gate is independent of shutdown progress.

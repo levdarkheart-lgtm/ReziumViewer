@@ -4087,6 +4087,12 @@
       "title": "AgX white point offers inactive values and rounds its own default",
       "status": "ready_for_owner",
       "next_action": "Check AgX white point, reset and operator switching with a saved Look."
+    },
+    {
+      "id": "PPD-902",
+      "title": "Studio reuses the sign-in heading during logout",
+      "status": "open",
+      "next_action": "Distinguish the sign-in caption from the shutdown heading, preserving both progress signals and the Classic view."
     }
   ]
 }
