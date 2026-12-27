@@ -228,14 +228,14 @@ bool LLStatusBar::postBuild()
 
     mMusicButton = getChild<LLButton>("parcel_music_btn");
     mMusicButton->setEnabled(false);
-    mMusicButton->setClickedCallback([this](void*)
+    mMusicButton->setClickedCallback([this](LLUICtrl*, const LLSD&)
     {
         mPanelNearByMedia->toggleParcelMusic();
         refreshMusicButton();
     });
     mMediaButton = getChild<LLButton>("media_toggle_btn");
     mMediaButton->setToolTip(getString("nearby_media_tooltip"));
-    mMediaButton->setClickedCallback([this](void*) { toggleNearbyMedia(); });
+    mMediaButton->setClickedCallback([this](LLUICtrl*, const LLSD&) { toggleNearbyMedia(); });
 
     // Built here rather than on first hover, unlike the other five. Its
     // constructor is the only thing in the viewer listening for
