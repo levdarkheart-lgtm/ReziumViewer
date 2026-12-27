@@ -5125,7 +5125,15 @@ void LLAppViewer::userQuit()
     }
     else
     {
-        LLNotificationsUtil::add("ConfirmQuit");
+        // A single Command-Q can reach both the menu shortcut and the
+        // Cocoa application quit event. Reuse an outstanding modal without
+        // retaining it or suppressing a later request after cancellation.
+        static std::weak_ptr<LLNotification> confirmation;
+        if (auto pending = confirmation.lock(); pending && pending->isActive())
+        {
+            return;
+        }
+        confirmation = LLNotificationsUtil::add("ConfirmQuit");
     }
 }
 
