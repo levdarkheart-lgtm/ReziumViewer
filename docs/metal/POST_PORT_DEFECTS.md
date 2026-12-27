@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-890 -->
+<!-- next-defect-id: PPD-891 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21607,3 +21607,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the two owner captures and verified the historical and live icon bindings before repair. The unknown sender is distinct from an unresolved inventory item.
+
+## PPD-890 — Studio friend status portrait stays grey while loading
+
+- Status: investigating
+- Confirmation: reported
+- Owner: Avatar icon controls and UI image lifetime
+- Discovered: 2026-12-27
+- Original reference: Owner observed a grey disc for several seconds before the portrait appeared on a 70422 offline notice. Supplied screenshot shows the later image. Requested reuse across Friends and notifications.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The shared ID map can remember a UUID for 25 hours. Downloadable icons are excluded from permanent UI retention. A hidden control drops its image reference and the texture list can prune unused entries. The owner did not capture a specific eviction or network miss.
+- Next action: Keep recent Studio portraits available within a small budget and show a local fallback during cold loads. Preserve normal fetching, cache expiry, privacy and shutdown.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the online/offline notification delay and shared avatar control path before implementation. Distinguish the eventual image from the reported grey interval.

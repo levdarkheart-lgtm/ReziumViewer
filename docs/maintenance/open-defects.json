@@ -4015,6 +4015,12 @@
       "title": "Square legacy sender icon in Studio nearby chat history",
       "status": "investigating",
       "next_action": "Align the unknown sender fallback with Studio speech badges without changing sender classification, profile actions, persisted chat or Classic."
+    },
+    {
+      "id": "PPD-890",
+      "title": "Studio friend status portrait stays grey while loading",
+      "status": "investigating",
+      "next_action": "Keep recent Studio portraits available within a small budget and show a local fallback during cold loads. Preserve normal fetching, cache expiry, privacy and shutdown."
     }
   ]
 }
