@@ -5,6 +5,7 @@
      mouse_opaque="false">
   <menu_item_check
    label="Sort by Name"
+   tool_tip="Show all matching friends in alphabetical order."
    name="sort_name">
       <menu_item_check.on_click
        function="People.Friends.ViewSort.Action"
@@ -15,6 +16,7 @@
   </menu_item_check>
   <menu_item_check
    label="Sort by Status"
+   tool_tip="Show all matching friends with online friends first, then sort each group by name."
    name="sort_status">
       <menu_item_check.on_click
        function="People.Friends.ViewSort.Action"

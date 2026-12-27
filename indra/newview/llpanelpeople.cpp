@@ -111,7 +111,7 @@ protected:
 };
 
 /** Compares avatar items by online status, then by name */
-class LLAvatarItemStatusComparator : public LLAvatarItemComparator
+class LLAvatarItemStatusComparator : public LLAvatarItemNameComparator
 {
 public:
     LLAvatarItemStatusComparator() {};
@@ -126,18 +126,7 @@ protected:
         bool online1 = at.isBuddyOnline(item1->getAvatarId());
         bool online2 = at.isBuddyOnline(item2->getAvatarId());
 
-        if (online1 == online2)
-        {
-            std::string name1 = item1->getAvatarName();
-            std::string name2 = item2->getAvatarName();
-
-            LLStringUtil::toUpper(name1);
-            LLStringUtil::toUpper(name2);
-
-            return name1 < name2;
-        }
-
-        return online1 > online2;
+        return online1 != online2 ? online1 : LLAvatarItemNameComparator::doCompare(item1, item2);
     }
 };
 
@@ -169,11 +158,16 @@ public:
 protected:
     virtual bool doCompare(const LLAvatarListItem* item1, const LLAvatarListItem* item2) const
     {
-        const LLVector3d& me_pos = gAgent.getPositionGlobal();
-        const LLVector3d& item1_pos = mAvatarsPositions.find(item1->getAvatarId())->second;
-        const LLVector3d& item2_pos = mAvatarsPositions.find(item2->getAvatarId())->second;
+        // A position update can precede removal of the old rows on draw.
+        const auto first = mAvatarsPositions.find(item1->getAvatarId());
+        const auto second = mAvatarsPositions.find(item2->getAvatarId());
+        if (first == mAvatarsPositions.end() || second == mAvatarsPositions.end())
+        {
+            return first != mAvatarsPositions.end();
+        }
 
-        return dist_vec_squared(item1_pos, me_pos) < dist_vec_squared(item2_pos, me_pos);
+        const LLVector3d& me_pos = gAgent.getPositionGlobal();
+        return dist_vec_squared(first->second, me_pos) < dist_vec_squared(second->second, me_pos);
     }
 private:
     id_to_pos_map_t mAvatarsPositions;
@@ -225,18 +219,7 @@ protected:
         F64 arr_time1 = LLRecentPeople::instance().getArrivalTimeByID(item1->getAvatarId());
         F64 arr_time2 = LLRecentPeople::instance().getArrivalTimeByID(item2->getAvatarId());
 
-        if (arr_time1 == arr_time2)
-        {
-            std::string name1 = item1->getAvatarName();
-            std::string name2 = item2->getAvatarName();
-
-            LLStringUtil::toUpper(name1);
-            LLStringUtil::toUpper(name2);
-
-            return name1 < name2;
-        }
-
-        return arr_time1 > arr_time2;
+        return arr_time1 != arr_time2 ? arr_time1 > arr_time2 : LLAvatarItemNameComparator::doCompare(item1, item2);
     }
 };
 
@@ -677,6 +660,7 @@ bool LLPanelPeople::postBuild()
     mMiniMap->setToolTipHintMsg(LLTrans::getString("MinimapToolTipHintMsg"));
     mMiniMap->setAltToolTipHintMsg(LLTrans::getString("MinimapAltToolTipHintMsg"));
 
+    mNearbyDelFriendBtn = nearby_tab->getChild<LLUICtrl>("nearby_del_btn");
     mNearbyGearBtn = nearby_tab->getChild<LLButton>("gear_btn");
     mNearbyAddFriendBtn = nearby_tab->getChild<LLButton>("add_friend_btn");
 
@@ -687,6 +671,7 @@ bool LLPanelPeople::postBuild()
     mRecentList->setNoFilteredItemsMsg(getString("no_filtered_recent_people"));
     mRecentList->setShowIcons("RecentListShowIcons");
 
+    mRecentDelFriendBtn = recent_tab->getChild<LLUICtrl>("recent_del_btn");
     mRecentGearBtn = recent_tab->getChild<LLButton>("gear_btn");
     mRecentAddFriendBtn = recent_tab->getChild<LLButton>("add_friend_btn");
 
@@ -982,38 +967,25 @@ void LLPanelPeople::updateButtons()
             is_self = gAgent.getID() == selected_id;
         }
 
+        if (nearby_tab_active)
         {
-            if(nearby_tab_active)
-            {
-// [RLVa:KB] - Checked: RLVa-1.2.0
-                mNearbyAddFriendBtn->setEnabled(item_selected && !is_friend && !is_self && (RlvActions::canShowName(RlvActions::SNC_DEFAULT, selected_id)));
-// [/RLBa:KB]
-                mNearbyGearBtn->setEnabled(multiple_selected);
-            }
-
-            if (friends_tab_active)
-            {
-                mFriendsDelFriendBtn->setEnabled(multiple_selected);
-                mFriendsGearBtn->setEnabled(multiple_selected);
-            }
-
-            if (recent_tab_active)
-            {
-                mRecentAddFriendBtn->setEnabled(item_selected && !is_friend && !is_self);
-                mRecentGearBtn->setEnabled(multiple_selected);
-            }
+            mNearbyAddFriendBtn->setEnabled(item_selected && !is_friend && !is_self &&
+                RlvActions::canShowName(RlvActions::SNC_DEFAULT, selected_id));
+            mNearbyDelFriendBtn->setEnabled(LLPanelPeopleMenus::canRemoveFriends(selected_uuids));
+            mNearbyGearBtn->setEnabled(multiple_selected);
+        }
+        else if (friends_tab_active)
+        {
+            mFriendsDelFriendBtn->setEnabled(LLPanelPeopleMenus::canRemoveFriends(selected_uuids));
+            mFriendsGearBtn->setEnabled(multiple_selected);
+        }
+        else if (recent_tab_active)
+        {
+            mRecentAddFriendBtn->setEnabled(item_selected && !is_friend && !is_self);
+            mRecentDelFriendBtn->setEnabled(LLPanelPeopleMenus::canRemoveFriends(selected_uuids));
+            mRecentGearBtn->setEnabled(multiple_selected);
         }
     }
-
-// [RLVa:KB] - Checked: RLVa-1.2.0
-    if ( (nearby_tab_active) && (RlvActions::isRlvEnabled()) && (!RlvActions::canShowName(RlvActions::SNC_DEFAULT)) )
-    {
-        bool fCanShowNames = true;
-        std::for_each(selected_uuids.begin(), selected_uuids.end(), [&fCanShowNames](const LLUUID& idAgent) { fCanShowNames &= RlvActions::canShowName(RlvActions::SNC_DEFAULT, idAgent); });
-        if (!fCanShowNames)
-            item_selected = multiple_selected = false;
-    }
-// [/RLBa:KB]
 }
 
 const std::string& LLPanelPeople::getActiveTabName() const
@@ -1339,6 +1311,11 @@ void LLPanelPeople::onDeleteFriendButtonClicked()
     uuid_vec_t selected_uuids;
     getCurrentItemIDs(selected_uuids);
 
+    // Revalidate at commit in case a relationship changed since selection.
+    if (!LLPanelPeopleMenus::canRemoveFriends(selected_uuids))
+    {
+        return;
+    }
     if (selected_uuids.size() == 1)
     {
         LLAvatarActions::removeFriendDialog( selected_uuids.front() );
@@ -1431,13 +1408,22 @@ void LLPanelPeople::onFriendsViewSortMenuItemClicked(const LLSD& userdata)
 {
     std::string chosen_item = userdata.asString();
 
-    if (chosen_item == "sort_name")
+    if (chosen_item == "sort_name" || chosen_item == "sort_status")
     {
-        setSortOrder(mAllFriendList, E_SORT_BY_NAME);
-    }
-    else if (chosen_item == "sort_status")
-    {
-        setSortOrder(mAllFriendList, E_SORT_BY_STATUS);
+        // Online is a separate, alphabetical subset. Show the start of the
+        // sorted roster even when Online alone fills the viewport. Only an
+        // explicit menu action may reopen All or move the scroll position.
+        setSortOrder(mAllFriendList, chosen_item == "sort_name" ? E_SORT_BY_NAME : E_SORT_BY_STATUS);
+        if (mAllFriendList->filterHasMatches())
+        {
+            setAccordionCollapsedByUser(mFriendsAllTab, false);
+            showAccordion(mFriendsAllTab, true);
+            mFriendsAccordion->arrange();
+            mAllFriendList->goToTop();
+            LLRect visible = mFriendsAllTab->calcScreenRect();
+            visible.mBottom = llmax(visible.mBottom, visible.mTop - mFriendsAccordion->getRect().getHeight());
+            mFriendsAccordion->notifyParent(LLSD().with("scrollToShowRect", visible.getValue()));
+        }
     }
     else if (chosen_item == "view_icons")
     {
@@ -1467,8 +1453,9 @@ void LLPanelPeople::onFriendsViewSortMenuItemClicked(const LLSD& userdata)
         mAllFriendList->handleDisplayNamesOptionChanged();
         mOnlineFriendList->setShowCompleteName(!hide_usernames);
         mOnlineFriendList->handleDisplayNamesOptionChanged();
+        showFriendsAccordionsIfNeeded();
     }
-    }
+}
 
 void LLPanelPeople::onGroupsViewSortMenuItemClicked(const LLSD& userdata)
 {
@@ -1511,6 +1498,18 @@ void LLPanelPeople::onNearbyViewSortMenuItemClicked(const LLSD& userdata)
 
         mNearbyList->setShowCompleteName(!hide_usernames);
         mNearbyList->handleDisplayNamesOptionChanged();
+    }
+    else if (chosen_item == "color_nearby")
+    {
+        gSavedSettings.setBOOL("AlchemyNearbyColorize", !gSavedSettings.getBOOL("AlchemyNearbyColorize"));
+        // Nearby uses ignore_online_status. Reapply that same style to the
+        // existing rows without rebuilding them or dropping selection.
+        std::vector<LLPanel*> items;
+        mNearbyList->getItems(items);
+        for (auto* panel : items)
+        {
+            static_cast<LLAvatarListItem*>(panel)->setState(LLAvatarListItem::IS_ONLINE);
+        }
     }
     else if (chosen_item == "click_im")
     {

@@ -2,17 +2,12 @@
 <context_menu
  layout="topleft"
  name="Multi-Selected People Context Menu">
+    <!-- Keep the inactive single-person labels for translated overlays. -->
     <menu_item_call
      enabled="false"
      label="Add Friends"
      layout="topleft"
-     name="add_friends">
-        <on_click
-         function="Avatar.AddFriends" />
-        <on_enable
-         function="Avatar.EnableItem"
-         parameter="can_add" />
-    </menu_item_call>
+     name="add_friends" />
     <menu_item_call
      label="Remove Friends"
      layout="topleft"
@@ -45,24 +40,12 @@
      enabled="false"
      label="Share"
      layout="topleft"
-     name="share">
-        <on_click
-         function="Avatar.Share" />
-        <on_enable
-         function="Avatar.EnableItem"
-         parameter="can_share" />
-    </menu_item_call>
+     name="share" />
     <menu_item_call
      enabled="false"
      label="Pay"
      layout="topleft"
-     name="pay">
-        <on_click
-         function="Avatar.Pay" />
-        <on_enable
-         function="Avatar.EnableItem"
-         parameter="can_pay" />
-    </menu_item_call>
+     name="pay" />
     <menu_item_call
     label="Offer Teleport"
     name="offer_teleport">

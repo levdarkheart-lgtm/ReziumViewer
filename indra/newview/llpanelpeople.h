@@ -170,6 +170,8 @@ private:
     LLButton*               mNearbyAddFriendBtn = nullptr;
     LLButton*               mRecentAddFriendBtn = nullptr;
     LLUICtrl*               mFriendsDelFriendBtn = nullptr;
+    LLUICtrl*               mNearbyDelFriendBtn = nullptr;
+    LLUICtrl*               mRecentDelFriendBtn = nullptr;
 
     LLTextBox*              mGroupCountText = nullptr;
     LLTextBox*              mNearbyCountText = nullptr;

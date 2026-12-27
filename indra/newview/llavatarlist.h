@@ -141,6 +141,7 @@ private:
     bool mShowDistance;
     bool mDirty;
     bool mNeedUpdateNames;
+    bool mPendingNameSort = false;
     bool mShowIcons;
     bool mShowInfoBtn;
     bool mShowProfileBtn;
