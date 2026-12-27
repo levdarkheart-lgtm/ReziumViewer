@@ -802,6 +802,7 @@ void LLFloaterPreference::onAddSkin()
 
 void LLFloaterPreference::onAddSkinCallback(const std::vector<std::string>& filenames)
 {
+    if (filenames.empty()) return;
     const std::string& package = filenames[0];
     auto zip = std::make_unique<ALUnZip>(package);
     if (zip->isValid())
@@ -895,39 +896,17 @@ void LLFloaterPreference::callbackRemoveSkin(const LLSD& notification, const LLS
     }
 }
 
-void LLFloaterPreference::callbackApplySkin(const LLSD& notification, const LLSD& response)
-{
-    S32 option = LLNotificationsUtil::getSelectedOption(notification, response);
-    switch (option)
-    {
-        case 0: // Yes
-            gSavedSettings.setBOOL("ResetUserColorsOnLogout", true);
-            break;
-        case 1: // No
-            gSavedSettings.setBOOL("ResetUserColorsOnLogout", false);
-            break;
-        case 2: // Cancel
-            gSavedSettings.setString("SkinCurrent", sSkin);
-            reloadSkinList();
-            break;
-        default:
-            LL_WARNS() << "Unhandled option! How could this be?" << LL_ENDL;
-            break;
-    }
-}
-
 void LLFloaterPreference::onApplySkin()
 {
     LLScrollListCtrl* skin_list = findChild<LLScrollListCtrl>("skin_list");
     if (skin_list && mUserSkins.contains(skin_list->getSelectedValue().asString()))
     {
-        gSavedSettings.setString("SkinCurrent", skin_list->getSelectedValue().asString());
-        reloadSkinList();
-    }
-    if (sSkin != gSavedSettings.getString("SkinCurrent"))
-    {
-        LLNotificationsUtil::add("ChangeSkin", LLSD(), LLSD(),
-                                 boost::bind(&LLFloaterPreference::callbackApplySkin, this, _1, _2));
+        // The metadata view stages the same choice as the preview tiles.
+        // Leave the user's personal color overrides intact on every switch.
+        showThemeSelection(skin_list->getSelectedValue().asString());
+        getChildView("theme_details")->setVisible(false);
+        getChildView("theme_styles")->setVisible(true);
+        getChild<LLButton>("theme_library")->setToggleState(false);
     }
 }
 

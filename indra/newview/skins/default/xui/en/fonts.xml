@@ -274,7 +274,6 @@
         </style>
     </font>
 
-    <!-- Use the installed macOS face only for the opt-in login view. -->
     <!-- Local macOS faces. The override prepends these files to the
          normal UI chain, leaving glyph fallback and font sizes intact. -->
     <font name="StudioText" user_selectable="false" font_hinting="light">
@@ -292,6 +291,7 @@
         </style>
     </font>
 
+    <!-- Use the installed macOS face only for the opt-in login view. -->
     <font name="Login" user_selectable="false" font_hinting="light">
         <size name="Small" size="10"/>
         <size name="Medium" size="12"/>

@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <textures version="101">
-  <texture name="Accordion_ArrowClosed_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
-  <texture name="Accordion_ArrowClosed_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
-  <texture name="Accordion_ArrowOpened_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
-  <texture name="Accordion_ArrowOpened_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="Accordion_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="Accordion_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
   <texture name="Accordion_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
@@ -30,8 +26,6 @@
   <texture name="ComboButton_Off" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
   <texture name="ComboButton_On" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
   <texture name="ComboButton_Selected" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
-  <texture name="ComboButton_UpOff" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
-  <texture name="ComboButton_UpSelected" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
   <texture name="DropDown_Disabled" file_name="chrome/drop-disabled.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
   <texture name="DropDown_Off" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
   <texture name="DropDown_On" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />

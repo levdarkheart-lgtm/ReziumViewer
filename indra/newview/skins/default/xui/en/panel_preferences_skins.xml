@@ -39,7 +39,7 @@
   </text>
   <!-- Chooser -->
   <scroll_list
-   height="225"
+   height="206"
    follows="left|top"
    layout="topleft"
    left="40"
@@ -149,7 +149,7 @@
    name="skin_compatibility_label"
    top_pad="2"
    width="90"
-   value="Compatiblity:" />
+   value="Compatibility:" />
   <text
    type="string"
    length="1"

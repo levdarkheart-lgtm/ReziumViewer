@@ -2319,6 +2319,7 @@ if(AL_BUILD_VIEWER)
         ${studio_assets}
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/textures.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/fonts.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/strings.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/Info-AlchemySDL.plist"
         "${CMAKE_CURRENT_SOURCE_DIR}/English.lproj/InfoPlist.strings"
         "${CMAKE_CURRENT_SOURCE_DIR}/rezium.icns"
