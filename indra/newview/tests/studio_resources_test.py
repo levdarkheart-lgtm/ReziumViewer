@@ -264,6 +264,37 @@ class StudioResources(unittest.TestCase):
             for layer in (STUDIO, MIDNIGHT):
                 self.assertTrue((layer / png).is_file(), (key, layer))
 
+    def test_shared_scope_layout(self):
+        scope = ET.parse(DEFAULT / XUI / "floater_scopes.xml").getroot()
+        label = scope.find("text[@name='scope_layout_label']")
+        menu = scope.find("combo_box[@name='scope_layout']")
+        log = scope.find("check_box[@name='scope_log']")
+        menu_right = int(label.get("left")) + int(menu.get("left_delta")) + int(menu.get("width"))
+        log_left = int(scope.get("min_width")) + int(log.get("right")) - int(log.get("width"))
+        self.assertGreaterEqual(log_left - menu_right, 8)
+        for key in ("clipping", "clipping_pixel"):
+            lines = scope.find(f"floater.string[@name='{key}']").text.strip().splitlines()
+            self.assertEqual(len(lines), 2)
+            for field in ("[RANGE]", "[LOW]", "[HIGH]"):
+                self.assertIn(field, lines[0])
+
+    def test_agx_white_slider_can_represent_its_reset_value(self):
+        panel = ET.parse(DEFAULT / XUI / "panel_lightbox_look.xml")
+        row = panel.find(".//setting_row[@control_name='RenderTonemapAgxWhite']")
+        settings = ET.parse(SKINS.parent / "app_settings/settings_alchemy.xml")
+        items = list(settings.find("map"))
+        key = next(i for i, el in enumerate(items) if el.text == row.get("control_name"))
+        setting = list(items[key + 1])
+        value = next(i for i, el in enumerate(setting) if el.text == "Value")
+        default = float(setting[value + 1].text)
+        minimum = float(row.get("min_val"))
+        self.assertEqual(minimum, 2.)  # Native AgX shoulder clamps white at two.
+        self.assertLessEqual(minimum, default)
+        self.assertLessEqual(default, float(row.get("max_val")))
+        steps = (default - minimum) / float(row.get("increment"))
+        self.assertAlmostEqual(steps, round(steps))
+        self.assertAlmostEqual(default, round(default, int(row.get("decimal_digits"))))
+
     def test_shared_contracts(self):
         def layout(name):
             return ET.parse(STUDIO / XUI / name).getroot()
