@@ -1061,6 +1061,11 @@ void LLTeleportHistoryPanel::onGearMenuAction(const LLSD& userdata)
 {
     std::string command_name = userdata.asString();
 
+    if ("clear_history" == command_name)
+    {
+        onRemoveSelected(); // Keep the existing confirmation dialog.
+        return;
+    }
     if ("expand_all" == command_name)
     {
         auto tabs_cnt = mItemContainers.size();

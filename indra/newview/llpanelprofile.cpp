@@ -853,6 +853,8 @@ void LLPanelProfileSecondLife::onOpen(const LLSD& key)
         mStudioHeader->getChildView("studio_message")->setVisible(!own_profile);
         mStudioHeader->getChildView("studio_friend")->setVisible(!own_profile);
         childSetVisible("studio_empty_groups", false);
+        childSetVisible("studio_empty_icon", false);
+        mGroupList->setVisible(true);
         childSetVisible("studio_rights", false);
     }
 
@@ -1029,6 +1031,8 @@ void LLPanelProfileSecondLife::processProfileProperties(const LLAvatarData* avat
     if (mStudioHeader && !getSelfProfile())
     {
         childSetVisible("studio_empty_groups", mGroups.empty());
+        childSetVisible("studio_empty_icon", mGroups.empty());
+        mGroupList->setVisible(!mGroups.empty());
         getChild<LLUICtrl>("group_label")->setValue(getString("studio_groups") +
             (mGroups.empty() ? std::string() : "  " + std::to_string(mGroups.size())));
     }
@@ -1811,7 +1815,7 @@ void LLPanelProfileSecondLife::onShowAgentPermissionsDialog()
 
 void LLPanelProfileSecondLife::onShowAgentProfileTexture()
 {
-    if (!getIsLoaded())
+    if (!getIsLoaded() || (mStudioHeader && mSecondLifePic->getImageAssetId().isNull()))
     {
         return;
     }

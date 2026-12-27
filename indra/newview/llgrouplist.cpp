@@ -302,15 +302,15 @@ void LLGroupList::setGroups(const std::map< std::string,LLUUID> group_list)
 
 void LLGroupList::addNewItem(const LLUUID& id, const std::string& name, const LLUUID& icon_id, EAddPosition pos, bool visible_in_profile)
 {
-    LLGroupListItem* item = new LLGroupListItem(mForAgent, mShowIcons,
-        getParent() && getParent()->getName() == "studio_profile_groups");
+    const bool profile_row = !mShowIcons && getParent() && getParent()->getName() == "studio_profile_groups";
+    LLGroupListItem* item = new LLGroupListItem(mForAgent, mShowIcons, profile_row);
 
     item->setGroupID(id);
     item->setName(name, mNameFilter);
     item->setGroupIconID(icon_id);
 
     item->getChildView("info_btn")->setVisible( false);
-    item->getChildView("profile_btn")->setVisible( false);
+    item->getChildView("profile_btn")->setVisible(profile_row && id.notNull());
     item->getChildView("notices_btn")->setVisible(false);
     item->setGroupIconVisible(mShowIcons);
     if (!mShowIcons)
@@ -531,7 +531,7 @@ void LLGroupListItem::onMouseLeave(S32 x, S32 y, MASK mask)
 {
     getChildView("hovered_icon")->setVisible( false);
     mInfoBtn->setVisible(false);
-    mProfileBtn->setVisible(false);
+    mProfileBtn->setVisible(mGroupID.notNull() && findChildView("group_badge", false));
     mNoticesBtn->setVisible(false);
     if (mVisibilityHideBtn)
     {
@@ -592,7 +592,10 @@ void LLGroupListItem::setGroupIconVisible(bool visible)
 
 void LLGroupListItem::setVisibleInProfile(bool visible)
 {
-    mGroupNameBox->setColor(LLUIColorTable::instance().getColor((visible ? "GroupVisibleInProfile" : "GroupHiddenInProfile"), LLColor4::red).get());
+    const bool studio = findChildView("group_badge", false) != nullptr;
+    const char* token = studio ? (visible ? "StudioInk" : "StudioSecondary") :
+                                 (visible ? "GroupVisibleInProfile" : "GroupHiddenInProfile");
+    mGroupNameBox->setColor(LLUIColorTable::instance().getColor(token, LLColor4::red).get());
 }
 
 //////////////////////////////////////////////////////////////////////////

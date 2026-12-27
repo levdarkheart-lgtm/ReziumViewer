@@ -90,6 +90,7 @@ private:
     void onFilterEdit(const std::string& search_string, bool force_filter);
     void onTabSelected();
     void updateSelectionActions();
+    void updateTabToolbar();
     bool canUseSelection() const;
 
     void onTeleportButtonClicked();

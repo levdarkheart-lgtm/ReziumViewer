@@ -21,12 +21,12 @@
         <layout_panel name="basics_panel" layout="topleft" auto_resize="false" user_resize="false" height="96" follows="all">
             <text name="details_title" layout="topleft" left="0" top="0" width="168" height="22" value="Details" font="SansSerifLargeBold" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|top" />
             <text name="joined" layout="topleft" left="0" top="31" width="168" height="20" value="Joined Second Life" font="SansSerifSmall" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" />
-            <text name="sl_birth_date" layout="topleft" left="0" top="49" width="172" height="20" value="" font="SansSerif" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|top" />
+            <text name="sl_birth_date" layout="topleft" left="0" top="49" width="172" height="20" value="" font="SansSerif" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|top" font.size="Medium" />
             <text name="user_age" layout="topleft" left="0" top="68" width="172" height="20" value="" font="SansSerifSmall" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" />
         </layout_panel>
         <layout_panel name="account_layout" layout="topleft" auto_resize="false" user_resize="false" height="65" follows="all">
             <text name="account_label" layout="topleft" left="0" top="0" width="168" height="20" value="Account" font="SansSerifSmall" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" />
-            <text name="account_info" value="" follows="left|top|right" layout="topleft" word_wrap="true" left="0" top="18" width="172" height="43" font="SansSerif" use_ellipses="true" />
+            <text name="account_info" value="" follows="left|top|right" layout="topleft" word_wrap="true" left="0" top="18" width="172" height="43" font="SansSerif" use_ellipses="true" font.size="Medium" />
         </layout_panel>
         <layout_panel name="studio_key" layout="topleft" auto_resize="false" user_resize="false" height="57" follows="all">
             <text name="key_label" layout="topleft" left="0" top="0" width="160" height="20" value="Avatar key" font="SansSerifSmall" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" />
@@ -78,7 +78,7 @@
     </layout_stack>
     <layout_stack name="main_stack" follows="all" layout="topleft" animate="false" orientation="vertical" top="15" left="4" right="-216" bottom="-5" border_size="0">
         <layout_panel name="about_panel" follows="all" layout="topleft" height="156" auto_resize="true" user_resize="false">
-            <text_editor name="sl_description_edit" trusted_content="false" always_show_icons="true" commit_on_focus_lost="false" enabled="false" follows="all" layout="topleft" bg_readonly_color="Transparent" border_visible="false" font="SansSerif" h_pad="0" max_length="65000" parse_urls="true" word_wrap="true" show_emoji_helper="true" use_color="true" left="0" top="28" right="-1" bottom="-8" v_pad="1" />
+            <text_editor name="sl_description_edit" trusted_content="false" always_show_icons="true" commit_on_focus_lost="false" enabled="false" follows="all" layout="topleft" bg_readonly_color="Transparent" border_visible="false" font="SansSerif" h_pad="0" max_length="65000" parse_urls="true" word_wrap="true" show_emoji_helper="true" use_color="true" left="0" top="28" right="-1" bottom="-8" v_pad="1" font.size="Medium" line_spacing.pixels="3" />
             <text name="studio_about" layout="topleft" left="0" top="0" width="190" height="22" value="About" font="SansSerifLargeBold" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|top" />
         </layout_panel>
         <layout_panel name="about_buttons_panel" follows="all" layout="topleft" height="34" auto_resize="false" user_resize="false">
@@ -87,9 +87,10 @@
         </layout_panel>
         <layout_panel name="studio_profile_groups" follows="all" layout="topleft" height="169" auto_resize="true" user_resize="false">
             <text name="group_label" value="Groups" follows="left|top|right" layout="topleft" top="15" left="0" right="-1" height="23" font="SansSerifLargeBold" />
-            <group_list name="group_list" follows="all" layout="topleft" border_visible="false" color="Transparent" for_agent="false" top="43" left="0" right="-1" bottom="-1" bg_visible="false" />
+            <group_list show_selection_border="false" name="group_list" follows="all" layout="topleft" border_visible="false" color="Transparent" for_agent="false" top="43" left="0" right="-1" bottom="-1" />
             <panel name="groups_rule" layout="topleft" background_visible="true" bg_alpha_color="StudioChatRule" bg_opaque_color="StudioChatRule" mouse_opaque="false" top="0" left="0" right="-1" height="1" follows="left|top|right" />
-            <text name="studio_empty_groups" layout="topleft" left="0" top="55" width="300" height="20" value="No public groups to show." font="SansSerif" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" visible="false" />
+            <icon name="studio_empty_icon" layout="topleft" left="0" top="47" width="32" height="32" image_name="StudioGroup" color="StudioSecondary" visible="false" />
+            <text name="studio_empty_groups" layout="topleft" left="42" top="54" width="300" height="20" value="No public groups to show." font="SansSerif" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|top" visible="false" />
         </layout_panel>
     </layout_stack>
     <panel name="studio_identity" layout="topleft" top="0" left="0" width="650" height="120" follows="left|right|top">
@@ -97,10 +98,10 @@
             <profile_image name="2nd_life_pic" circular="true" image_name="StudioPortrait" layout="topleft" follows="all" interactable="true" left="0" top="0" width="90" height="90" tool_tip="View profile photo" />
             <loading_indicator name="image_upload_indicator" follows="top|left" layout="topleft" visible="false" top="33" left="33" width="23" height="23" />
         </panel>
-        <text name="display_name" layout="topleft" value="" font="SansSerifHugeBold" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|right|top" left="130" top="36" right="-312" height="30" allow_scroll="false" />
-        <text name="user_name" layout="topleft" value="" font="SansSerif" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|right|top" left="130" top="68" right="-312" height="24" allow_scroll="false" />
-        <button name="studio_message" layout="topleft" top="45" width="112" height="32" label="Message" follows="right|top" image_overlay="StudioMessage" image_overlay_alignment="left" image_overlay_color="StudioOnAccent" imgoverlay_label_space="4" pad_left="10" pad_right="10" font="SansSerifBold" right="-180" image_unselected="StudioPrimary" image_selected="StudioPrimary" image_pressed="StudioPrimary" label_color="StudioOnAccent" label_color_selected="StudioOnAccent" />
-        <button name="studio_friend" layout="topleft" top="45" width="112" height="32" label="Add friend" follows="right|top" image_overlay="Conv_toolbar_add_person" image_overlay_alignment="left" image_overlay_color="StudioInk" imgoverlay_label_space="4" pad_left="10" pad_right="10" font="SansSerif" right="-62" />
+        <text name="display_name" layout="topleft" value="" font="SansSerifHugeBold" text_color="StudioInk" use_ellipses="true" parse_urls="false" follows="left|right|top" left="130" top="36" right="-320" height="30" allow_scroll="false" />
+        <text name="user_name" layout="topleft" value="" font="SansSerif" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|right|top" left="130" top="68" right="-320" height="24" allow_scroll="false" font.size="Medium" />
+        <button name="studio_message" layout="topleft" top="45" width="112" height="32" label="Message" follows="right|top" image_overlay="StudioMessage" image_overlay_alignment="left" image_overlay_color="StudioOnAccent" imgoverlay_label_space="4" pad_left="13" pad_right="13" font="SansSerifBold" right="-192" image_unselected="StudioPrimary" image_selected="StudioPrimary" image_pressed="StudioPrimary" label_color="StudioOnAccent" label_color_selected="StudioOnAccent" />
+        <button name="studio_friend" layout="topleft" top="45" width="123" height="32" label="Add friend" follows="right|top" image_overlay="Conv_toolbar_add_person" image_overlay_alignment="left" image_overlay_color="StudioInk" imgoverlay_label_space="4" pad_left="11" pad_right="11" font="SansSerif" right="-62" />
         <menu_button name="agent_actions_menu" layout="topleft" top="45" width="32" height="32" label="" follows="right|top" image_overlay="OptionsMenu_Off" image_overlay_alignment="center" image_overlay_color="StudioInk" imgoverlay_label_space="4" pad_left="0" pad_right="0" font="SansSerif" tool_tip="More actions" right="-22" />
     </panel>
     <panel name="details_rule" layout="topleft" background_visible="true" bg_alpha_color="StudioChatRule" bg_opaque_color="StudioChatRule" mouse_opaque="false" right="-194" top="16" bottom="-8" width="1" follows="right|top|bottom" />

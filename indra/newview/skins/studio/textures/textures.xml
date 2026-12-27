@@ -196,4 +196,7 @@
   <texture name="StudioPermissions" file_name="chrome/StudioPermissions@2x.png" preload="false" />
   <texture name="StudioGroup" file_name="chrome/StudioGroup.png" preload="false" />
   <texture name="StudioTrash" file_name="chrome/StudioTrash@2x.png" preload="false" />
+  <texture name="StudioFly" file_name="chrome/StudioFly@2x.png" preload="false" />
+  <texture name="StudioFold" file_name="chrome/StudioFold@2x.png" preload="false" />
+  <texture name="StudioSegments" file_name="chrome/studio-segments.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
 </textures>

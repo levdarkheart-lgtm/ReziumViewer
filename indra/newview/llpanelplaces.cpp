@@ -711,21 +711,19 @@ void LLPanelPlaces::onTabSelected()
     onFilterEdit(mActivePanel->getFilterSubString(), true);
     mActivePanel->updateVerbs();
 
-    // History panel does not support deletion nor creation
-    // Hide menus
-    bool supports_create = mActivePanel->getCreateMenu() != NULL;
-    childSetVisible("add_btn_panel", supports_create);
+    updateTabToolbar();
+}
 
-    // favorites and inventory can remove items, history can clear history
-    childSetVisible("trash_btn_panel", true);
-
-    if (supports_create)
+void LLPanelPlaces::updateTabToolbar()
+{
+    const bool inventory = mActivePanel->getCreateMenu() != nullptr;
+    childSetVisible("add_btn_panel", inventory);
+    childSetVisible("trash_btn_panel", inventory || !mSelectionActions);
+    mRemoveSelectedBtn->setToolTip(getString(inventory ? "tooltip_trash_items" : "tooltip_trash_history"));
+    if (mSelectionActions)
     {
-        mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_items"));
-    }
-    else
-    {
-        mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
+        mSortingMenuButton->setImageOverlay(inventory ? "Conv_toolbar_sort" : "StudioFold");
+        mSortingMenuButton->setToolTip(getString(inventory ? "studio_sort" : "studio_expand"));
     }
 }
 
@@ -1096,6 +1094,7 @@ void LLPanelPlaces::togglePlaceInfoPanel(bool visible)
     if (mSelectionActions)
     {
         mSelectionActions->setVisible(!visible);
+        childSetVisible("studio_tab_track", !visible);
         updateSelectionActions();
     }
     mFilterContainer->setVisible(!visible);
@@ -1291,23 +1290,7 @@ void LLPanelPlaces::createTabs()
         // Filter applied to show all items.
         mActivePanel->onSearchEdit(mActivePanel->getFilterSubString());
 
-        // History panel does not support deletion nor creation
-        // Hide menus
-        bool supports_create = mActivePanel->getCreateMenu() != NULL;
-        childSetVisible("add_btn_panel", supports_create);
-
-        // favorites and inventory can remove items, history can clear history
-        childSetVisible("trash_btn_panel", true);
-
-        if (supports_create)
-        {
-            mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_items"));
-        }
-        else
-        {
-            mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
-        }
-
+        updateTabToolbar();
         mActivePanel->setRemoveBtn(mRemoveSelectedBtn);
         mActivePanel->updateVerbs();
     }

@@ -105,6 +105,7 @@ public:
 
         /** try to keep selection visible after reshape */
         Optional<bool> keep_selection_visible_on_reshape;
+        Optional<bool> show_selection_border;
 
         /** padding between items */
         Optional<U32> item_pad;
@@ -494,6 +495,7 @@ private:
     bool mIsConsecutiveSelection;
 
     bool mKeepSelectionVisibleOnReshape;
+    bool mShowSelectionBorder;
 
     bool mFocusOnItemClicked;
 
