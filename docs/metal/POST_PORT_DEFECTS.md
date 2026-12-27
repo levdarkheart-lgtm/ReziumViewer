@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-879 -->
+<!-- next-defect-id: PPD-880 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21402,3 +21402,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · On macOS 27.3.1 (26C91), build 70369, Core Audio reported 264 overloads in the first 60 seconds after automatic activation and zero during the first 60 seconds after the owner turned Game Mode off for about six seconds and back on. macOS confirmed the on state. The owner heard normal Music playback after reactivation. This is a workaround in a single login session, not a confirmed application repair.
 
 - 2026-12-27 · Owner paused this investigation. The 70384 review bundle retains the Games category and LSSupportsGameMode=true. See [issue 197](work/active/issue-197-quit.md).
+
+## PPD-879 — Traditional login icon crosses the viewer menu
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Login layout
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the traditional login panel on local review 70395 shows the menu cutting off the top of the Rezium icon.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The login layout places the 72 point logo 10 points below the top of the window, under the 18 point login menu.
+- Next action: Give the traditional layout clearance below the menu. Check the icon, title and first input in both login modes at Retina scale.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Owner isolated the clipped top edge with a screenshot. The cinematic login uses a separate centered card. Keep the two layouts independently selectable.
