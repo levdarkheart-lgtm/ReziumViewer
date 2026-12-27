@@ -160,6 +160,10 @@ bool LLProgressView::handleKeyHere(KEY key, MASK mask)
 void LLProgressView::revealIntroPanel()
 {
     // A new login must not inherit readiness or completion from a prior attempt.
+    mSignInProgress.begin();
+    setPercent(0.f);
+    setText(LLTrans::getString("LoginInProgress"));
+    setMessage(LLStringUtil::null);
     mStartupComplete = false;
     mWaitingForWorld = false;
     mWorldWaitWarning = false;
@@ -232,6 +236,7 @@ void LLProgressView::updateWorldReadiness()
     {
         mWaitingForWorld = false;
         mWorldWaitTimer.stop();
+        mSignInProgress.worldPresented();
         setPercent(100.f);
         setText(getString("world_ready"));
         setMessage(LLStringUtil::null);
@@ -242,18 +247,20 @@ void LLProgressView::updateWorldReadiness()
         return;
     }
 
-    setPercent(99.f);
-    setCancelButtonVisible(true, LLTrans::getString("Quit"));
-    if (!mWorldWaitWarning)
+    // If display output changed during the fade, keep the completed
+    // milestone and its label. The curtain and Quit remain independent.
+    if (!mSignInProgress.entering())
     {
+        setPercent(99.f);
         setText(getString("world_preparing"));
-        if (mWorldWaitTimer.getElapsedTimeF32() >= 30.f)
-        {
-            mWorldWaitWarning = true;
-            setMessage(getString("world_waiting"));
-            LL_WARNS("AppInit") << "Still waiting for a real native startup "
-                "world; keeping the curtain and Quit action available" << LL_ENDL;
-        }
+    }
+    setCancelButtonVisible(true, LLTrans::getString("Quit"));
+    if (!mWorldWaitWarning && mWorldWaitTimer.getElapsedTimeF32() >= 30.f)
+    {
+        mWorldWaitWarning = true;
+        setMessage(getString("world_waiting"));
+        LL_WARNS("AppInit") << "Still waiting for a real native startup "
+            "world; keeping the curtain and Quit action available" << LL_ENDL;
     }
 }
 
@@ -363,6 +370,7 @@ void LLProgressView::draw()
         if (mFadeToWorldTimer.getElapsedTimeF32() > FADE_TO_WORLD_TIME )
         {
             mFadeToWorldTimer.stop();
+            mSignInProgress.end();
 
             LLViewerMedia::getInstance()->setOnlyAudibleMediaTextureID(LLUUID::null);
 
@@ -403,11 +411,13 @@ void LLProgressView::setText(const std::string& text)
 
 void LLProgressView::setPercent(const F32 percent)
 {
-    mProgressBar->setValue(percent);
+    if (LLAppViewer::instance()->quitRequested()) mSignInProgress.end();
+    const F32 displayed = mSignInProgress.advance(percent);
+    mProgressBar->setValue(displayed);
     if (mSignInLayout)
     {
         // Follow the same real milestones and readiness gate as the track.
-        const S32 whole = ll_round(llclamp(percent, 0.f, 100.f));
+        const S32 whole = ll_round(llclamp(displayed, 0.f, 100.f));
         if (whole != mPercentDone)
         {
             mPercentDone = whole;

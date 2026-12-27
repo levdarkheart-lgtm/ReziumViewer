@@ -27,6 +27,7 @@
 #ifndef LL_LLPROGRESSVIEW_H
 #define LL_LLPROGRESSVIEW_H
 
+#include "alsigninprogress.h"
 #include "llpanel.h"
 #include "llmediactrl.h"
 #include "llframetimer.h"
@@ -92,6 +93,7 @@ protected:
     std::unique_ptr<ALSignInLayout> mSignInLayout;
     LLUIImagePtr mBackdrop;
     LLUIImagePtr mScrim;
+    ALLogin::SignInProgress mSignInProgress;
     bool mWaitingForWorld = false;
     bool mWorldWaitWarning = false;
     LLFrameTimer mWorldWaitTimer;

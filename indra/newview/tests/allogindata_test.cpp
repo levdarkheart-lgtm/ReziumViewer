@@ -1,6 +1,7 @@
 // Rezium Viewer, 2026. Licensed under the GNU LGPL version 2.1 only.
 #include "../allogindata.h"
 #include "../alloginart.h"
+#include "../alsigninprogress.h"
 #include <iostream>
 #include <filesystem>
 #include <chrono>
@@ -17,6 +18,25 @@ int main()
             ++failed;
         }
     };
+    SignInProgress progress;
+    progress.begin();
+    check(progress.advance(10.f) == 10.f && progress.advance(12.f) == 12.f, "authentication milestones");
+    check(progress.advance(40.f) == 40.f && progress.advance(30.f) == 40.f, "late update cannot regress");
+    check(precacheFraction(10.f) == precacheFraction(1.f) && precacheFraction(1.f) < .91f, "slow avatar");
+    check(progress.advance(99.9f) == 99.f && progress.advance(300.f) == 99.f &&
+          !progress.entering(), "no rounded completion before presentation");
+    progress.worldPresented();
+    check(progress.entering() && progress.advance(100.f) == 100.f, "first real world");
+    for (int epoch = 0; epoch < 44; ++epoch)
+    {
+        check(progress.advance(99.f) == 100.f && progress.entering(), "display change during fade");
+        progress.worldPresented();
+    }
+    progress.begin();
+    check(!progress.entering() && progress.advance(10.f) == 10.f, "new login resets progress");
+    progress.end();
+    check(progress.advance(100.f) == 100.f && progress.advance(5.f) == 5.f, "logout remains independent");
+
     check(inworld("<stats><inworld>28,493</inworld></stats>") == 28493, "grid total");
     check(inworld("<inworld>0</inworld>") == 0, "offline");
     for (auto value : { "", "12,22", "1,,23", "9999999999", "-1", "12e5", "1,23,456" })
