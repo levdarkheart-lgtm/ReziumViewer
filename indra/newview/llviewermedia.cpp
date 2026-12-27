@@ -1066,7 +1066,12 @@ bool LLViewerMedia::isParcelMediaPlaying()
 /////////////////////////////////////////////////////////////////////////////////////////
 bool LLViewerMedia::isParcelAudioPlaying()
 {
-    return (LLViewerMedia::hasParcelAudio() && gAudiop && LLAudioEngine::AUDIO_PLAYING == gAudiop->isInternetStreamPlaying());
+    // A previous station may still be fading out after a parcel crossing.
+    // Only the current request should turn the music control on.
+    if (!gAudiop || gAudiop->isInternetStreamPlaying() != LLAudioEngine::AUDIO_PLAYING)
+        return false;
+    const auto url = getParcelAudioURL();
+    return !url.empty() && url == LLViewerAudio::getInstance()->getNextStreamURI();
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////

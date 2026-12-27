@@ -195,6 +195,7 @@ bool LLPanelNearByMedia::postBuild()
     mEnableAllCtrl = getChild<LLUICtrl>("all_nearby_media_enable_btn");
     mDisableAllCtrl = getChild<LLUICtrl>("all_nearby_media_disable_btn");
     mShowCtrl = getChild<LLComboBox>("show_combo");
+    mShowCtrl->setCommitCallback([this](LLUICtrl*, const LLSD&) { mListDirty = true; });
 
     // Dynamic (selection-dependent) controls
     mStopCtrl = getChild<LLUICtrl>("stop");
@@ -284,7 +285,14 @@ void LLPanelNearByMedia::draw()
         setShape(new_rect);
     }
 
-    refreshList();
+    // Source discovery and URL formatting need not run at display rate.
+    // Selection, volume and transport feedback still update immediately.
+    if (mListDirty || mListRefreshTimer.getElapsedTimeF32() >= 0.2f)
+    {
+        refreshList();
+        mListRefreshTimer.reset();
+        mListDirty = false;
+    }
     updateControls();
 
     LLPanelPulldown::draw();
@@ -334,7 +342,8 @@ bool LLPanelNearByMedia::handleRightMouseDown(S32 x, S32 y, MASK mask)
 
 void LLPanelNearByMedia::onVisibilityChange(bool new_visibility)
 {
-    if (!new_visibility && mContextMenu->getVisible())
+    mListDirty = true;
+    if (!new_visibility && mContextMenu && mContextMenu->getVisible())
     {
         gMenuHolder->hideMenus();
     }
@@ -844,7 +853,7 @@ void LLPanelNearByMedia::refreshList()
     // Always give the transport a target when the selected source disappears.
     if (ALViewerTheme::active())
     {
-        if (!items.empty() && !mMediaList->getFirstSelected())
+        if (mMediaList->getItemCount() > 0 && !mMediaList->getFirstSelected())
             mMediaList->selectFirstItem();
     }
     else
@@ -883,6 +892,8 @@ void LLPanelNearByMedia::onClickEnableAll()
 void LLPanelNearByMedia::onClickDisableAll()
 {
     mParcelAudioAutoStart = false;
+    mListDirty = true;
+    LLViewerParcelAskPlay::getInstance()->cancelNotification();
     LLViewerMedia::getInstance()->setAllMediaEnabled(false);
 }
 
@@ -915,6 +926,7 @@ void LLPanelNearByMedia::onCheckItem(LLUICtrl* ctrl, const LLUUID &row_id)
 
 bool LLPanelNearByMedia::setDisabled(const LLUUID &row_id, bool disabled)
 {
+    mListDirty = true;
     if (row_id == PARCEL_AUDIO_LIST_ITEM_UUID)
     {
         if (disabled)
@@ -959,21 +971,6 @@ void LLPanelNearByMedia::onZoomMedia(void* user_data)
     LLViewerMediaFocus::getInstance()->focusZoomOnMedia(media_id);
 }
 
-void LLPanelNearByMedia::onClickParcelMediaPlay()
-{
-    LLViewerParcelMedia::getInstance()->play(LLViewerParcelMgr::getInstance()->getAgentParcel());
-}
-
-void LLPanelNearByMedia::onClickParcelMediaStop()
-{
-    if (LLViewerParcelMedia::getInstance()->getParcelMedia())
-    {
-        // This stops the media playing, as opposed to unloading it like
-        // LLViewerParcelMedia::stop() does
-        LLViewerParcelMedia::getInstance()->getParcelMedia()->stop();
-    }
-}
-
 void LLPanelNearByMedia::onClickParcelMediaPause()
 {
     LLViewerParcelMedia::getInstance()->pause();
@@ -999,7 +996,11 @@ void LLPanelNearByMedia::toggleParcelMusic()
 void LLPanelNearByMedia::onClickParcelAudioPlay()
 {
     if (LLViewerAudio::getInstance()->playParcelMusic())
+    {
+        LLViewerParcelAskPlay::getInstance()->cancelForURL(LLViewerMedia::getInstance()->getParcelAudioURL());
         mParcelAudioAutoStart = true;
+        mListDirty = true;
+    }
 }
 
 void LLPanelNearByMedia::onClickParcelAudioStop()
@@ -1008,12 +1009,14 @@ void LLPanelNearByMedia::onClickParcelAudioStop()
     // re-start audio when i.e. they move to another parcel, until
     // they explicitly start it again.
     mParcelAudioAutoStart = false;
+    mListDirty = true;
     if (!gAudiop)
     {
         LL_WARNS("AudioEngine") << "LLAudioEngine instance doesn't exist!" << LL_ENDL;
         return;
     }
 
+    LLViewerParcelAskPlay::getInstance()->cancelForURL(LLViewerMedia::getInstance()->getParcelAudioURL());
     LLViewerAudio::getInstance()->stopInternetStreamWithAutoFade();
 }
 

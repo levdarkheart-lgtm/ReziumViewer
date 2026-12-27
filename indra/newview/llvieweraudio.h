@@ -65,7 +65,7 @@ public:
     F32 getFadeVolume();
     bool getForcedTeleportFade() { return mForcedTeleportFade; };
     void setForcedTeleportFade(bool fade) { mForcedTeleportFade = fade;} ;
-    std::string getNextStreamURI() { return mNextStreamURI; };
+    const std::string& getNextStreamURI() const { return mNextStreamURI; }
     void setNextStreamURI(const std::string &stream) { mNextStreamURI = stream; } ;
     void setWasPlaying(bool playing) { mWasPlaying = playing;} ;
 

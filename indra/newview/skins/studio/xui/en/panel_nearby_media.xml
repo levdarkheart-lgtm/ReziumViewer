@@ -57,7 +57,7 @@
                 </layout_panel>
                 <layout_panel layout="topleft" top="0" height="28" name="mute" auto_resize="false" min_width="28" width="28" mouse_opaque="false">
                     <button name="mute_btn" image_selected="AudioMute_Off" image_unselected="Audio_Off" scale_image="false"
-                            is_toggle="true" left="0" top="0" height="28" width="28" tool_tip="Mute selected source">
+                            is_toggle="true" left="6" top="6" height="16" width="16" tool_tip="Mute selected source">
                         <button.commit_callback function="SelectedMediaCtrl.Mute" />
                     </button>
                 </layout_panel>

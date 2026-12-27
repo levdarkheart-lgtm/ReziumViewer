@@ -89,9 +89,10 @@ void LLViewerAudio::registerIdleListener()
 bool LLViewerAudio::isPlayingStream(const std::string& url) const
 {
     if (!gAudiop || url.empty()) return false;
-    return (mFadeState != FADE_IDLE && !mDone && url == mNextStreamURI) ||
-           (gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_PLAYING &&
-            url == gAudiop->getInternetStreamURL());
+    const auto current = gAudiop->getInternetStreamURL();
+    if (mFadeState != FADE_IDLE && url == mNextStreamURI && url != current)
+        return true;
+    return url == current && gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_PLAYING;
 }
 
 bool LLViewerAudio::playParcelMusic()
@@ -113,7 +114,8 @@ bool LLViewerAudio::playParcelMusic()
     {
         // An explicitly retried stream may have failed after the URI was
         // recorded. Retire that request before the normal same-URL guard.
-        if (url == mNextStreamURI && gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_STOPPED)
+        if (gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_PAUSED ||
+            (url == mNextStreamURI && gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_STOPPED))
             stopInternetStreamWithAutoFade();
         startInternetStreamWithAutoFade(url);
     }

@@ -252,7 +252,12 @@ class StudioResources(unittest.TestCase):
             self.assertEqual(y + bottom, int(root.get("height")))
             self.assertEqual(title_x - (x + bottom - y), x)
             self.assertEqual(top, y)
-            self.assertGreaterEqual(detail_x, title_x)
+            self.assertEqual(detail_x, title_x)
+            if name == "online_status":
+                dot = root.find("./icon[@name='presence']")
+                self.assertEqual(int(dot.get("left")) + int(dot.get("width")), x + bottom - y)
+                self.assertEqual(int(dot.get("top")) + int(dot.get("height")), bottom)
+                self.assertEqual(dot.get("image_name"), "StudioPresenceBadge")
             self.assertGreaterEqual(start, baseline)
             self.assertLessEqual(abs(end - bottom), 1)
             for item in ("message", detail):
@@ -263,6 +268,30 @@ class StudioResources(unittest.TestCase):
         portrait = chat.find("avatar_icon")
         margin = int(portrait.get("left"))
         self.assertEqual(int(chat.find("text_chat").get("left")), 2 * margin + int(portrait.get("width")))
+
+    def test_media_controls(self):
+        bar = ET.parse(DEFAULT / XUI / "panel_status_bar.xml")
+        textures = entries(DEFAULT / "textures/textures.xml")
+        for key, image in (("parcel_music_btn", "ParcelMusic"), ("media_toggle_btn", "NearbyMedia")):
+            button = bar.find(f"./button[@name='{key}']")
+            for state in ("selected", "unselected", "pressed", "disabled"):
+                self.assertEqual(button.get("image_" + state), image)
+            png = (DEFAULT / "textures" / textures[image].get("file_name")).read_bytes()
+            self.assertEqual(struct.unpack(">II", png[16:24]), (64, 64))
+        self.assertEqual(bar.find("./button[@name='media_toggle_btn']").get("is_toggle"), "true")
+        panel = ET.parse(STUDIO / XUI / "panel_nearby_media.xml")
+        for key in ("more_btn", "all_nearby_media_enable_btn"):
+            button = panel.find(f".//button[@name='{key}']")
+            self.assertEqual((button.get("visible"), button.get("enabled")), ("false", "false"))
+        self.assertIsNone(panel.find(".//*[@function='MediaListCtrl.EnableAll']"))
+        self.assertIsNotNone(panel.find(".//*[@function='MediaListCtrl.DisableAll']"))
+        stack = panel.find(".//layout_stack[@name='media_controls']")
+        for cell in stack:
+            self.assertEqual(cell.get("height"), stack.get("height"))
+            child = cell[0]
+            self.assertLessEqual(int(child.get("top")) + int(child.get("height")), int(cell.get("height")))
+            self.assertLessEqual(int(child.get("left")) + int(child.get("width")), int(cell.get("width")))
+            self.assertIsNotNone(child.find("./*[@function]"))
 
     def test_portrait_and_folder_slots(self):
         for name in ("avatar_list_item", "conversation_list_item", "chat_header"):

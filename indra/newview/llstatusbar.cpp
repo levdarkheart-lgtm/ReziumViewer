@@ -151,6 +151,8 @@ LLStatusBar::LLStatusBar(const LLRect& rect)
         place(mBalanceBG, mBalanceBG->getRect().getWidth(), 22, 12);
         mBoxBalance->setFont(LLFontGL::getFontSansSerif());
         auto* shop = getChild<LLButton>("goShop");
+        getChild<LLButton>("buyL")->setDropShadowedText(false);
+        shop->setDropShadowedText(false);
         shop->setImageOverlay("");
         shop->setHAlign(LLFontGL::HCENTER);
         updateBalancePanelPosition();
@@ -331,6 +333,11 @@ void LLStatusBar::refresh()
     {
         gMenuBarView->reshape(MENU_RIGHT, gMenuBarView->getRect().getHeight());
     }
+
+    // A click outside closes a popup on mouse-down. Keep the button's
+    // previous toggle until mouse-up so clicking it again closes the panel.
+    if (!mMediaButton->hasMouseCapture() && mMediaButton->getToggleState() != mPanelNearByMedia->getVisible())
+        mMediaButton->setToggleState(mPanelNearByMedia->getVisible());
 
     if (mMediaUpdateTimer.getElapsedTimeF32() > 0.2f)
     {
@@ -528,7 +535,7 @@ void LLStatusBar::showPulldown(LLPanelPulldown* shown, const LLView* anchor, boo
     // the button's left edge, or split either side of it.
     const S32 overhang = rect.getWidth() - anchor_rect.getWidth();
     rect.setLeftTopAndSize(anchor_rect.mLeft - (centered ? overhang / 2 : overhang),
-                           anchor_rect.mBottom,
+                           shown == mPanelNearByMedia ? 0 : anchor_rect.mBottom,
                            rect.getWidth(),
                            rect.getHeight());
     // force onscreen
@@ -582,13 +589,10 @@ void LLStatusBar::onMouseEnterVolume()
 
 void LLStatusBar::toggleNearbyMedia()
 {
-    if (mPanelNearByMedia->getVisible())
-    {
-        mPanelNearByMedia->setVisible(false);
+    if (mMediaButton->getToggleState())
+        showPulldown(mPanelNearByMedia, mMediaButton, true);
+    else
         LLUI::getInstance()->removePopup(mPanelNearByMedia);
-        return;
-    }
-    showPulldown(mPanelNearByMedia, mMediaButton, true);
 }
 
 void LLStatusBar::refreshMusicButton()

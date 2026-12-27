@@ -110,8 +110,6 @@ private:
     void onClickDisableAll();
     void onClickEnableParcelMedia();
     void onClickDisableParcelMedia();
-    void onClickParcelMediaPlay();
-    void onClickParcelMediaStop();
     void onClickParcelMediaPause();
     void onClickParcelAudioPlay();
     void onClickParcelAudioStop();
@@ -150,6 +148,8 @@ private:
 
     LLUICtrl*           mNearbyMediaPanel;
     LLScrollListCtrl*       mMediaList;
+    LLFrameTimer            mListRefreshTimer;
+    bool                    mListDirty = true;
     LLUICtrl*           mEnableAllCtrl;
     LLUICtrl*           mDisableAllCtrl;
     LLComboBox*         mShowCtrl;

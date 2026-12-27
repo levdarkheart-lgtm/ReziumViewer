@@ -41,6 +41,7 @@ public:
     typedef std::function<void(const LLUUID&, const S32&, const std::string&, const bool&)> ask_callback;
     void        askToPlay(const LLUUID &region_id, const S32 &parcel_id, const std::string &url, ask_callback cb);
     void        cancelNotification();
+    void        cancelForURL(const std::string& url);
 
     void        resetCurrentParcelSetting();
     void        resetSetting(const LLUUID &region_id, const S32 &parcel_id);

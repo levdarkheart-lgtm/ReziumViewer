@@ -204,7 +204,7 @@
             height="16" width="16" image_unselected="ParcelMusic" image_selected="ParcelMusic"
             image_pressed="ParcelMusic" image_disabled="ParcelMusic" image_color_disabled="0.55 0.55 0.58 1"
             tool_tip="Play parcel music" />
-    <button name="media_toggle_btn" follows="right|top" top="2" left_pad="6"
+    <button name="media_toggle_btn" is_toggle="true" follows="right|top" top="2" left_pad="6"
             height="16" width="16" image_unselected="NearbyMedia" image_selected="NearbyMedia"
             image_pressed="NearbyMedia" image_disabled="NearbyMedia"
             tool_tip="Choose nearby media and adjust playback" />
