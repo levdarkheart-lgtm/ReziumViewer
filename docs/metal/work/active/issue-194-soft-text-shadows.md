@@ -1,8 +1,8 @@
 # Soft text shadows on Metal
 
-[Issue 194](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/194) · Local review · 2026-12-27
+[Issue 194](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/194) · Owner-approved default · 2026-12-27
 
-Build 70355 uses source `a5a55a7c9f`, including implementation `87931db386` on top of `dce88d6cb4`. In Debug Settings, change `RenderMetalSoftTextShadows` to true to compare and false to restore the five-quad shadow. It defaults to false. Existing requests for ordinary drop shadows and unshadowed text stay on their original path, including avatar name tags.
+Build 70355 uses source `a5a55a7c9f`, including implementation `87931db386` on top of `dce88d6cb4`. That build was opt-in. The owner subsequently selected the single-quad filter as the default. Set `RenderMetalSoftTextShadows` to false in Debug Settings to restore the five-quad shadow. An explicit saved override still takes precedence. Existing requests for ordinary drop shadows and unshadowed text stay on their original path, including avatar name tags.
 
 ## Scope
 
@@ -18,6 +18,6 @@ Release checks passed on M1 Max for the font and UI groups, ordered UI replay, t
 
 Four local offscreen comparisons used the same twelve labels and draw count, in both A/B/B/A and B/A/A/B order. Direct CPU cost fell. Warm cache replay took slightly more CPU in all four runs. GPU variability prevents a reliable overall speed claim. The first development timing probe did not advance logical frames and was discarded. Scored runs use normal frame retirement. No viewer FPS result was collected.
 
-## Owner review
+## Default and rollback
 
-Keep this opt-in pending owner review. Compare buttons, small chat labels and mixed emoji over light and dark scenes. Recheck the hover state of underlined links, scrolling and resizing on a Retina display. Offscreen checks cannot establish whole-viewer frame rate, direct window presentation or live interpolation quality.
+Both the font initializer and the viewer setting enable eligible soft shadows by default. The runtime control remains for compatibility and immediate rollback if text looks wrong. The ellipsis regression covers both the default and the five-quad path. Offscreen checks cannot establish whole-viewer frame rate, direct window presentation or live interpolation quality.

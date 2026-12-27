@@ -762,6 +762,23 @@ namespace
 
         ll_test::FontStateScope scope;
 
+        LLGLSUIDefault ui;
+        struct RestoreShadowMode
+        {
+            bool saved = LLFontGL::sEnableShaderShadow;
+            ~RestoreShadowMode() { LLFontGL::enableShaderShadow(saved); }
+        } restore;
+        size_t quads_per_glyph = 1;
+        SECTION("Default Metal soft shadow")
+        {
+            REQUIRE(font->useShaderShadow(LLFontGL::NORMAL, LLFontGL::DROP_SHADOW_SOFT));
+        }
+        SECTION("Five-quad compatibility setting")
+        {
+            LLFontGL::enableShaderShadow(false);
+            quads_per_glyph = 5;
+        }
+
         // Long ASCII run + narrow max_pixels forces truncation. The
         // exact visible count depends on font metrics; the test reads
         // it back from render's return and computes expected quad
@@ -789,11 +806,9 @@ namespace
 
         const auto counts = ll_test::VertexBufferProbe::count(vb);
 
-        // Pass-A SOFT shadow: 5 quads per visible char. Ellipsis must
-        // NOT add to this list — the ellipsis render is single-pass
-        // (NO_SHADOW) post-fix.
-        const size_t expected_shadow = static_cast<size_t>(n) * 5u;
-        UNSCOPED_INFO("shadow list = visible chars * 5 (ellipsis adds 0)");
+        // The dots contribute no shadow quads in either mode.
+        const size_t expected_shadow = static_cast<size_t>(n) * quads_per_glyph;
+        CAPTURE(quads_per_glyph);
         CHECK(counts.shadow_quads == expected_shadow);
 
         // Foreground: 1 quad per visible char + 3 ellipsis chars.

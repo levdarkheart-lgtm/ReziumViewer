@@ -1,5 +1,5 @@
 # Current maintenance state
-- [Issue 194 · Soft text shadows](../work/active/issue-194-soft-text-shadows.md) · Local build 70355 passed focused native rendering checks. The option remains off by default.
+- [Issue 194 · Soft text shadows](../work/active/issue-194-soft-text-shadows.md) · The owner approved single-quad Metal soft text shadows by default after review build 70355. The five-quad option remains available.
 - [Issue 65 · Direct media](../work/active/issue-65-native-video.md) · The [approved change](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/193) replaces VLC with AVFoundation. CEF web media and native parcel music remain separate. In-world review pending.
 - [Issue 191 · CEF browser paint](../work/active/issue-191-cef-default.md) · Enabled by default when Metal import and browser registration succeed. Live assessment remains open.
 - [Issue 187 · Rezium Viewer](../work/active/issue-187-rezium-viewer.md) · Merged in [PR 188](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/188). [Issue 189](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/189) updates [repository links](../work/active/issue-189-repository.md) after the rename.

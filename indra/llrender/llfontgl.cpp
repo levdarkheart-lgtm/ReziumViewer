@@ -70,7 +70,7 @@ bool LLFontGL::sForceMonochromeEmoji = false;
 std::string LLFontGL::sAppDir;
 
 LLColor4 LLFontGL::sShadowColor(0.f, 0.f, 0.f, 1.f);
-bool     LLFontGL::sEnableShaderShadow = false;
+bool     LLFontGL::sEnableShaderShadow = true;
 LLFontRegistry* LLFontGL::sFontRegistry = NULL;
 
 LLFontGL::UIOrigin LLFontGL::sCurOrigin;

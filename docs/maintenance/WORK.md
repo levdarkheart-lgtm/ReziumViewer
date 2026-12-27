@@ -1,5 +1,5 @@
 # Maintenance transition work
-- [Issue 194 · Soft text shadows](../metal/work/active/issue-194-soft-text-shadows.md) · Review the opt-in text filter at standard and Retina scales. Warm cache replay showed a small CPU cost.
+- [Issue 194 · Soft text shadows](../metal/work/active/issue-194-soft-text-shadows.md) · Owner approved default-on soft text shadows. Keep the compatibility switch and check cached labels if a text regression is reported.
 - [Issue 65 · Direct media](../metal/work/active/issue-65-native-video.md) · Check parcel and object permissions, notifications, playback controls, audible sync, browser coexistence and simultaneous surfaces in-world.
 - [Issue 191 · CEF browser paint](../metal/work/active/issue-191-cef-default.md) · Compare moving content, resize and tab closure in-world with accelerated paint on and off.
 - [Issue 187 · Rezium Viewer](../metal/work/active/issue-187-rezium-viewer.md) · Merged in [PR 188](https://github.com/levdarkheart-lgtm/ReziumViewer/pull/188). [Issue 189](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/189) updates [repository links](../metal/work/active/issue-189-repository.md) after the rename.
