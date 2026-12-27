@@ -32,6 +32,7 @@
 
 #include "llviewerprecompiledheaders.h"
 
+#include "alstudio.h"
 #include "llfloaterpreference.h"
 
 #include "alavatargroups.h"
@@ -548,7 +549,37 @@ bool LLFloaterPreference::postBuild()
 
     loadUserSkins();
 
+    // Stage selections on the controls. OK commits them, closing the
+    // floater or using Cancel never writes a provisional appearance.
+    auto choose = [this](const char* skin)
+    {
+        return [this, skin](LLUICtrl*, const LLSD&) { showThemeSelection(skin); };
+    };
+    getChild<LLButton>("theme_classic")->setClickedCallback(choose(ALViewerTheme::classic));
+    getChild<LLButton>("theme_studio")->setClickedCallback([this](LLUICtrl*, const LLSD&)
+    {
+        const bool blue = getChild<LLButton>("theme_midnight")->getToggleState();
+        showThemeSelection(ALViewerTheme::selection(true, blue));
+    });
+    getChild<LLButton>("theme_graphite")->setClickedCallback(choose(ALViewerTheme::graphite));
+    getChild<LLButton>("theme_midnight")->setClickedCallback(choose(ALViewerTheme::midnight));
+    getChild<LLButton>("theme_library")->setClickedCallback([this](LLUICtrl*, const LLSD&)
+    {
+        auto* library = getChildView("theme_details");
+        const bool opening = !library->getVisible();
+        library->setVisible(opening);
+        getChildView("theme_styles")->setVisible(!opening);
+        getChild<LLButton>("theme_library")->setToggleState(opening);
+    });
     populateUIFontDropdowns();
+    if (ALViewerTheme::active())
+    {
+        auto* ok = getChild<LLButton>("OK");
+        ok->setImageUnselected(LLUI::getUIImage("StudioPrimary"));
+        ok->setImageSelected(LLUI::getUIImage("StudioPrimary"));
+        ok->setUnselectedLabelColor(LLUIColorTable::instance().getColor("StudioOnAccent"));
+        ok->setSelectedLabelColor(LLUIColorTable::instance().getColor("StudioOnAccent"));
+    }
 
     LLSliderCtrl* fov_slider = getChild<LLSliderCtrl>("camera_fov");
     fov_slider->setMinValue(LLViewerCamera::getInstance()->getMinView());
@@ -723,55 +754,24 @@ skin_t manifestFromJson(const std::string& filename, const ESkinType type)
 void LLFloaterPreference::loadUserSkins()
 {
     mUserSkins.clear();
-#if 1
-    const std::string& fullpath = gDirUtilp->add(gDirUtilp->getSkinBaseDir(), "default");
-    if (LLFile::isdir(fullpath))
+    for (const char* name : {ALViewerTheme::classic, ALViewerTheme::graphite, ALViewerTheme::midnight})
     {
-        const std::string& manifestpath = gDirUtilp->add(fullpath, "manifest.json");
-        skin_t skin = manifestFromJson(manifestpath, SYSTEM_SKIN);
-
-        mUserSkins.emplace("default", skin);
-    }
-#else
-    LLDirIterator sysiter(gDirUtilp->getSkinBaseDir(), "*");
-    bool found = true;
-    while (found)
-    {
-        std::string dir;
-        if ((found = sysiter.next(dir)))
+        const auto path = gDirUtilp->add(gDirUtilp->getSkinBaseDir(), name, "manifest.json");
+        if (gDirUtilp->fileExists(path))
         {
-            const std::string& fullpath = gDirUtilp->add(gDirUtilp->getSkinBaseDir(), dir);
-            if (!LLFile::isdir(fullpath)) continue; // only directories!
-
-            const std::string& manifestpath = gDirUtilp->add(fullpath, "manifest.json");
-            skin_t skin = manifestFromJson(manifestpath, SYSTEM_SKIN);
-
-            mUserSkins.emplace(dir, skin);
+            mUserSkins.emplace(name, manifestFromJson(path, SYSTEM_SKIN));
         }
     }
-
-    const std::string userskindir = gDirUtilp->add(gDirUtilp->getOSUserAppDir(), "skins");
-    if (LLFile::isdir(userskindir))
-    {
-        LLDirIterator iter(userskindir, "*");
-        found = true;
-        while (found)
-        {
-            std::string dir;
-            if ((found = iter.next(dir)))
-            {
-                const std::string& fullpath = gDirUtilp->add(userskindir, dir);
-                if (!LLFile::isdir(fullpath)) continue; // only directories!
-
-                const std::string& manifestpath = gDirUtilp->add(fullpath, "manifest.json");
-                skin_t skin = manifestFromJson(manifestpath, USER_SKIN);
-
-                mUserSkins.emplace(dir, skin);
-            }
-        }
-    }
-#endif
     reloadSkinList();
+}
+
+void LLFloaterPreference::showThemeSelection(const std::string& skin)
+{
+    const bool studio = ALViewerTheme::isStudio(skin);
+    getChild<LLButton>("theme_classic")->setToggleState(!studio);
+    getChild<LLButton>("theme_studio")->setToggleState(studio);
+    getChild<LLButton>("theme_graphite")->setToggleState(skin == ALViewerTheme::graphite);
+    getChild<LLButton>("theme_midnight")->setToggleState(skin == ALViewerTheme::midnight);
 }
 
 void LLFloaterPreference::reloadSkinList()
@@ -781,7 +781,7 @@ void LLFloaterPreference::reloadSkinList()
 
     skin_list->clearRows();
 
-    // User Downloaded Skins
+    // These are the same bundled choices offered in the appearance pane.
     for (const auto& skin : mUserSkins)
     {
         LLSD row;
@@ -792,6 +792,7 @@ void LLFloaterPreference::reloadSkinList()
     }
     skin_list->setSelectedByValue(current_skin, true);
     onSelectSkin(skin_list->getSelectedValue());
+    showThemeSelection(current_skin);
 }
 
 void LLFloaterPreference::onAddSkin()
@@ -918,7 +919,7 @@ void LLFloaterPreference::callbackApplySkin(const LLSD& notification, const LLSD
 void LLFloaterPreference::onApplySkin()
 {
     LLScrollListCtrl* skin_list = findChild<LLScrollListCtrl>("skin_list");
-    if (skin_list)
+    if (skin_list && mUserSkins.contains(skin_list->getSelectedValue().asString()))
     {
         gSavedSettings.setString("SkinCurrent", skin_list->getSelectedValue().asString());
         reloadSkinList();
@@ -1323,6 +1324,11 @@ void LLFloaterPreference::cancel(const std::vector<std::string> settings_to_skip
 
 void LLFloaterPreference::onOpen(const LLSD& key)
 {
+    showThemeSelection(gSavedSettings.getString("SkinCurrent"));
+    getChildView("theme_details")->setVisible(false);
+    getChildView("theme_styles")->setVisible(true);
+    getChild<LLButton>("theme_library")->setToggleState(false);
+    getChild<LLCheckBoxCtrl>("theme_login")->setValue(gSavedSettings.getBOOL("ReziumCinematicLogin"));
     // this variable and if that follows it are used to properly handle do not disturb mode response message
     static bool initialized = false;
     // if user is logged in and we haven't initialized do not disturb mode response yet, do it
@@ -1639,6 +1645,19 @@ void LLFloaterPreference::onBtnOK(const LLSD& userdata)
 
     if (canClose())
     {
+        const bool studio = getChild<LLButton>("theme_studio")->getToggleState();
+        const bool blue = getChild<LLButton>("theme_midnight")->getToggleState();
+        const auto selected = ALViewerTheme::selection(studio, blue);
+        if (gSavedSettings.getString("SkinCurrent") != selected)
+        {
+            gSavedSettings.setString("SkinCurrent", selected);
+            reloadSkinList();
+        }
+        const bool login = getChild<LLCheckBoxCtrl>("theme_login")->getValue().asBoolean();
+        if (login != gSavedSettings.getBOOL("ReziumCinematicLogin"))
+        {
+            gSavedSettings.setBOOL("ReziumCinematicLogin", login);
+        }
         saveSettings();
         apply();
 

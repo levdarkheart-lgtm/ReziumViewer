@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <panel label="スキン" name="skins">
+    <panel name="theme_styles">
+        <text name="theme_heading" value="外観"/>
+        <button name="theme_classic" label="クラシック"/>
+        <button name="theme_studio" label="Studio"/>
+        <text name="theme_palette" value="Studio の配色"/>
+        <button name="theme_graphite" tool_tip="Studio のグラファイトを使う"/>
+        <button name="theme_midnight" tool_tip="Studio のミッドナイトを使う"/>
+        <text name="theme_graphite_label" value="グラファイト"/>
+        <text name="theme_midnight_label" value="ミッドナイト"/>
+        <text name="theme_restart" value="「OK」を押して Rezium Viewer を再起動すると、テーマが変わります。"/>
+        <check_box name="theme_login" label="シネマティックログイン"/>
+        </panel>
+    <button name="theme_library" label="テーマの詳細" label_selected="外観に戻る"/>
+</panel>
+    <panel name="theme_details">
 	<text name="select_skin_text">
 		スキンを選択：
 	</text>

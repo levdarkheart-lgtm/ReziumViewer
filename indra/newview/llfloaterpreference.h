@@ -230,6 +230,7 @@ private:
     static bool loadFromFilename(const std::string& filename, std::map<std::string, std::string> &label_map);
 
     void loadUserSkins();
+    void showThemeSelection(const std::string& skin);
     void reloadSkinList();
     void onAddSkin();
     void onAddSkinCallback(const std::vector<std::string>& filenames);

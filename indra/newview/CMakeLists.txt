@@ -2307,9 +2307,18 @@ if(AL_BUILD_VIEWER)
     # not otherwise consider that configured file part of the executable's
     # link edge, so a metadata-only reconfigure can invalidate the existing
     # signature without re-running the post-build staging/signing step.
+    file(GLOB_RECURSE studio_assets CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/studio/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/studio_midnight/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/rezium/*.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/*/panel_preferences_skins.xml"
+    )
     set_property(
       TARGET ${AL_VIEWER_BINARY_NAME}
       APPEND PROPERTY LINK_DEPENDS
+        ${studio_assets}
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/textures.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/fonts.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/Info-AlchemySDL.plist"
         "${CMAKE_CURRENT_SOURCE_DIR}/English.lproj/InfoPlist.strings"
         "${CMAKE_CURRENT_SOURCE_DIR}/rezium.icns"

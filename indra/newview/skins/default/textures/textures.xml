@@ -1070,4 +1070,9 @@ with the same filename but different name
   <texture name="Problem_Error" file_name="studio/Problem_Error.png" preload="false" />
   <texture name="Problem_Warning" file_name="studio/Problem_Warning.png" preload="false" />
   <texture name="Problem_Note" file_name="studio/Problem_Note.png" preload="false" />
+  <!-- These previews are shared with Classic. -->
+  <texture name="ThemeGraphite" file_name="rezium/graphite.png" preload="false" />
+  <texture name="ThemeGraphiteSelected" file_name="rezium/graphite_selected.png" preload="false" />
+  <texture name="ThemeMidnight" file_name="rezium/midnight.png" preload="false" />
+  <texture name="ThemeMidnightSelected" file_name="rezium/midnight_selected.png" preload="false" />
 </textures>

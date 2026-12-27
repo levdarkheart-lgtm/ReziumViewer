@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<colors>
+  <color name="StudioSurface" value="0.1294 0.1294 0.1412 1" />
+  <color name="PanelFocusBackgroundColor" reference="StudioSurface" />
+  <color name="FloaterFocusBackgroundColor" reference="StudioSurface" />
+  <color name="AlertBoxColor" reference="StudioSurface" />
+  <color name="ToastBackground" reference="StudioSurface" />
+  <color name="AccordionHeaderBgColor" reference="StudioSurface" />
+  <color name="PanelGray" reference="StudioSurface" />
+  <color name="MenuBarBgColor" reference="StudioSurface" />
+  <color name="MenuDefaultBgColor" reference="StudioSurface" />
+  <color name="MenuPopupBgColor" reference="StudioSurface" />
+  <color name="ComboListBgColor" reference="StudioSurface" />
+  <color name="DkGray2" reference="StudioSurface" />
+  <color name="StudioInactive" value="0.1059 0.1059 0.1176 1" />
+  <color name="FloaterDefaultBackgroundColor" reference="StudioInactive" />
+  <color name="PanelDefaultBackgroundColor" reference="StudioInactive" />
+  <color name="PanelDark" reference="StudioInactive" />
+  <color name="ScrollBgReadOnlyColor" reference="StudioInactive" />
+  <color name="ChatHistoryBgColor" reference="StudioInactive" />
+  <color name="TextBgReadOnlyColor" reference="StudioInactive" />
+  <color name="InventoryBackgroundColor" reference="StudioInactive" />
+  <color name="DkGray" reference="StudioInactive" />
+  <color name="StudioInput" value="0.2 0.2 0.2118 1" />
+  <color name="TextBgWriteableColor" reference="StudioInput" />
+  <color name="TextBgFocusColor" reference="StudioInput" />
+  <color name="ScrollBgWriteableColor" reference="StudioInput" />
+  <color name="TextBgHighlightColor" reference="StudioInput" />
+  <color name="ToolTipBgColor" reference="StudioInput" />
+  <color name="TitleBarFocusColor" reference="StudioInput" />
+  <color name="StudioInk" value="0.9529 0.9569 0.9686 1" />
+  <color name="LabelTextColor" reference="StudioInk" />
+  <color name="LabelSelectedColor" reference="StudioInk" />
+  <color name="TextDefaultColor" reference="StudioInk" />
+  <color name="TextFgColor" reference="StudioInk" />
+  <color name="TextFgReadOnlyColor" reference="StudioInk" />
+  <color name="ButtonLabelColor" reference="StudioInk" />
+  <color name="ButtonLabelSelectedColor" reference="StudioInk" />
+  <color name="MenuItemEnabledColor" reference="StudioInk" />
+  <color name="MenuItemHighlightFgColor" reference="StudioInk" />
+  <color name="ScrollUnselectedColor" reference="StudioInk" />
+  <color name="ScrollSelectedFGColor" reference="StudioInk" />
+  <color name="ChatHistoryTextColor" reference="StudioInk" />
+  <color name="ToolTipTextColor" reference="StudioInk" />
+  <color name="InspectorTipTextColor" reference="StudioInk" />
+  <color name="LoginProgressBoxTextColor" reference="StudioInk" />
+  <color name="AccordionHeaderTextColor" reference="StudioInk" />
+  <color name="FilterTextColor" reference="StudioInk" />
+  <color name="StudioSecondary" value="0.7608 0.7647 0.7922 1" />
+  <color name="TextFgTentativeColor" reference="StudioSecondary" />
+  <color name="InventoryItemSuffixColor" reference="StudioSecondary" />
+  <color name="ChatTimestampColor" reference="StudioSecondary" />
+  <color name="ChatHeaderTimestampColor" reference="StudioSecondary" />
+  <color name="StudioDisabled" value="0.5961 0.6 0.6314 1" />
+  <color name="ScrollDisabledColor" reference="StudioDisabled" />
+  <color name="LabelDisabledColor" reference="StudioDisabled" />
+  <color name="LabelSelectedDisabledColor" reference="StudioDisabled" />
+  <color name="ButtonLabelDisabledColor" reference="StudioDisabled" />
+  <color name="ButtonLabelSelectedDisabledColor" reference="StudioDisabled" />
+  <color name="MenuItemDisabledColor" reference="StudioDisabled" />
+  <color name="StudioSeparator" value="0.2784 0.2784 0.298 1" />
+  <color name="FloaterUnfocusBorderColor" reference="StudioSeparator" />
+  <color name="ToolTipBorderColor" reference="StudioSeparator" />
+  <color name="DefaultHighlightDark" reference="StudioSeparator" />
+  <color name="DefaultHighlightLight" reference="StudioSeparator" />
+  <color name="DefaultShadowDark" reference="StudioSeparator" />
+  <color name="DefaultShadowLight" reference="StudioSeparator" />
+  <color name="AlchemyFancyChatDividerColor" reference="StudioSeparator" />
+  <color name="ScrollbarTrackColor" reference="StudioSeparator" />
+  <color name="StudioAccent" value="0.502 0.9176 0.7647 1" />
+  <color name="EmphasisColor" reference="StudioAccent" />
+  <color name="SelectionColor" reference="StudioAccent" />
+  <color name="TextCursorColor" reference="StudioAccent" />
+  <color name="InventoryFocusOutlineColor" reference="StudioAccent" />
+  <color name="FocusColor" reference="StudioAccent" />
+  <color name="LoginProgressBarFgColor" reference="StudioAccent" />
+  <color name="ChatHeaderDisplayNameColor" reference="StudioAccent" />
+  <color name="ConversationFriendColor" reference="StudioAccent" />
+  <color name="StudioOnAccent" value="0.0314 0.0902 0.1373 1" />
+  <color name="StudioSelection" value="0.1569 0.3451 0.2824 1" />
+  <color name="ScrollSelectedBGColor" reference="StudioSelection" />
+  <color name="MenuItemHighlightBgColor" reference="StudioSelection" />
+  <color name="ButtonSelectedBgColor" reference="StudioSelection" />
+  <color name="StudioTint" value="0.502 0.9176 0.7647 0.19" />
+  <color name="EmphasisColor_35" reference="StudioTint" />
+  <color name="InventoryMouseOverColor" reference="StudioTint" />
+  <color name="ScrollHoveredColor" reference="StudioTint" />
+  <color name="StudioSubtle" value="1.0 1.0 1.0 0.032" />
+  <color name="ScrollBGStripeColor" reference="StudioSubtle" />
+  <color name="StudioEdge" value="0.4549 0.4549 0.4784 1" />
+  <color name="FloaterFocusBorderColor" reference="StudioEdge" />
+  <color name="ScrollbarThumbColor" reference="StudioEdge" />
+  <color name="StudioLink" value="0.5333 0.8431 1.0 1" />
+  <color name="HTMLLinkColor" reference="StudioLink" />
+  <color name="InventoryItemLinkColor" reference="StudioLink" />
+  <color name="StudioShadow" value="0.0 0.0 0.0 0.29" />
+  <color name="ColorDropShadow" reference="StudioShadow" />
+  <color name="StudioHeader" value="0.1451 0.1451 0.1608 0.78" />
+  <color name="DkGray_66" reference="StudioHeader" />
+  <color name="StudioTrack" value="0.3294 0.3333 0.3529 1" />
+  <color name="LoginProgressBarBgColor" reference="StudioTrack" />
+</colors>
