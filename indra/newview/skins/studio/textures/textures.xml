@@ -158,6 +158,7 @@
   <texture name="StudioConversationRing" file_name="chrome/conversation-ring.png" preload="true" />
   <texture name="StudioMenuSearch" file_name="chrome/search@2x.png" preload="true" />
   <texture name="StudioPortrait" file_name="chrome/portrait.png" preload="true" />
+  <texture name="StudioChatLocation" file_name="chrome/chat-location.png" preload="true" />
   <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
   <!-- Restored chat can lack a sender ID. Keep the same speech badge. -->
   <texture name="Unknown_Icon" file_name="chrome/sender.png" preload="true" />

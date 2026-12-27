@@ -202,6 +202,19 @@ class StudioResources(unittest.TestCase):
             self.assertGreater(contrast(rgba("Separator"), rgba("Inactive")),
                                contrast(rgba("ChatRule"), rgba("Inactive")))
 
+    def test_studio_location_header(self):
+        layout = ET.parse(STUDIO / XUI / "panel_chat_header.xml")
+        name, time = [layout.find(f"./text[@name='{n}']") for n in ("user_name", "time_box")]
+        gap = int(time.get("right")) - int(time.get("width")) - int(name.get("right"))
+        self.assertEqual(gap, int(time.get("left_pad")))
+        self.assertGreaterEqual(gap, 12)
+        texture = entries(STUDIO / "textures/textures.xml")["StudioChatLocation"]
+        side = 2 * int(layout.find("avatar_icon").get("width"))
+        for palette in (STUDIO, MIDNIGHT):
+            png = (palette / "textures" / texture.get("file_name")).read_bytes()
+            self.assertEqual(struct.unpack(">II", png[16:24]), (side, side))
+            self.assertEqual(png[25], 6)
+
     def test_menu_search_icons(self):
         images = entries(STUDIO / "textures/textures.xml")
         for key in ("StudioMenuSearch", "Conv_toolbar_close"):

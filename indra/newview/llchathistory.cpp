@@ -911,7 +911,7 @@ public:
                 icon->setValue(LLSD("SL_Logo"));
                 break;
             case CHAT_SOURCE_TELEPORT:
-                icon->setValue(LLSD("Command_Destinations_Icon"));
+                icon->setValue(LLSD(ALViewerTheme::active() ? "StudioChatLocation" : "Command_Destinations_Icon"));
                 break;
             case CHAT_SOURCE_UNKNOWN:
                 icon->setValue(LLSD("Unknown_Icon"));
