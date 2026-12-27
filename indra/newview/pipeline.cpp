@@ -277,8 +277,6 @@ S32 LLPipeline::RenderBufferVisualization;
 S32 LLPipeline::RenderHeroProbeUpdateRate;
 S32 LLPipeline::RenderHeroProbeConservativeUpdateMultiplier;
 
-const F32 BACKLIGHT_DAY_MAGNITUDE_OBJECT = 0.1f;
-const F32 BACKLIGHT_NIGHT_MAGNITUDE_OBJECT = 0.08f;
 const F32 ALPHA_BLEND_CUTOFF = 0.598f;
 const F32 DEFERRED_LIGHT_FALLOFF = 0.5f;
 const U32 DEFERRED_VB_MASK = LLVertexBuffer::MAP_VERTEX | LLVertexBuffer::MAP_TEXCOORD0 | LLVertexBuffer::MAP_TEXCOORD1;
@@ -288,8 +286,6 @@ extern bool gDisplaySwapBuffers;
 extern bool gDebugGL;
 extern bool gCubeSnapshot;
 extern bool gSnapshotNoPost;
-
-bool    gAvatarBacklight = false;
 
 bool    gDebugPipeline = false;
 LLPipeline gPipeline;
@@ -24901,18 +24897,11 @@ void LLPipeline::resetDrawOrders()
 }
 
 //============================================================================
-// Once-per-frame setup of hardware lights,
-// including sun/moon, avatar backlight, and up to 6 local lights
+// Light 1 is reserved for avatar editing. Clear it for ordinary rendering.
 
 void LLPipeline::setupAvatarLights(bool for_edit)
 {
     assertInitialized();
-
-    LLEnvironment& environment = LLEnvironment::instance();
-    LLSettingsSky::ptr_t psky = environment.getCurrentSky();
-
-    bool sun_up = environment.getIsSunUp();
-
 
     if (for_edit)
     {
@@ -24933,50 +24922,6 @@ void LLPipeline::setupAvatarLights(bool for_edit)
         light->setAmbient(LLColor4::black);
         light->setSpecular(LLColor4::black);
         light->setPosition(light_pos);
-        light->setConstantAttenuation(1.f);
-        light->setLinearAttenuation(0.f);
-        light->setQuadraticAttenuation(0.f);
-        light->setSpotExponent(0.f);
-        light->setSpotCutoff(180.f);
-    }
-    else if (gAvatarBacklight)
-    {
-        LLVector3 light_dir = sun_up ? LLVector3(mSunDir) : LLVector3(mMoonDir);
-        LLVector3 opposite_pos = -light_dir;
-        LLVector3 orthog_light_pos = light_dir % LLVector3::z_axis;
-        LLVector4 backlight_pos = LLVector4(lerp(opposite_pos, orthog_light_pos, 0.3f), 0.0f);
-        backlight_pos.normalize();
-
-        LLColor4 light_diffuse = sun_up ? mSunDiffuse : mMoonDiffuse;
-
-        LLColor4 backlight_diffuse(1.f - light_diffuse.mV[VRED], 1.f - light_diffuse.mV[VGREEN], 1.f - light_diffuse.mV[VBLUE], 1.f);
-        F32 max_component = 0.001f;
-        for (S32 i = 0; i < 3; i++)
-        {
-            if (backlight_diffuse.mV[i] > max_component)
-            {
-                max_component = backlight_diffuse.mV[i];
-            }
-        }
-        F32 backlight_mag;
-        if (LLEnvironment::instance().getIsSunUp())
-        {
-            backlight_mag = BACKLIGHT_DAY_MAGNITUDE_OBJECT;
-        }
-        else
-        {
-            backlight_mag = BACKLIGHT_NIGHT_MAGNITUDE_OBJECT;
-        }
-        backlight_diffuse *= backlight_mag / max_component;
-
-        mHWLightColors[1] = backlight_diffuse;
-
-        LLLightState* light = gGL.getLight(1);
-
-        light->setPosition(backlight_pos);
-        light->setDiffuse(backlight_diffuse);
-        light->setAmbient(LLColor4::black);
-        light->setSpecular(LLColor4::black);
         light->setConstantAttenuation(1.f);
         light->setLinearAttenuation(0.f);
         light->setQuadraticAttenuation(0.f);
@@ -25634,7 +25579,7 @@ void LLPipeline::enableLightsPreview()
 
 void LLPipeline::enableLightsAvatarEdit(const LLColor4& color)
 {
-    U32 mask = 0x2002; // Avatar backlight only, set ambient
+    U32 mask = 0x2002; // Avatar edit light only, set ambient
     setupAvatarLights(true);
     enableLights(mask);
 
