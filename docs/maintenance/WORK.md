@@ -1,4 +1,6 @@
 # Maintenance transition work
+- [Issue 196 · Cinematic login](../metal/work/active/issue-196-login.md) · Opt-in local build 70369. Check classic switching, compact layout and owner review after macOS update.
+- [Issue 197 · Quit and Music](../metal/work/active/issue-197-quit.md) · PPD-877/878. Keep Game Mode enabled. Repeat blank control, fullscreen playback and Dock Quit after update.
 - [Issue 194 · Soft text shadows](../metal/work/active/issue-194-soft-text-shadows.md) · Owner approved default-on soft text shadows. Keep the compatibility switch and check cached labels if a text regression is reported.
 - [Issue 65 · Direct media](../metal/work/active/issue-65-native-video.md) · Check parcel and object permissions, notifications, playback controls, audible sync, browser coexistence and simultaneous surfaces in-world.
 - [Issue 191 · CEF browser paint](../metal/work/active/issue-191-cef-default.md) · Compare moving content, resize and tab closure in-world with accelerated paint on and off.

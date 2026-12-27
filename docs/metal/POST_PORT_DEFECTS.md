@@ -21367,7 +21367,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Owner selected Quit from the Dock with Text Review at the login screen and reported no exit, then a not responding indication.
 - Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). SDL 3.4.18 Cocoa termination sends an application quit event. At 3abcb1b55f LLWindowSDL handles window-close requests only. No userQuit before Command-Q. A temporary stall overlapped diagnostic sampling and is not attributed to the missing handler.
-- Next action: Route the application event through the existing close policy. Exercise Dock Quit at login.
+- Next action: Check the actual Dock menu after the owner restarts. Confirm one prompt and normal exit on 70369.
 - Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
 - Owner verification: pending
 - Push approval: not_granted
@@ -21376,19 +21376,24 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered before changing the event handler. Keyboard Quit is a working control.
 
+- 2026-12-27 · Routed SDL application Quit through the existing close policy. 70362 produced duplicate Command-Q prompts. Coalesced active confirmations. On 70368 the macOS application menu terminate: produced one alert. Escape cancelled it, Command-Q produced one new alert and confirmation exited cleanly. Dock automation timed out. Direct Dock retest pending.
+
 ## PPD-878 — Apple Music stutters when switching to the viewer login space
 
 - Status: investigating
-- Confirmation: reported
+- Confirmation: reproduced
 - Owner: Viewer scheduling and audio
 - Discovered: 2026-12-27
 - Original reference: Owner heard Apple Music stutter on swiping to Text Review at login.
 - Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). Core Audio reported client timeout overloads during foreground activity. Initial skips overlap sampling. Later overloads occurred under concurrent compilation. Neither establishes the offending client or an audio root cause.
-- Next action: Compare foreground and background with compilation and sampling stopped. Do not change system audio settings.
-- Verification: Pending isolated observation.
+- Next action: After the owner updates macOS repeat the blank control and 70369 in native fullscreen with Game Mode enabled.
+- Verification: Reproduced even without a viewer. No fix confirmed.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded separately from PPD-877. No attribution to a renderer, audio library or Music.
+
+- 2026-12-27 · macOS 27.3 (26C62). 70362 showed 932 overload or skipped-cycle messages. 70365 still activated Game Mode despite a false key at the reused path, with 510 timeouts. A category change was reverted before runtime. A new review copy 70368 without Game Mode showed zero, but owner rejected disabling it. Withdrew 70368 and restored the exact original Info.plist.
+- 2026-12-27 · 70369 Game Mode confirmed, no compiler, 3456×2168, idle login pacing. 68 overloads with normal audio, 48 with isolated NoAudio. In the latter Music timed out even with no viewer output client. A separate blank AppKit window with no viewer running and no audio or render loop reproduced 44 Music client timeouts in seven seconds of Game Mode. This rules out a requirement for Rezium in that reproduction. A busy background service was observed but no causality established. Owner paused for restart and OS update.
