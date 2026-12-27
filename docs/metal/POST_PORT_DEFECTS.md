@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-906 -->
+<!-- next-defect-id: PPD-909 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21904,3 +21904,54 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the owner review before implementation.
+
+## PPD-906 — Studio profiles lack visual hierarchy
+
+- Status: open
+- Confirmation: reported
+- Owner: Profile
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed a square photo, exposed key, large outlined read-only bio and oversized empty group table.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Review the requested design mockup in both palettes. Preserve profile permissions, links, actions, and self editing when implementing.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+
+## PPD-907 — Studio Places history crowds labels and actions
+
+- Status: open
+- Confirmation: reported
+- Owner: Places
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed low resolution globes, timestamps crowded by place names and inline buttons, and rectangular selection.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Review Places in the same design study. Keep search, sorting, folders, history and existing actions accessible.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+
+## PPD-908 — Teleport history in chat uses the old low resolution pin
+
+- Status: open
+- Confirmation: reported
+- Owner: Chat history
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed an unframed, blurred pin beside visited destinations and a long name crowded against the time.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Use a Studio location badge and leave room for timestamps without changing location actions or Classic.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
