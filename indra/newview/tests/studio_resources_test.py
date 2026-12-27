@@ -212,6 +212,41 @@ class StudioResources(unittest.TestCase):
             self.assertEqual(width, height)
             self.assertGreaterEqual(width, 24)
 
+    def test_studio_conversation_toolbar(self):
+        filename = "floater_im_container.xml"
+        studio = ET.parse(STUDIO / XUI / filename)
+        classic = ET.parse(DEFAULT / XUI / filename)
+        for tag in ("menu_button", "button", "layout_panel", "layout_stack"):
+            self.assertEqual([e.get("name") for e in studio.iter(tag)],
+                             [e.get("name") for e in classic.iter(tag)])
+        bar = studio.find(".//*[@name='conversations_pane_buttons_stack']")
+        other = ET.parse(DEFAULT / XUI / "floater_im_session.xml").find(".//*[@name='toolbar_panel']")
+        self.assertEqual(bar.get("height"), other.get("height"))
+        self.assertEqual(bar.get("border_size"), "0")
+        for panel in bar:
+            self.assertEqual(panel.get("bg_alpha_color"), "StudioChatToolbar")
+            self.assertEqual(panel.get("bg_opaque_color"), "StudioChatToolbar")
+            for button in panel:
+                self.assertEqual(button.get("image_unselected"), "Transparent")
+                self.assertEqual(button.get("image_disabled"), "Transparent")
+        rail = bar.find("./layout_panel[@name='conversations_pane_buttons_collapsed']")
+        toggle = rail.find("./button")
+        self.assertEqual(int(rail.get("width")), 2 * int(toggle.get("left")) + int(toggle.get("width")))
+        row = ET.parse(STUDIO / XUI / "panel_conversation_list_item.xml").getroot()
+        self.assertEqual(rail.get("width"), row.get("height"))
+        self.assertEqual(row.find("./icon").get("image_name"), "StudioNearbyChat")
+        icons = entries(STUDIO / "textures/textures.xml")
+        for icon in ("StudioSidebarShow", "StudioSidebarHide", "StudioPaneShow", "StudioPaneHide"):
+            asset = icons[icon].get("file_name")
+            self.assertTrue(asset.endswith("@2x.png"))
+            self.assertEqual(struct.unpack(">II", (STUDIO / "textures" / asset).read_bytes()[16:24]), (36, 36))
+        for skin in (STUDIO, MIDNIGHT):
+            path = skin / "textures" / icons["StudioNearbyChat"].get("file_name")
+            self.assertEqual(struct.unpack(">II", path.read_bytes()[16:24]), (64, 64))
+            colors = entries(skin / "colors.xml")
+            rgb = lambda key: list(map(float, colors[key].get("value").split()))
+            self.assertGreater(contrast(rgb("StudioUnread"), rgb("StudioChatToolbar")), 4.5)
+
     def test_conversation_selection_ring(self):
         session = ET.parse(STUDIO / XUI / "widgets/conversation_view_session.xml").getroot()
         panel = ET.parse(STUDIO / XUI / "panel_conversation_list_item.xml").getroot()

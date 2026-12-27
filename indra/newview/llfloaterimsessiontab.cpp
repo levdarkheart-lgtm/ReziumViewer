@@ -363,6 +363,10 @@ bool LLFloaterIMSessionTab::postBuild()
                 icon->setShape(LLRect(6, 34, 34, 6));
             }
         }
+        if (auto* nearby = editor_panel->findChild<LLIconCtrl>(ICN_NEARBY, false))
+        {
+            nearby->setValue(LLSD("StudioNearbyChat"));
+        }
         LLRect entry = mInputEditor->getRect();
         entry.mLeft = 42;
         entry.mBottom = 6;
@@ -1075,7 +1079,9 @@ void LLFloaterIMSessionTab::updateHeaderAndToolbar()
     // or if it is torn off but has an open control panel.
     bool is_expanded = is_not_torn_off || is_participant_list_visible;
 
-    mExpandCollapseBtn->setImageOverlay(getString(is_expanded ? "collapse_icon" : "expand_icon"));
+    mExpandCollapseBtn->setImageOverlay(ALViewerTheme::active()
+        ? (is_expanded ? "StudioPaneHide" : "StudioPaneShow")
+        : getString(is_expanded ? "collapse_icon" : "expand_icon"));
     mExpandCollapseBtn->setToolTip(
             is_not_torn_off?
                 getString("expcol_button_not_tearoff_tooltip") :

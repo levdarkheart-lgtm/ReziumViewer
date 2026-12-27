@@ -28,6 +28,11 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llconversationview.h"
+#include "alloginart.h"
+#include "alstudio.h"
+#include "llframetimer.h"
+#include "llrender2dutils.h"
+#include <array>
 
 #include <boost/bind.hpp>
 #include "llagentdata.h"
@@ -180,6 +185,7 @@ void LLConversationViewSession::setFlashState(bool flash_state, bool alternate_c
         }
     }
 
+    if (mNearby) setStudioUnread(flash_state);
     mFlashStateOn = flash_state;
     mFlashStarted = false;
     mIsAltFlashColor = mFlashStateOn && (alternate_color || mIsAltFlashColor);
@@ -188,6 +194,7 @@ void LLConversationViewSession::setFlashState(bool flash_state, bool alternate_c
 
 void LLConversationViewSession::setHighlightState(bool hihglight_state)
 {
+    if (mNearby) setStudioUnread(hihglight_state);
     mFlashStateOn = hihglight_state;
     mFlashStarted = true;
     mFlashTimer->stopFlashing();
@@ -272,6 +279,7 @@ bool LLConversationViewSession::postBuild()
         }
         case LLConversationItem::CONV_SESSION_NEARBY:
         {
+            mNearby = true;
             LLIconCtrl* icon = mItemPanel->getChild<LLIconCtrl>("nearby_chat_icon");
             icon->setVisible(true);
             mSpeakingIndicator->setSpeakerId(gAgentID, LLUUID::null, true);
@@ -297,47 +305,106 @@ bool LLConversationViewSession::postBuild()
     return true;
 }
 
-void LLConversationViewSession::drawSelectionRing(const LLUIColor& flash_color)
+namespace
 {
-    LLColor4 color;
-    if (mDragAndDropTarget)
+void drawStudioRow(const LLRect& row, bool selected, bool hovered)
+{
+    if (!selected && !hovered) return;
+    if (auto surface = LLUI::getUIImage(selected ? "ListItem_Select" : "ListItem_Over"))
     {
-        color = LLColor4::white;
-        mDragAndDropTarget = false;
+        surface->draw(row);
     }
-    else if (isHighlightAllowed())
-    {
-        if (isFlashing())
-        {
-            if (!isHighlightActive()) return;
-            color = flash_color.get();
-        }
-        else
-        {
-            color = sFocusOutlineColor.get();
-            if (!isHighlightActive() && getRoot())
-            {
-                const F32 fade = llclamp(getRoot()->getSelectionFadeElapsedTime() / .4f, 0.f, 1.f);
-                color.mV[VALPHA] *= getRoot()->getShowSingleSelection() ? 1.f - fade : fade;
-            }
-        }
-    }
-    else if (mIsMouseOverTitle)
-    {
-        color = sMouseOverColor.get();
-    }
-    else
-    {
-        return;
-    }
+}
 
-    // The three icon slots share the leading square of the item panel.
-    // Leave one point at the edge and a gap between the ring and photo.
-    const LLRect& row = mItemPanel->getRect();
-    const S32 side = row.getHeight() - 2;
-    if (side > 0 && color.mV[VALPHA] > 0.f)
+// Reuse the viewer's antialiased UI ribbon. The only moving point is the
+// leading edge, interpolated between adjacent samples of a unit circle.
+void drawUnreadTrace(const LLRect& square, const LLColor4& color, F64 elapsed)
+{
+    constexpr size_t steps = 48;
+    static const auto circle = [] {
+        std::array<LLVector2, steps + 1> points;
+        for (size_t i = 0; i < steps; ++i)
+        {
+            const F32 a = F_TWO_PI * F32(i) / steps;
+            points[i].set(sinf(a), cosf(a));
+        }
+        points.back() = points.front();
+        return points;
+    }();
+
+    const F32 time = F32(std::fmod(elapsed, 3.2));
+    const F32 extent = llmin(1.f, .04f + .4f * time) * steps;
+    const size_t last = size_t(extent);
+    const bool full = last == steps;
+    const F32 radius = .5f * square.getWidth() - 1.f;
+    const LLVector2 center(F32(square.getCenterX()), F32(square.getCenterY()));
+    std::array<LLVector2, steps + 1> arc;
+    size_t count = 0;
+    for (; count <= last && count < steps; ++count)
     {
-        mSelectionRing->draw(row.mLeft + 1, row.mBottom + 1, side, side, color);
+        arc[count] = center + circle[count] * radius;
+    }
+    if (!full && extent - last > .001f)
+    {
+        arc[count++] = center + lerp(circle[last], circle[last + 1], extent - last) * radius;
+    }
+    LLColor4 ink = color;
+    ink.mV[VALPHA] *= llmin(1.f, (3.2f - time) / .45f);
+    gGL.getTextureSlot(0)->unbind();
+    gGL.begin(LLRender::TRIANGLES);
+    gl_polyline_2d_in_batch(arc.data(), count, ink, 1.65f, full);
+    gGL.end();
+}
+} // namespace
+
+void LLConversationViewSession::setStudioUnread(bool unread)
+{
+    if (!mSelectionRing || mUnread == unread) return;
+    mUnread = unread;
+    if (unread)
+    {
+        mUnreadSince = LLFrameTimer::getTotalSeconds();
+        mReduceMotion = ALLogin::reduceMotion();
+        if (!mUnreadDot) mUnreadDot = LLUI::getUIImage("StudioPresenceBadge");
+    }
+}
+
+void LLConversationViewSession::drawStudioSelection()
+{
+    const bool selected = mIsSelected || mDragAndDropTarget;
+    mDragAndDropTarget = false;
+    const LLRect& row = mItemPanel->getRect();
+    if (!mCollapsedMode)
+    {
+        drawStudioRow(LLRect(0, row.mTop, getLocalRect().mRight, row.mBottom), selected, mIsMouseOverTitle);
+    }
+    else if (!mUnread && (selected || mIsMouseOverTitle))
+    {
+        const S32 side = row.getHeight() - 2;
+        mSelectionRing->draw(row.mLeft + 1, row.mBottom + 1, side, side,
+                             selected ? sFocusOutlineColor.get() : sMouseOverColor.get());
+    }
+}
+
+void LLConversationViewSession::drawStudioUnread()
+{
+    // Keep a permanent dot as well as a track, including during the fade.
+    // Only animate alerts that the existing notification policy would flash.
+    static LLUIColor unread = LLUIColorTable::instance().getColor("StudioUnread");
+    static LLUIColor mention = LLUIColorTable::instance().getColor("MentionFlashBgColor");
+    const LLRect& row = mItemPanel->getRect();
+    LLRect ring = row;
+    ring.mRight = row.mLeft + row.getHeight();
+    ring.stretch(-1);
+    const bool animate = mFlashStateOn && !mFlashStarted && !mReduceMotion;
+    LLColor4 track = unread.get();
+    if (animate) track.mV[VALPHA] *= .28f;
+    mSelectionRing->draw(ring, track);
+    if (animate) drawUnreadTrace(ring, unread.get(), LLFrameTimer::getTotalSeconds() - mUnreadSince);
+    if (mUnreadDot)
+    {
+        mUnreadDot->draw(ring.mRight - 10, ring.mTop - 10, 10, 10,
+                         mIsAltFlashColor ? mention.get() : unread.get());
     }
 }
 
@@ -345,20 +412,16 @@ void LLConversationViewSession::draw()
 {
     getViewModelItem()->update();
 
-    const bool show_context = (getRoot() ? getRoot()->getShowSelectionContext() : false);
-
-    // Indicate that flash can start (moot operation if already started, done or not flashing)
-    startFlashing();
-
-    // draw highlight for selected items
-    static LLUIColor alt_color = LLUIColorTable::instance().getColor("MentionFlashBgColor", DEFAULT_WHITE);
-    const auto& flash_color = mIsAltFlashColor ? alt_color : sFlashBgColor;
-    if (mCollapsedMode && mSelectionRing)
+    if (mSelectionRing)
     {
-        drawSelectionRing(flash_color);
+        drawStudioSelection();
     }
     else
     {
+        startFlashing();
+        const bool show_context = getRoot() && getRoot()->getShowSelectionContext();
+        static LLUIColor alt_color = LLUIColorTable::instance().getColor("MentionFlashBgColor", DEFAULT_WHITE);
+        const auto& flash_color = mIsAltFlashColor ? alt_color : sFlashBgColor;
         drawHighlight(show_context, true, sHighlightBgColor, flash_color, sFocusOutlineColor, sMouseOverColor);
     }
 
@@ -388,6 +451,7 @@ void LLConversationViewSession::draw()
         drawOpenFolderArrow();
     }
     LLView::draw();
+    if (mUnread) drawStudioUnread();
 }
 
 bool LLConversationViewSession::handleMouseDown( S32 x, S32 y, MASK mask )
@@ -475,6 +539,7 @@ S32 LLConversationViewSession::arrange(S32* width, S32* height)
 
     S32 h_pad = mHasArrow ? getIndentation() + mStyle->arrowSize : getIndentation();
 
+    if (mSelectionRing && !mHasArrow) h_pad += 4;
     LLRect rect(mCollapsedMode ? getLocalRect().mLeft : h_pad,
                 getLocalRect().mTop,
                 getLocalRect().mRight,
@@ -511,7 +576,16 @@ void LLConversationViewSession::toggleCollapsedMode(bool is_collapsed)
 
     S32 h_pad = mHasArrow ? getIndentation() + mStyle->arrowSize : getIndentation();
 
-    mItemPanel->translate(mCollapsedMode ? -h_pad : h_pad, 0);
+    if (mSelectionRing)
+    {
+        // Set an absolute inset, even if the same state is restored twice.
+        const S32 left = mCollapsedMode ? 0 : h_pad + (mHasArrow ? 0 : 4);
+        mItemPanel->translate(left - mItemPanel->getRect().mLeft, 0);
+    }
+    else
+    {
+        mItemPanel->translate(mCollapsedMode ? -h_pad : h_pad, 0);
+    }
 }
 
 void LLConversationViewSession::setVisibleIfDetached(bool visible)
@@ -677,7 +751,8 @@ LLConversationViewParticipant::LLConversationViewParticipant( const LLConversati
     mAvatarIcon(NULL),
     mInfoBtn(NULL),
     mSpeakingIndicator(NULL),
-    mUUID(p.participant_id)
+    mUUID(p.participant_id),
+    mStudio(ALViewerTheme::active())
 {
 }
 
@@ -776,7 +851,15 @@ void LLConversationViewParticipant::draw()
         mSpeakingIndicator->setIsModeratorMuted(participant_model->isModeratorMuted());
     }
 
-    drawHighlight(show_context, mIsSelected, sHighlightBgColor, sFlashBgColor, sFocusOutlineColor, sMouseOverColor);
+    if (mStudio)
+    {
+        drawStudioRow(getLocalRect(), mIsSelected || mDragAndDropTarget, mIsMouseOverTitle);
+        mDragAndDropTarget = false;
+    }
+    else
+    {
+        drawHighlight(show_context, mIsSelected, sHighlightBgColor, sFlashBgColor, sFocusOutlineColor, sMouseOverColor);
+    }
     drawLabel(font, text_left, y, color->get(), right_x);
 
     LLView::draw();

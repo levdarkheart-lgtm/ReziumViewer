@@ -95,6 +95,7 @@ public:
 
     /*virtual*/ void setFlashState(bool flash_state, bool alternate_color = false) override;
     void setHighlightState(bool hihglight_state);
+    void setStudioUnread(bool unread);
 
     LLFloater* getSessionFloater();
     bool isInActiveVoiceChannel();
@@ -107,7 +108,14 @@ private:
     void onCurrentVoiceSessionChanged(const LLUUID& session_id);
     void startFlashing();
     void selectConversationItem();
-    void drawSelectionRing(const LLUIColor& flash_color);
+    void drawStudioSelection();
+    void drawStudioUnread();
+
+    bool                    mNearby = false;
+    bool                    mUnread = false;
+    bool                    mReduceMotion = false;
+    F64                     mUnreadSince = 0.;
+    LLUIImagePtr            mUnreadDot;
 
     LLUIImagePtr            mSelectionRing;
 
@@ -180,6 +188,7 @@ private:
     LLButton * mInfoBtn;
     LLOutputMonitorCtrl* mSpeakingIndicator;
     LLUUID mUUID;       // UUID of the participant
+    const bool mStudio;
 
     typedef enum e_avatar_item_child {
         ALIC_SPEAKER_INDICATOR,
