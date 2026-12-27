@@ -21463,14 +21463,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-882 — Studio menu bar still uses the compact legacy layout
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Menu and status bar
 - Discovered: 2026-12-27
 - Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
-- Next action: Correct the vertical centering of Studio menu text, then check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths.
-- Verification: Local 70416 at bfacaf820e. Built the native viewer. Confirmed no source changes to the statistics graph and its sampling path relative to the prior combined baseline. The in-world header still needs interaction checks.
+- Next action: Check the menu baseline, keyboard jump underlines, Search Menus typing and clearing and the right-side controls at normal and small window widths.
+- Verification: Local 70416 at bfacaf820e. Built the native viewer. Confirmed no source changes to the statistics graph and its sampling path relative to the prior combined baseline. The in-world header still needs interaction checks. Local 70434 at cc8ab50156. Metal pixel checks passed on nine English labels and both search buttons. Layout tests cover both Studio palettes, 110 and 164 point widths and repeated DPI changes.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21482,6 +21482,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Observed aligned menus, search, wallet, clock, media and FPS on the live Graphite header at full window width. Narrower sizes and interactions remain open.
 - 2026-12-27 · Reopened after the owner supplied a 70422 Graphite crop. At 2× the 60 pixel bar has 22–23 pixels above the English labels and 20 below the baseline, 16 below the two descenders. Lettering centers by brightness are at y = 31.99–32.95 from the top. Prior full-window review missed this offset. The draw path truncates a line box in logical points before the font adds its descent.
 - 2026-12-27 · Owner's later Search Menus crop shows the magnifier high in its field. The XUI creates an 18 point editor and top-following controls. Studio grows it to 22 after construction. Include both magnifier and clear targets in the header check.
+- 2026-12-27 · Aligned flat capitals and restored both search buttons to the center of the enlarged field. 70433 still used the old press art. Corrected the pressed and disabled bindings. Keyboard and live header review pending.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
@@ -21594,51 +21595,54 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-889 — Square legacy sender icon in Studio nearby chat history
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio chat history artwork
 - Discovered: 2026-12-27
 - Original reference: Owner provided a 70422 Graphite crop with square corners around a question mark and a wider screenshot showing the same sender with a round speech badge on a live message.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChat::loadHistory can restore a line without a resolved ID as CHAT_SOURCE_UNKNOWN. LLChatHistoryHeader::setup then asks for Unknown_Icon. Studio inherits the small Classic question mark for this path.
-- Next action: Align the unknown sender fallback with Studio speech badges without changing sender classification, profile actions, persisted chat or Classic.
-- Verification: Pending
+- Next action: Reopen Conversations with nearby history in Studio. Compare restored and live object badges, real portraits and Classic.
+- Verification: Local 70434 at cc8ab50156. Added a failing control for the missing declaration. Both Studio skins resolve the intended badge. Packaged pixel checks and the Metal sidebar test found no filled corners.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the two owner captures and verified the historical and live icon bindings before repair. The unknown sender is distinct from an unresolved inventory item.
+- 2026-12-27 · Map Unknown_Icon in the Studio manifest to the existing speech badge. The Classic mapping, recorded chat and sender classification are unchanged.
 
 ## PPD-890 — Studio friend status portrait stays grey while loading
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reported
 - Owner: Avatar icon controls and UI image lifetime
 - Discovered: 2026-12-27
 - Original reference: Owner observed a grey disc for several seconds before the portrait appeared on a 70422 offline notice. Supplied screenshot shows the later image. Requested reuse across Friends and notifications.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The shared ID map can remember a UUID for 25 hours. Downloadable icons are excluded from permanent UI retention. A hidden control drops its image reference and the texture list can prune unused entries. The owner did not capture a specific eviction or network miss.
-- Next action: Keep recent Studio portraits available within a small budget and show a local fallback during cold loads. Preserve normal fetching, cache expiry, privacy and shutdown.
-- Verification: Pending
+- Next action: Check an initial load, then a repeat friendship notification after closing Friends for at least 30 seconds. Verify profile changes, cache pressure and missing images.
+- Verification: Local 70434 at cc8ab50156. The bounded request index passed reuse, eviction, expiry, pressure, size and shutdown checks. An offscreen Metal test showed the placeholder and then the uploaded image. No live timing claim.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the online/offline notification delay and shared avatar control path before implementation. Distinguish the eventual image from the reported grey interval.
+- 2026-12-27 · Extend idle reuse of small resident icons within the existing texture list. A themed local image covers cold loads. Preserve the existing 25-hour ID cache and asset lifecycle. The reported delay has no confirmed single cause.
 
 ## PPD-891 — Rectangular selection behind a round portrait in collapsed Conversations
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Conversation session selection
 - Discovered: 2026-12-27
 - Original reference: Owner's 17:00 Graphite screenshot on 70422 shows a round avatar inside a solid tinted rectangle with a bright square outline in the narrow Conversations sidebar.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). LLConversationViewSession::draw calls the folder row highlight in both modes. The base control draws a rectangular fill and outline separately from the already circular avatar. The 70430 sender and portrait changes did not address this path.
-- Next action: Use an aligned ring in the Studio icon rail. Retain hover, unread and mention flashes, drop indication, expanded rows and Classic.
-- Verification: Pending
+- Next action: Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic.
+- Verification: Local 70434 at cc8ab50156. The UI test checks all three icon centers. Offscreen Metal checks at 2× verified an empty gap and no square fill around a pending image, uploaded test portrait and bundled speech badge.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the collapsed conversation selection defect separately from PPD-889 before implementation.
+- 2026-12-27 · Replace collapsed Studio folder highlighting with one tinted image behind the icon. Keep expanded and Classic behavior. Initial private probe missed the icon tint and cleanup. Reran successfully with widget tint and cache teardown.

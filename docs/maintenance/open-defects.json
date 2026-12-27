@@ -3971,8 +3971,8 @@
     {
       "id": "PPD-882",
       "title": "Studio menu bar still uses the compact legacy layout",
-      "status": "investigating",
-      "next_action": "Correct the vertical centering of Studio menu text, then check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths."
+      "status": "ready_for_owner",
+      "next_action": "Check the menu baseline, keyboard jump underlines, Search Menus typing and clearing and the right-side controls at normal and small window widths."
     },
     {
       "id": "PPD-883",
@@ -4013,20 +4013,20 @@
     {
       "id": "PPD-889",
       "title": "Square legacy sender icon in Studio nearby chat history",
-      "status": "investigating",
-      "next_action": "Align the unknown sender fallback with Studio speech badges without changing sender classification, profile actions, persisted chat or Classic."
+      "status": "ready_for_owner",
+      "next_action": "Reopen Conversations with nearby history in Studio. Compare restored and live object badges, real portraits and Classic."
     },
     {
       "id": "PPD-890",
       "title": "Studio friend status portrait stays grey while loading",
-      "status": "investigating",
-      "next_action": "Keep recent Studio portraits available within a small budget and show a local fallback during cold loads. Preserve normal fetching, cache expiry, privacy and shutdown."
+      "status": "ready_for_owner",
+      "next_action": "Check an initial load, then a repeat friendship notification after closing Friends for at least 30 seconds. Verify profile changes, cache pressure and missing images."
     },
     {
       "id": "PPD-891",
       "title": "Rectangular selection behind a round portrait in collapsed Conversations",
-      "status": "investigating",
-      "next_action": "Use an aligned ring in the Studio icon rail. Retain hover, unread and mention flashes, drop indication, expanded rows and Classic."
+      "status": "ready_for_owner",
+      "next_action": "Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic."
     }
   ]
 }
