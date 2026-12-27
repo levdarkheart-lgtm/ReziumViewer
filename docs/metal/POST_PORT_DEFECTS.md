@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-881 -->
+<!-- next-defect-id: PPD-882 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21437,3 +21437,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the failing signed-in transitions before repair. The themed background was visible. The same build loaded saved Midnight and Graphite after separate restarts.
+- 2026-12-27 · The real LLUI main_view.xml embedded both Studio variants with the title at y = −433, the bar at −347 and Quit at −111 for 1728×1084. LLView::drawChildren rejects all three off-screen rectangles. Classic had on-screen controls. Standalone loading did not reproduce the fault.
+
+## PPD-881 — Studio People rows retain the legacy square portraits
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: People and avatar list
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot from the Graphite Nearby tab shows square portraits, tightly spaced text and actions.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The shared appearance changed the window chrome. Nearby and Friends still use the inherited list row.
+- Next action: Restore the intended circular portraits and spacing to Studio avatar rows while preserving names, distance, actions, accessibility and Classic.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered the discrepancy with the selected design before implementation.

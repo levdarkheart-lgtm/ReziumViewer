@@ -3961,6 +3961,12 @@
       "title": "Studio displays only the destination during login",
       "status": "investigating",
       "next_action": "Trace the actual progress view and child visibility during sign-in. Verify both Studio palettes and the Classic control. Distinguish active from pending appearance changes."
+    },
+    {
+      "id": "PPD-881",
+      "title": "Studio People rows retain the legacy square portraits",
+      "status": "investigating",
+      "next_action": "Restore the intended circular portraits and spacing to Studio avatar rows while preserving names, distance, actions, accessibility and Classic."
     }
   ]
 }
