@@ -30,6 +30,7 @@
 // project includes
 #include "alparamfingerprint.h"
 #include "alstudio.h"
+#include "alportrait.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
 
@@ -354,6 +355,24 @@ static int checkAppearance(const std::string& theme)
                    "progress clear of Quit");
         }
     }
+    // All wedges face the same way, the core covers a disc, and the
+    // antialias fringe ends in transparent vertices at unit radius.
+    const auto& mesh = ALPortrait::triangles();
+    float area = 0.f;
+    for (size_t i = 0; i < mesh.size(); i += 3)
+    {
+        const auto xy = [](const ALPortrait::Point& v)
+        {
+            const float scale = v.outer ? 1.f : .95f;
+            return LLVector2(v.x * scale, v.y * scale);
+        };
+        auto a = xy(mesh[i]), b = xy(mesh[i + 1]), c = xy(mesh[i + 2]);
+        float twice = (b.mV[0] - a.mV[0]) * (c.mV[1] - a.mV[1]) -
+                      (b.mV[1] - a.mV[1]) * (c.mV[0] - a.mV[0]);
+        expect(twice > 0.f, "portrait triangles");
+        area += .5f * twice;
+    }
+    expect(area > 3.11f && area < 3.15f, "portrait coverage");
     // A long bilingual title and a dynamic name must never be case-folded.
     expect(ALViewerTheme::heading("PREFERENCES") == "Preferences" &&
            ALViewerTheme::heading("[NAME]") == "[NAME]" &&
