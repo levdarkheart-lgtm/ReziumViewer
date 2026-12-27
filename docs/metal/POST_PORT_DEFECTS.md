@@ -21367,7 +21367,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Owner selected Quit from the Dock with Text Review at the login screen and reported no exit, then a not responding indication.
 - Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). SDL 3.4.18 Cocoa termination sends an application quit event. At 3abcb1b55f LLWindowSDL handles window-close requests only. No userQuit before Command-Q. A temporary stall overlapped diagnostic sampling and is not attributed to the missing handler.
-- Next action: Check the actual Dock menu after the owner restarts. Confirm one prompt and normal exit on 70369.
+- Next action: Check one prompt and orderly exit from the actual Dock menu on the current review build.
 - Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
 - Owner verification: pending
 - Push approval: not_granted
@@ -21378,6 +21378,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Routed SDL application Quit through the existing close policy. 70362 produced duplicate Command-Q prompts. Coalesced active confirmations. On 70368 the macOS application menu terminate: produced one alert. Escape cancelled it, Command-Q produced one new alert and confirmation exited cleanly. Dock automation timed out. Direct Dock retest pending.
 
+- 2026-12-27 · 70382 produced one prompt and a normal exit after Command-Q. The existing stopModal warning remained. Direct Dock retest pending.
+
 ## PPD-878 — Apple Music stutters when switching to the viewer login space
 
 - Status: investigating
@@ -21386,7 +21388,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Owner heard Apple Music stutter on swiping to Text Review at login.
 - Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). Core Audio reported client timeout overloads during foreground activity. Initial skips overlap sampling. Later overloads occurred under concurrent compilation. Neither establishes the offending client or an audio root cause.
-- Next action: Check whether the temporary improvement survives a new fullscreen session and relaunch. Preserve Game Mode and native audio.
+- Next action: Owner paused audio investigation. Retain automatic Game Mode and native audio. Resume only on request.
 - Verification: Reproduced even without a viewer. A manual Game Mode cycle restored normal playback for the owner on 70369. Durability unverified.
 - Owner verification: pending
 - Push approval: not_granted
@@ -21398,3 +21400,5 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · macOS 27.3 (26C62). 70362 showed 932 overload or skipped-cycle messages. 70365 still activated Game Mode despite a false key at the reused path, with 510 timeouts. A category change was reverted before runtime. A new review copy 70368 without Game Mode showed zero, but owner rejected disabling it. Withdrew 70368 and restored the exact original Info.plist.
 - 2026-12-27 · 70369 Game Mode confirmed, no compiler, 3456×2168, idle login pacing. 68 overloads with normal audio, 48 with isolated NoAudio. In the latter Music timed out even with no viewer output client. A separate blank AppKit window with no viewer running and no audio or render loop reproduced 44 Music client timeouts in seven seconds of Game Mode. This rules out a requirement for Rezium in that reproduction. A busy background service was observed but no causality established. Owner paused for restart and OS update.
 - 2026-12-27 · On macOS 27.3.1 (26C91), build 70369, Core Audio reported 264 overloads in the first 60 seconds after automatic activation and zero during the first 60 seconds after the owner turned Game Mode off for about six seconds and back on. macOS confirmed the on state. The owner heard normal Music playback after reactivation. This is a workaround in a single login session, not a confirmed application repair.
+
+- 2026-12-27 · Owner paused this investigation. The 70384 review bundle retains the Games category and LSSupportsGameMode=true. See [issue 197](work/active/issue-197-quit.md).

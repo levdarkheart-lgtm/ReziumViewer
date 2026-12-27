@@ -3942,13 +3942,13 @@
       "id": "PPD-877",
       "title": "Dock Quit can leave the viewer running at login",
       "status": "investigating",
-      "next_action": "Check the actual Dock menu after the owner restarts. Confirm one prompt and normal exit on 70369."
+      "next_action": "Check one prompt and orderly exit from the actual Dock menu on the current review build."
     },
     {
       "id": "PPD-878",
       "title": "Apple Music stutters when switching to the viewer login space",
       "status": "investigating",
-      "next_action": "Check whether the temporary improvement survives a new fullscreen session and relaunch. Preserve Game Mode and native audio."
+      "next_action": "Owner paused audio investigation. Retain automatic Game Mode and native audio. Resume only on request."
     }
   ]
 }
