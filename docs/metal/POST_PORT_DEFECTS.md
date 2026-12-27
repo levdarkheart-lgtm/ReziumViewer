@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-910 -->
+<!-- next-defect-id: PPD-911 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21978,3 +21978,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded while following the older owner session during Studio 70475 verification. No menu behavior was changed.
+
+## PPD-910 — Studio chat ends against the composer divider
+
+- Status: open
+- Confirmation: reported
+- Owner: Chat history
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 23:17:06 on Studio 70469 shows the last wrapped line of an IM nearly touching the bottom rule. See PPD-894.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Add breathing room below the last line while preserving scrolling, wrapping and Classic.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the private screenshot report before repair.
