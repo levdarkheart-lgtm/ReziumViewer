@@ -31,6 +31,7 @@
 #include "alparamfingerprint.h"
 #include "alstudio.h"
 #include "almenulabel.h"
+#include "alsigninlayout.h"
 #include "alportrait.h"
 #include "alrecentportraits.h"
 #include "alretinaicon.h"
@@ -337,9 +338,20 @@ static int checkAppearance(const std::string& theme)
     auto* progress = root.findChildView("progress_view");
     if (!progress) return 1;
     progress->setVisible(true);
-    for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600)})
+    auto* card = progress->findChildView("panel4");
+    if (!card) return 1;
+    auto layout_card = studio ? std::make_unique<ALSignInLayout>(*card) : nullptr;
+    for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600),
+                      LLCoordGL(3440, 1440), LLCoordGL(400, 440), LLCoordGL(1024, 768)})
     {
+        if (!studio && size.mX < 800) continue;
         root.reshape(size.mX, size.mY);
+        if (studio)
+        {
+            card->getChild<LLTextBox>("progress_text")->setValue("Requesting region capabilities…");
+            card->getChild<LLTextBox>("message_text")->setValue("Welcome back");
+            layout_card->arrange(size.mX, size.mY);
+        }
         // Classic centers its progress panel with nested stacks. Mirror
         // the frame layout pass before inspecting child screen positions.
         LLLayoutStack::updateClass();
@@ -357,10 +369,45 @@ static int checkAppearance(const std::string& theme)
         {
             checkControl("brand");
             checkControl("login_percent");
-            const auto* bar = progress->findChildView("login_progress_bar");
-            const auto* quit = progress->findChildView("cancel_btn");
-            expect(bar && quit && bar->calcScreenRect().mRight < quit->calcScreenRect().mLeft,
-                   "progress clear of Quit");
+            const auto rect = [card](const char* name) { return card->getChildView(name)->calcScreenRect(); };
+            auto* status = card->getChild<LLTextBox>("progress_text");
+            auto* message = card->getChild<LLTextBox>("message_text");
+            const auto verify = [&]()
+            {
+                const auto group = card->calcScreenRect();
+                expect(bounds.contains(group) && std::abs(bounds.getCenterX() - group.getCenterX()) <= 1,
+                       "centered sign-in controls");
+                for (auto name : {"brand", "title_text", "progress_text", "login_progress_bar", "login_percent", "cancel_btn"})
+                    expect(group.contains(rect(name)), std::string("inside sign-in panel ") + name);
+                expect(rect("brand").getCenterY() == rect("cancel_btn").getCenterY() &&
+                       rect("brand").mRight < rect("title_text").mLeft &&
+                       rect("progress_text").mRight < rect("cancel_btn").mLeft, "sign-in header");
+                expect(rect("login_progress_bar").getCenterY() == rect("login_percent").getCenterY() &&
+                       rect("login_progress_bar").mRight < rect("login_percent").mLeft, "aligned percentage");
+                expect(rect("progress_text").mBottom > rect("meter").mTop &&
+                       rect("progress_text").getHeight() >= status->getTextPixelHeight(), "wrapped status");
+                if (!message->getText().empty())
+                {
+                    expect(group.contains(rect("message_text")) && rect("message_text").mTop < rect("meter").mBottom &&
+                           rect("message_text").getHeight() >= message->getTextPixelHeight(), "wrapped announcement");
+                }
+            };
+            verify();
+            const auto original = card->getRect();
+            const auto label = status->getRect();
+            status->setValue("The world is taking longer than expected. You can wait, or quit and try again.");
+            message->setValue("Announcement with multiple lines of text that need to wrap in a narrow window.\nSecond line.\nThird line.");
+            layout_card->arrange(size.mX, size.mY);
+            verify();
+            expect(card->getRect().getHeight() > original.getHeight(), "sign-in grows with text");
+            message->setValue("");
+            layout_card->arrange(size.mX, size.mY);
+            verify();
+            expect(!message->isInVisibleChain(), "empty announcement collapses");
+            status->setValue("Requesting region capabilities…");
+            message->setValue("Welcome back");
+            layout_card->arrange(size.mX, size.mY);
+            expect(card->getRect() == original && status->getRect() == label, "sign-in restores without drift");
         }
     }
     if (studio)

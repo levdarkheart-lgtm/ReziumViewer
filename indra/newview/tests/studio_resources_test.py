@@ -135,6 +135,35 @@ class StudioResources(unittest.TestCase):
                 self.assertGreaterEqual(width, 2 * int(slot.get("width")))
                 self.assertEqual(png[25], 6)  # RGBA
 
+    def test_system_sender_and_notices_use_the_same_retina_badge(self):
+        images = entries(STUDIO / "textures/textures.xml")
+        badge = images["SL_Logo"].get("file_name")
+        self.assertEqual(images["System_Notification"].get("file_name"), badge)
+        original = entries(DEFAULT / "textures/textures.xml")
+        self.assertNotEqual(badge, original["SL_Logo"].get("file_name"))
+        slot = ET.parse(STUDIO / XUI / "panel_chat_header.xml").find("avatar_icon")
+        for palette in (STUDIO, MIDNIGHT):
+            path = palette / "textures" / badge
+            if not path.exists():
+                path = STUDIO / "textures" / badge
+            png = path.read_bytes()
+            width, height = struct.unpack(">II", png[16:24])
+            self.assertEqual(width, height)
+            self.assertGreaterEqual(width, 2 * int(slot.get("width")))
+            self.assertEqual(png[25], 6)  # RGBA
+
+    def test_sign_in_panel_groups_the_controls(self):
+        panel = ET.parse(STUDIO / XUI / "panel_progress.xml").find(".//panel[@name='panel4']")
+        self.assertEqual(panel.get("background_visible"), "true")
+        self.assertEqual(panel.get("bg_alpha_image"), panel.get("bg_opaque_image"))
+        images = entries(STUDIO / "textures/textures.xml")
+        backdrop = images[panel.get("bg_alpha_image")].get("file_name")
+        for palette in (STUDIO, MIDNIGHT):
+            self.assertTrue((palette / "textures" / backdrop).is_file())
+        for name in ("brand", "title_text", "cancel_btn", "progress_text", "login_progress_bar",
+                     "login_percent", "message_text"):
+            self.assertIsNotNone(panel.find(f".//*[@name='{name}']"), name)
+
     def test_menu_search_icons(self):
         images = entries(STUDIO / "textures/textures.xml")
         for key in ("StudioMenuSearch", "Conv_toolbar_close"):

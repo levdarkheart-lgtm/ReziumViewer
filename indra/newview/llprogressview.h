@@ -32,6 +32,7 @@
 #include "llframetimer.h"
 #include "llevents.h"
 
+class ALSignInLayout;
 class LLImageRaw;
 class LLButton;
 class LLProgressBar;
@@ -88,7 +89,7 @@ public:
 protected:
     void requestFadeToWorld();
     void updateWorldReadiness();
-    bool mStudio = false;
+    std::unique_ptr<ALSignInLayout> mSignInLayout;
     LLUIImagePtr mBackdrop;
     LLUIImagePtr mScrim;
     bool mWaitingForWorld = false;

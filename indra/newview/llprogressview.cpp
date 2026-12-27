@@ -53,6 +53,7 @@
 #include "lluictrlfactory.h"
 #include "llpanellogin.h"
 #include "alstudio.h"
+#include "alsigninlayout.h"
 #include "lltrans.h"
 #include "pipeline.h"
 
@@ -105,13 +106,14 @@ bool LLProgressView::postBuild()
     mLayoutMOTD = getChild<LLView>("panel_motd");
     mLayoutMOTDRectInitial = mLayoutMOTD->getRect();
 
-    mStudio = ALViewerTheme::active();
-    if (mStudio)
+    if (ALViewerTheme::active())
     {
+        mSignInLayout = std::make_unique<ALSignInLayout>(*mLayoutPanel4);
+        mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
         mScrim = LLUI::getUIImage("StudioScrim");
     }
     getChild<LLTextBox>("title_text")->setText(LLStringExplicit(
-        mStudio ? getString("signing_in") : LLAppViewer::instance()->getSecondLifeTitle()));
+        mSignInLayout ? getString("signing_in") : LLAppViewer::instance()->getSecondLifeTitle()));
 
     getChild<LLTextBox>("message_text")->setClickedCallback(onClickMessage, this);
 
@@ -394,13 +396,15 @@ void LLProgressView::draw()
 
 void LLProgressView::setText(const std::string& text)
 {
+    if (mSignInLayout && mProgressText->getText() == text) return;
     mProgressText->setValue(text);
+    if (mSignInLayout) mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
 }
 
 void LLProgressView::setPercent(const F32 percent)
 {
     mProgressBar->setValue(percent);
-    if (mStudio)
+    if (mSignInLayout)
     {
         // Follow the same real milestones and readiness gate as the track.
         const S32 whole = ll_round(llclamp(percent, 0.f, 100.f));
@@ -415,32 +419,22 @@ void LLProgressView::setPercent(const F32 percent)
 void LLProgressView::reshape(S32 width, S32 height, bool called_from_parent)
 {
     LLPanel::reshape(width, height, called_from_parent);
-    if (mStudio && mLayoutPanel4 && mLayoutMOTD)
-    {
-        // Keep the text column clear of Quit at high UI scales.
-        const S32 column = llclamp(width - 216, 180, mLayoutPanel4RectInitial.getWidth());
-        if (column != mLayoutPanel4->getRect().getWidth())
-        {
-            mLayoutPanel4->reshape(column, mLayoutPanel4->getRect().getHeight());
-            setMessage(mMessage);
-        }
-    }
+    if (mSignInLayout) mSignInLayout->arrange(width, height);
 }
 
 void LLProgressView::setMessage(const std::string& msg)
 {
+    if (mSignInLayout && mMessage == msg) return;
     mMessage = msg;
     mMessageText->setValue(mMessage);
-    S32 height = mMessageText->getTextPixelHeight();
-    S32 delta  = height - mMessageTextRectInitial.getHeight();
-    if (mStudio)
+    if (mSignInLayout)
     {
-        delta = llclamp(delta, 0, llmax(0, getRect().getHeight() - mLayoutPanel4RectInitial.getHeight() - 64));
-        const S32 width = mLayoutPanel4->getRect().getWidth();
-        mLayoutPanel4->reshape(width, mLayoutPanel4RectInitial.getHeight() + delta);
-        mLayoutMOTD->reshape(width, mLayoutMOTDRectInitial.getHeight() + delta);
+        mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
+        return;
     }
-    else if (delta > 0)
+
+    const S32 delta = mMessageText->getTextPixelHeight() - mMessageTextRectInitial.getHeight();
+    if (delta > 0)
     {
         mLayoutPanel4->reshape(mLayoutPanel4RectInitial.getWidth(), mLayoutPanel4RectInitial.getHeight() + delta);
         mLayoutMOTD->reshape(mLayoutMOTDRectInitial.getWidth(), mLayoutMOTDRectInitial.getHeight() + delta);
@@ -494,7 +488,7 @@ void LLProgressView::initStartTexture(S32 location_id, bool is_in_production)
         LL_INFOS("AppInit") << "Bitmap load disabled" << LL_ENDL;
         return;
     }
-    if (mStudio)
+    if (mSignInLayout)
     {
         // Hold only the displayed image across panel teardown. No gallery
         // session, download, decode or second GPU upload is needed here.

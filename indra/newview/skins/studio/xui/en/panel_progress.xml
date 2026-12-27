@@ -1,29 +1,34 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
-<!-- LLPanel sizes a filename reference before laying out main_view's
-     instance. Provide a complete source rectangle and explicit child origins. -->
+<!-- The main_view filename reference needs the full source rectangle before
+     it can lay out its children. The card expands for wrapped text. -->
 <panel name="login_progress_panel" follows="all" width="1024" height="768" layout="topleft" left="0" top="768">
     <panel.string name="signing_in">Signing in</panel.string>
     <panel.string name="world_preparing">Preparing world…</panel.string>
     <panel.string name="world_ready">Entering world…</panel.string>
     <panel.string name="world_waiting">The world is taking longer than expected. You can wait, or quit and try again.</panel.string>
     <panel layout="topleft" name="stack1" follows="all" left="0" top="0" width="1024" height="768">
-        <panel layout="topleft" name="panel4" follows="left|bottom" left="48" top="543" height="181" width="560">
-            <icon layout="topleft" name="brand" follows="left|top" image_name="ReziumViewer128" top="9" left="0" width="68" height="68" />
-            <text layout="topleft" name="title_text" follows="left|right|top" font="SansSerifHugeBold" font_shadow="none"
-                  left="86" top="0" right="-1" height="35" text_color="White" />
-            <progress_bar layout="topleft" name="login_progress_bar" follows="left|right|top" image_fill="StudioTrack"
-                          image_bar="StudioTrack" color_bar="StudioAccent" color_bg="StudioTrack"
-                          left="86" top="92" right="-56" height="8" />
-            <text layout="topleft" name="login_percent" follows="right|top" halign="right" valign="center"
-                  top="84" right="-1" width="51" height="24" font="SansSerifMediumBold" text_color="White" value="0%" />
-            <text layout="topleft" name="progress_text" follows="left|right|top" font="SansSerifLarge" font_shadow="none"
-                  left="86" top="38" right="-1" height="42" text_color="White" word_wrap="true" />
-            <panel layout="topleft" name="panel_motd" follows="left|right|bottom" top="119" left="0" width="560" height="51">
-                <text layout="topleft" name="message_text" follows="all" font="SansSerif" font_shadow="none" word_wrap="true"
-                      line_spacing.pixels="2" left="0" top="0" right="-1" height="51" text_color="StudioInk" />
+        <panel layout="topleft" name="panel4" follows="left|bottom" left="272" top="536" width="480" height="136"
+               background_visible="true" bg_alpha_image="StudioSignIn" bg_opaque_image="StudioSignIn">
+            <icon layout="topleft" name="brand" follows="left|top" image_name="ReziumViewer128"
+                  left="18" top="16" width="56" height="56" />
+            <text layout="topleft" name="title_text" follows="left|right|top" font="SansSerifHugeBold" valign="center"
+                  left="86" top="19" right="-110" height="26" text_color="StudioInk" use_ellipses="true" />
+            <text layout="topleft" name="progress_text" follows="left|right|top" font="SansSerifMedium" word_wrap="true"
+                  left="86" top="48" right="-110" height="22" text_color="StudioSecondary" />
+            <button layout="topleft" name="cancel_btn" follows="right|top" top="29" right="-22" height="30" width="76"
+                    font="SansSerif" />
+            <panel layout="topleft" name="meter" follows="left|right|bottom" left="22" top="76" right="-22" height="24">
+                <progress_bar layout="topleft" name="login_progress_bar" follows="left|right|top" image_fill="StudioTrack"
+                              image_bar="StudioTrack" color_bar="StudioAccent" color_bg="StudioTrack"
+                              left="0" top="9" right="-56" height="6" />
+                <text layout="topleft" name="login_percent" follows="right|top" halign="right" valign="center"
+                      top="0" left="386" width="50" height="24" font="SansSerifMediumBold" text_color="StudioAccent" value="0%" />
+            </panel>
+            <panel layout="topleft" name="panel_motd" follows="left|right|bottom" top="106" left="22" right="-22" height="18">
+                <text layout="topleft" name="message_text" follows="all" font="SansSerif" word_wrap="true" mouse_opaque="true"
+                      line_spacing.pixels="2" left="0" top="0" width="436" height="18" text_color="StudioHistory" />
             </panel>
         </panel>
-        <button layout="topleft" name="cancel_btn" follows="right|bottom" left="-148" top="622" height="36" width="100" />
     </panel>
     <web_browser layout="topleft" name="login_media_panel" follows="all" left="0" top="0" width="1024" height="768" />
 </panel>
