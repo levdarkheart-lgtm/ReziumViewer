@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-885 -->
+<!-- next-defect-id: PPD-886 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21507,3 +21507,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded owner review before repair.
+
+## PPD-885 — Nearby chat toast has an unaligned legacy object icon
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Nearby chat notifications
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the bottom-left object message on Graphite 70398.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChatToastPanel hardcodes a two-point inset in reshape and sets the original object sprite after drawing.
+- Next action: Check a custom object glyph, portrait alignment and natural wrapping across avatar, object and system messages. Preserve sender inspection, highlights and privacy.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the owner image and source placement before repair.

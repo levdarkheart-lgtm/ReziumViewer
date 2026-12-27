@@ -3985,6 +3985,12 @@
       "title": "Studio inventory retains the compact inherited folder visuals",
       "status": "investigating",
       "next_action": "Check larger folder art and row pitch, open and selected states, labels, item overlays and Classic."
+    },
+    {
+      "id": "PPD-885",
+      "title": "Nearby chat toast has an unaligned legacy object icon",
+      "status": "investigating",
+      "next_action": "Check a custom object glyph, portrait alignment and natural wrapping across avatar, object and system messages. Preserve sender inspection, highlights and privacy."
     }
   ]
 }
