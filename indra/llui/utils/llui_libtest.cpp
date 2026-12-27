@@ -41,6 +41,7 @@
 #include "llfloater.h"
 #include "llfontfreetype.h"
 #include "llfontgl.h"
+#include "llfontregistry.h"
 #include "lltexture.h"
 #include "lltransutil.h"
 #include "llui.h"
@@ -301,7 +302,15 @@ static int checkAppearance(const std::string& theme)
     const auto& params = LLUICtrlFactory::getDefaultParams<LLFloater>();
     const LLFontGL* title = params.header_font;
     expect(title && title->getLineHeight() <= params.header_height(), "title height");
-    expect(title == (studio ? LLFontGL::getFontSansSerifBold() : LLFontGL::getFontSansSerif()), "window title");
+    if (title)
+    {
+        const auto info = title->getFontDesc().normalize();
+        std::cout << theme << " window title " << info.getName() << ' ' << info.getSize()
+                  << " style " << int(info.getStyle()) << " padding " << params.header_vpad() << '\n';
+        expect(info.getName() == "SansSerif" && info.getSize() == (studio ? "Medium" : "Small") &&
+               info.getStyle() == (studio ? LLFontGL::BOLD : 0), "window title");
+        expect(params.header_vpad() == (studio ? 4 : 5), "title padding");
+    }
     for (auto* face : {LLFontGL::getFontSansSerif(), LLFontGL::getFontSansSerifBold()})
     {
         const std::string name = face && face->getFontFreetype() ? face->getFontFreetype()->getName() : "";
