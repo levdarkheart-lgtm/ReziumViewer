@@ -275,6 +275,23 @@
     </font>
 
     <!-- Use the installed macOS face only for the opt-in login view. -->
+    <!-- Local macOS faces. The override prepends these files to the
+         normal UI chain, leaving glyph fallback and font sizes intact. -->
+    <font name="StudioText" user_selectable="false" font_hinting="light">
+        <style name="NORMAL">
+            <file font_weight="430">SFNS.ttf</file>
+        </style>
+        <style name="BOLD">
+            <file flags="bold" font_weight="640">SFNS.ttf</file>
+        </style>
+        <style name="ITALIC">
+            <file font_weight="430">SFNSItalic.ttf</file>
+        </style>
+        <style name="BOLD|ITALIC">
+            <file flags="bold" font_weight="640">SFNSItalic.ttf</file>
+        </style>
+    </font>
+
     <font name="Login" user_selectable="false" font_hinting="light">
         <size name="Small" size="10"/>
         <size name="Medium" size="12"/>

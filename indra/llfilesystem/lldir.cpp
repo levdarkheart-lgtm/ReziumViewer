@@ -27,6 +27,7 @@
 #include "linden_common.h"
 
 #if !LL_WINDOWS
+#include "alviewertheme.h"
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <errno.h>
@@ -1019,6 +1020,12 @@ void LLDir::setSkinFolder(const std::string &skin_folder, const std::string& lan
     // This is always the most general of the search skin directories.
     addSearchSkinDir(mDefaultSkinDir);
 
+    // Midnight shares every Studio layout and texture declaration. Only
+    // palette values and pre-tinted bitmap files differ.
+    if (skin_folder == ALViewerTheme::midnight)
+    {
+        addSearchSkinDir(add(getSkinBaseDir(), ALViewerTheme::graphite));
+    }
     mSkinDir = getSkinBaseDir();
     append(mSkinDir, skin_folder);
     // Next level of generality is a skin installed with the viewer.

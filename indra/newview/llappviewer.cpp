@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "alviewertheme.h"
 #include "../almetal/almetalprobemips.h"
 #include "../almetal/almetalprobepreparation.h"
 #include "alnativeimtranslation.h"
@@ -3446,9 +3447,18 @@ bool LLAppViewer::initConfiguration()
     }
 
     LLControlVariable* skinfolder = gSavedSettings.getControl("SkinCurrent");
-    if (skinfolder && LLStringUtil::null != skinfolder->getValue().asString())
+    if (skinfolder)
     {
-        skinfolder->setValue("default", false);
+        // Only the two bundled Studio palettes are supported in addition
+        // to Classic. Never take a skin path from arbitrary saved text.
+        const std::string requested = skinfolder->getValue().asString();
+        if (!ALViewerTheme::isStudio(requested) ||
+            !gDirUtilp->fileExists(gDirUtilp->add(gDirUtilp->getSkinBaseDir(), requested, "colors.xml")) ||
+            !gDirUtilp->fileExists(gDirUtilp->add(gDirUtilp->getSkinBaseDir(), ALViewerTheme::graphite, "textures", "textures.xml")))
+        {
+            skinfolder->setValue(ALViewerTheme::classic, false);
+        }
+        LL_INFOS("AppInit") << "Viewer theme: " << skinfolder->getValue().asString() << LL_ENDL;
 
         // Examining "Language" may not suffice -- see LLUI::getLanguage()
         // logic. Unfortunately LLUI::getLanguage() doesn't yet do us much

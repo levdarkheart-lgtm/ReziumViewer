@@ -29,6 +29,7 @@
 // mini-map floater, etc.
 
 #include "linden_common.h"
+#include "alstudio.h"
 #include "llfloater.h"
 
 #include "llfocusmgr.h"
@@ -2471,8 +2472,14 @@ void LLFloater::updateTitleButtons()
     static LLUICachedControl<S32> close_box_from_top ("UICloseBoxFromTop", 0);
     LLRect buttons_rect;
     S32 button_count = 0;
-    for (S32 i = 0; i < BUTTON_COUNT; i++)
+    // Keep vertical handles and compact hosted tab close boxes in place.
+    const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight > 0;
+    for (S32 slot = 0; slot < BUTTON_COUNT; ++slot)
     {
+        // Close, minimize, collapse. The callback and tooltip stay with the
+        // actual button regardless of which actions this window supports.
+        const S32 i = leading && slot == BUTTON_MINIMIZE ? BUTTON_COLLAPSE :
+                      leading && slot == BUTTON_COLLAPSE ? BUTTON_MINIMIZE : slot;
         if (!mButtons[i])
         {
             continue;
@@ -2511,6 +2518,12 @@ void LLFloater::updateTitleButtons()
                     ll_round((F32)floater_close_box_size * mButtonScale),
                     ll_round((F32)floater_close_box_size * mButtonScale));
             }
+            else if (leading)
+            {
+                const S32 size = floater_close_box_size;
+                btn_rect.setLeftTopAndSize(ALViewerTheme::buttonInset + (size + 1) * (button_count - 1),
+                                           getRect().getHeight() - (mHeaderHeight - size) / 2, size, size);
+            }
             else
             {
                 btn_rect.setLeftTopAndSize(
@@ -2529,7 +2542,11 @@ void LLFloater::updateTitleButtons()
             {
                 // if mDragOnLeft=true then buttons are on top-left side vertically aligned
                 // title is not displayed in this case, calculating 'buttons_rect' for future use
-                mDragOnLeft ? buttons_rect.mBottom -= btn_rect.mBottom :
+                if (leading)
+                    buttons_rect.mRight = btn_rect.mRight;
+                else if (mDragOnLeft)
+                    buttons_rect.mBottom -= btn_rect.mBottom;
+                else
                     buttons_rect.mLeft = btn_rect.mLeft;
             }
             mButtons[i]->setRect(btn_rect);
@@ -2545,7 +2562,12 @@ void LLFloater::updateTitleButtons()
     if (mDragHandle)
     {
         localRectToOtherView(buttons_rect, &buttons_rect, mDragHandle);
+        const bool changed = buttons_rect != mDragHandle->getButtonsRect();
         mDragHandle->setButtonsRect(buttons_rect);
+        if (leading && changed)
+        {
+            mDragHandle->reshape(mDragHandle->getRect().getWidth(), mDragHandle->getRect().getHeight(), false);
+        }
     }
 }
 
@@ -2649,7 +2671,13 @@ void LLFloater::buildButtons(const Params& floater_params)
         p.hover_glow_amount( 0.33f );
         p.click_callback.function(boost::bind(sButtonCallbacks[i], this));
         p.tab_stop(false);
-        p.follows.flags(FOLLOWS_TOP|FOLLOWS_RIGHT);
+        const bool leading = ALViewerTheme::active() && !mDragOnLeft && mButtonScale == 1.f && mHeaderHeight > 0;
+        p.follows.flags(FOLLOWS_TOP | (leading ? FOLLOWS_LEFT : FOLLOWS_RIGHT));
+        if (leading && (i == BUTTON_CLOSE || i == BUTTON_MINIMIZE || i == BUTTON_COLLAPSE || i == BUTTON_RESTORE))
+        {
+            p.image_hover_unselected = pressed_image;
+            p.hover_glow_amount(0.f);
+        }
         p.tool_tip = getButtonTooltip(floater_params, (EFloaterButton)i, getIsChrome());
         p.scale_image(true);
         p.chrome(true);
@@ -3751,6 +3779,10 @@ bool LLFloater::initFloaterXML(LLXMLNodePtr node, LLView *parent, const std::str
     if (!params.rect.left.isProvided() && !params.rect.right.isProvided())
     {
         params.rect.left.set(0);
+    }
+    if (ALViewerTheme::active() && gDirUtilp->getLanguage() == "en" && params.title.isProvided())
+    {
+        params.title = ALViewerTheme::heading(params.title());
     }
     params.from_xui = true;
     applyXUILayout(params, parent, parent == gFloaterView ? gFloaterView->getSnapRect() : parent->getLocalRect());
