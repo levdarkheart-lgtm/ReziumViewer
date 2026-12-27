@@ -21423,14 +21423,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-880 — Studio displays only the destination during login
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Login progress view
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot during 70398 Graphite login shows the destination alone without the title, progress, status or Quit.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). Graphite login began at 15:48:36 UTC and reached startup completion at 15:48:48. The screenshot at 15:48:40 is within that interval. Observed the same missing controls on Midnight. The first screenshot from the earlier Classic process showed the inherited progress UI.
-- Next action: Trace the actual progress view and child visibility during sign-in. Verify both Studio palettes and the Classic control. Distinguish active from pending appearance changes.
-- Verification: Pending
+- Next action: Confirm sign-in from the live login panel through world readiness, including narrow windows, long messages and Quit.
+- Verification: Local 70416 at bfacaf820e. The native LLUI test loads main_view.xml at 1024×768, 1728×1084 and 800×600. Both Studio themes and Classic pass bounds checks. Studio also checks the logo, percentage and separation from Quit.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21438,17 +21438,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the failing signed-in transitions before repair. The themed background was visible. The same build loaded saved Midnight and Graphite after separate restarts.
 - 2026-12-27 · The real LLUI main_view.xml embedded both Studio variants with the title at y = −433, the bar at −347 and Quit at −111 for 1728×1084. LLView::drawChildren rejects all three off-screen rectangles. Classic had on-screen controls. Standalone loading did not reproduce the fault.
+- 2026-12-27 · Set the source rectangle before LLPanel resolves the embedded progress view. Show the real startup milestone percentage. The first Classic check ran before its centering stacks updated. The test now runs the same layout pass as a frame, retaining all original containment checks.
 
 ## PPD-881 — Studio People rows retain the legacy square portraits
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: People and avatar list
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot from the Graphite Nearby tab shows square portraits, tightly spaced text and actions.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The shared appearance changed the window chrome. Nearby and Friends still use the inherited list row.
-- Next action: Restore the intended circular portraits and spacing to Studio avatar rows while preserving names, distance, actions, accessibility and Classic.
-- Verification: Pending
+- Next action: Check Nearby, Friends, group and avatar chats with real photos, hover actions, permission icons, speaking indicator, history and composer.
+- Verification: Local 70416 at bfacaf820e. Portrait mesh coverage and winding, row dimensions and theme resources passed. No matched in-world timing or pixel comparison yet.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21456,88 +21457,94 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Registered the discrepancy with the selected design before implementation.
 - 2026-12-27 · Owner reported the same square icons and legacy bands in Conversations, including session list, avatar headers and composer. Verify those users of the shared control too.
+- 2026-12-27 · Studio small avatar and group controls use an antialiased disc. People, conversation list, message headers and composer have larger, aligned rows. Classic retains rectangular images.
 
 ## PPD-882 — Studio menu bar still uses the compact legacy layout
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Menu and status bar
 - Discovered: 2026-12-27
 - Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
-- Next action: Align the menu and status controls, improve spacing and type, and preserve the search, wallet, audio, FPS, debug menus and Classic layout.
-- Verification: Pending
+- Next action: Check world menu dropdowns, navigation, search, wallet, clock, sound controls and live FPS at normal and small window widths.
+- Verification: Local 70416 at bfacaf820e. Built the native viewer. Confirmed no source changes to the statistics graph and its sampling path relative to the prior combined baseline. The in-world header still needs interaction checks.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Registered the menu and status layout discrepancy before implementation.
+- 2026-12-27 · Set the Studio world menu height to 30 points and center its labels and right-side controls. Keep the pre-login strip independent.
 
 ## PPD-883 — Studio friendship toast has a misaligned square portrait
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Friend notifications
 - Discovered: 2026-12-27
 - Original reference: The 15:58 owner image shows the left edge of an 18 point photo 3 points from the toast boundary. Its center is above the status text.
 - Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
-- Next action: Align a round portrait with the name and localized status. Retain the online IM action.
-- Verification: Pending
+- Next action: Verify a live friend transition in each direction and the online IM action. Check long display names and translations.
+- Verification: Local 70416 at bfacaf820e. Resource checks cover the square portrait slot, symmetric insets, line separation, ellipsis and alignment with the music toast.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded owner review before repair.
+- 2026-12-27 · Use the supplied name and localized status on separate lines, with an online marker and the shared round portrait.
 
 ## PPD-884 — Studio inventory retains the compact inherited folder visuals
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Inventory tree
 - Discovered: 2026-12-27
 - Original reference: The 15:59 owner image shows inherited icons in 21 point rows in Inventory and Received items.
 - Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
-- Next action: Check larger folder art and row pitch, open and selected states, labels, item overlays and Classic.
-- Verification: Pending
+- Next action: Check inventory expansion, renaming, shared folders, Inbox, overlays, selection, scrolling and narrow panels.
+- Verification: Local 70416 at bfacaf820e. Inventory and Inbox slot assertions passed. The review bundle contains both palettes of the new icons.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded owner review before repair.
+- 2026-12-27 · Give inventory a 32 point row and 24 point icons. Use distinct open, closed and special folder states with gold artwork on Graphite and blue on Midnight.
 
 ## PPD-885 — Nearby chat toast has an unaligned legacy object icon
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Nearby chat notifications
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot of the bottom-left object message on Graphite 70398.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChatToastPanel hardcodes a two-point inset in reshape and sets the original object sprite after drawing.
-- Next action: Check a custom object glyph, portrait alignment and natural wrapping across avatar, object and system messages. Preserve sender inspection, highlights and privacy.
-- Verification: Pending
+- Next action: Inspect short and grouped chat, objects, links, sender inspection, privacy, wrapping and system messages in world.
+- Verification: Local 70416 at bfacaf820e. Resource tests cover the portrait and text insets. Content-dependent heights remain a live check.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the owner image and source placement before repair.
+- 2026-12-27 · Prepare the sender image before the first paint. Use the speech badge for objects and size the card for a separate sender heading and body when applicable.
 
 ## PPD-886 — Stream notifications have empty lines and a misaligned music icon
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Stream metadata toast
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot from Graphite 70398 with two notices for the same station, one lacking any track details.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The generic message adds a blank line and the template places a fixed music icon against the left edge.
-- Next action: Align the icon and text for both station-only and full metadata. Preserve the existing station click action and chat preference.
-- Verification: Pending
+- Next action: Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names.
+- Verification: Local 70416 at bfacaf820e. Real LLUI controls at widths 200, 264 and 312 passed alignment and containment checks with both palettes. No live stream was required for those geometry tests.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the supplied screenshot and the source of the empty line.
+- 2026-12-27 · Use a 40 point music badge, centered station-only text or a station and compact metadata line. Replace the previous Studio popup on change. Preserve the existing station click action and chat preference.
