@@ -4003,6 +4003,12 @@
       "title": "Studio Conversations toolbar and portraits look soft on Retina",
       "status": "investigating",
       "next_action": "Inspect source versus physical image sizes, effective portrait requests and historical text. Verify Studio and Classic without changing the owner\u2019s font, graphics or chat settings."
+    },
+    {
+      "id": "PPD-888",
+      "title": "Owner reports lower in-world FPS during Studio review",
+      "status": "investigating",
+      "next_action": "Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876."
     }
   ]
 }

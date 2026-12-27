@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-888 -->
+<!-- next-defect-id: PPD-889 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21569,3 +21569,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the supplied 70416 crop before repair. The initial visible differences do not establish that the text itself was rendered below drawable resolution.
+
+## PPD-888 — Owner reports lower in-world FPS during Studio review
+
+- Status: investigating
+- Confirmation: reported
+- Owner: Studio review and frame presentation
+- Discovered: 2026-12-27
+- Original reference: Owner reported a significant FPS drop during 70416 after inspecting Conversations.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Both builds reported Graphite, a 3456×1916 starting drawable, 1296×813 initial render resources and interpolation selected. 70416 shows several visible periods near 12–14 original FPS. Previous 70398 had periods near 16–19. The scenes, foreground intervals and launches were not matched. Some periods lack displayed samples when occluded. The direct shell launch has niceness +5 with zsh BG_NICE enabled.
+- Next action: Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Preserve the running ordinary session and its log. No graphics, Game Mode or power changes. AC power, no system thermal or performance warning recorded. No concurrent build during the reported interval.
