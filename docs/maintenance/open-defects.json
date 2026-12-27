@@ -3991,6 +3991,12 @@
       "title": "Nearby chat toast has an unaligned legacy object icon",
       "status": "investigating",
       "next_action": "Check a custom object glyph, portrait alignment and natural wrapping across avatar, object and system messages. Preserve sender inspection, highlights and privacy."
+    },
+    {
+      "id": "PPD-886",
+      "title": "Stream notifications have empty lines and a misaligned music icon",
+      "status": "investigating",
+      "next_action": "Align the icon and text for both station-only and full metadata. Preserve the existing station click action and chat preference."
     }
   ]
 }

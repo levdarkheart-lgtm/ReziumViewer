@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-886 -->
+<!-- next-defect-id: PPD-887 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21524,3 +21524,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded the owner image and source placement before repair.
+
+## PPD-886 — Stream notifications have empty lines and a misaligned music icon
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Stream metadata toast
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot from Graphite 70398 with two notices for the same station, one lacking any track details.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The generic message adds a blank line and the template places a fixed music icon against the left edge.
+- Next action: Align the icon and text for both station-only and full metadata. Preserve the existing station click action and chat preference.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the supplied screenshot and the source of the empty line.
