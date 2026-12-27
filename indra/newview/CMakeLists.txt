@@ -2328,6 +2328,7 @@ if(AL_BUILD_VIEWER)
         "${CMAKE_CURRENT_SOURCE_DIR}/rezium.icns"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/rezium/rezium_128.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/icons/AL_Logo.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_status_bar.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_login.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
     )

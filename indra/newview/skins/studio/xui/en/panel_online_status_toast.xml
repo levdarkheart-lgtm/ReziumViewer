@@ -6,9 +6,9 @@
     <text name="message" follows="left|right|top" layout="topleft" left="64" right="-12"
           height="21" top="10" font="SansSerifMediumBold" text_color="StudioInk"
           use_ellipses="true" parse_urls="false" mouse_opaque="false" valign="center" />
-    <icon name="presence" image_name="StudioPresence" layout="topleft" follows="left|top"
-          top="36" left="64" height="8" width="8" mouse_opaque="false" />
-    <text name="presence_label" follows="left|right|top" layout="topleft" left="78" right="-12"
+    <icon name="presence" image_name="StudioPresenceBadge" layout="topleft" follows="left|top"
+          top="38" left="40" height="12" width="12" mouse_opaque="false" />
+    <text name="presence_label" follows="left|right|top" layout="topleft" left="64" right="-12"
           top="31" height="18" font="SansSerifSmall" text_color="StudioSecondary"
           use_ellipses="true" parse_urls="false" mouse_opaque="false" valign="center" />
 </panel>

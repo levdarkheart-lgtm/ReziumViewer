@@ -34,6 +34,7 @@
 #include "llviewermedia.h"
 #include "llviewerparcelaskplay.h"
 #include "llviewerparcelmedia.h"
+#include "llvieweraudio.h"
 #include "llviewerparcelmgr.h"
 #include "llviewerregion.h"
 #include "llviewertexturelist.h"         // for texture stats
@@ -125,6 +126,13 @@ bool LLViewerParcelMediaAutoPlay::tick()
                 {
                     if (this_parcel)
                     {
+                        // Do not open a second prompt for a stream the user already started.
+                        LLStringUtil::trim(this_media_url);
+                        if (LLViewerAudio::getInstance()->isPlayingStream(this_media_url))
+                        {
+                            mPlayed = true;
+                            return false;
+                        }
                         static LLCachedControl<S32> autoplay_mode(gSavedSettings, "ParcelMediaAutoPlayEnable");
 
                         switch (autoplay_mode())

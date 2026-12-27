@@ -28,6 +28,7 @@
 
 #include "llstatusbar.h"
 #include "alstudio.h"
+#include "lluicolortable.h"
 
 // viewer includes
 #include "alpanelaopulldown.h"
@@ -140,7 +141,7 @@ LLStatusBar::LLStatusBar(const LLRect& rect)
             end -= width + gap;
         };
         place(mTextFPS, 54, 22, 4);
-        for (auto name : {"quick_settings_btn", "volume_btn", "media_toggle_btn",
+        for (auto name : {"quick_settings_btn", "volume_btn", "media_toggle_btn", "parcel_music_btn",
                           "ao_btn", "presets_icon_graphic", "presets_icon_camera"})
         {
             place(getChildView(name), roomy ? 19 : 16, roomy ? 19 : 16, roomy ? 10 : 6);
@@ -149,6 +150,9 @@ LLStatusBar::LLStatusBar(const LLRect& rect)
         place(mTextTime, roomy ? 106 : 92, 18, 8);
         place(mBalanceBG, mBalanceBG->getRect().getWidth(), 22, 12);
         mBoxBalance->setFont(LLFontGL::getFontSansSerif());
+        auto* shop = getChild<LLButton>("goShop");
+        shop->setImageOverlay("");
+        shop->setHAlign(LLFontGL::HCENTER);
         updateBalancePanelPosition();
         const S32 search_width = roomy ? 164 : 110;
         place(mSearchPanel, search_width, 22, 0);
@@ -222,10 +226,16 @@ bool LLStatusBar::postBuild()
     // shunted into state once here.
     mBtnVolume->setToggleState(LLAppViewer::instance()->getMasterSystemAudioMute());
 
-    mMediaToggle = getChild<LLButton>("media_toggle_btn");
-    mMediaToggle->setToggleState(true); // Play until the first transport-state refresh.
-    mMediaToggle->setClickedCallback( &LLStatusBar::onClickMediaToggle, this );
-    mMediaToggle->setMouseEnterCallback(boost::bind(&LLStatusBar::onMouseEnterNearbyMedia, this));
+    mMusicButton = getChild<LLButton>("parcel_music_btn");
+    mMusicButton->setEnabled(false);
+    mMusicButton->setClickedCallback([this](void*)
+    {
+        mPanelNearByMedia->toggleParcelMusic();
+        refreshMusicButton();
+    });
+    mMediaButton = getChild<LLButton>("media_toggle_btn");
+    mMediaButton->setToolTip(getString("nearby_media_tooltip"));
+    mMediaButton->setClickedCallback([this](void*) { toggleNearbyMedia(); });
 
     // Built here rather than on first hover, unlike the other five. Its
     // constructor is the only thing in the viewer listening for
@@ -257,6 +267,16 @@ bool LLStatusBar::postBuild()
 
     mTextFPS->setVisible(gSavedSettings.getBOOL("ShowStatusBarFPS"));
 
+    if (!ALViewerTheme::active())
+    {
+        // Keep the Classic row inside the bar, including localized clock widths.
+        const S32 shift = llmin(0, getRect().getWidth() - mTextFPS->getRect().mRight - 2);
+        for (auto name : {"balance_bg", "TimeText", "presets_icon_camera", "presets_icon_graphic",
+                          "ao_btn", "parcel_music_btn", "media_toggle_btn", "volume_btn", "quick_settings_btn", "FPSText"})
+        {
+            getChildView(name)->translate(shift, 0);
+        }
+    }
     updateBalancePanelPosition();
 
     // Hook up and init for filtering
@@ -312,38 +332,10 @@ void LLStatusBar::refresh()
         gMenuBarView->reshape(MENU_RIGHT, gMenuBarView->getRect().getHeight());
     }
 
-    // What the media button says is worth asking about several times a second,
-    // not several times a frame. Answering it walks every media impl in the
-    // scene and asks the parcel for two URLs, one of which is assembled from a
-    // MIME type comparison -- and the answer decides whether a button is
-    // enabled and which of two images it shows. The clock above and the frame
-    // counter below are metered for the same reason.
     if (mMediaUpdateTimer.getElapsedTimeF32() > 0.2f)
     {
         mMediaUpdateTimer.reset();
-
-        LLViewerMedia* media_inst = LLViewerMedia::getInstance();
-
-        // Disable media toggle if there's no media, parcel media, and no parcel audio
-        // (or if media is disabled)
-        static const LLCachedControl<bool> audio_streaming_enabled(gSavedSettings, "AudioStreamingMusic");
-        static const LLCachedControl<bool> media_streaming_enabled(gSavedSettings, "AudioStreamingMedia");
-        bool button_enabled = (audio_streaming_enabled || media_streaming_enabled) &&
-                              (media_inst->hasInWorldMedia() || media_inst->hasParcelMedia() || media_inst->hasParcelAudio());
-        mMediaToggle->setEnabled(button_enabled);
-        // Parcel music owns the indicator when it is available. Otherwise a
-        // silent web/media surface can show Pause while music is stopped,
-        // making the first click stop media instead of starting the music.
-        // The click still starts/stops all media, including a connecting stream.
-        const bool parcel_music_available = audio_streaming_enabled && media_inst->hasParcelAudio();
-        const bool media_playing = parcel_music_available
-            ? media_inst->isParcelAudioPlaying()
-            : (media_inst->isAnyMediaPlaying() || media_inst->isParcelMediaPlaying() ||
-               media_inst->isParcelAudioPlaying());
-        // The toggle's selected value displays Play, the inverse of activity.
-        mMediaToggle->setValue(!media_playing);
-        mMediaToggle->setToolTip(getString(parcel_music_available
-            ? "parcel_music_toggle_tooltip" : "media_toggle_tooltip"));
+        refreshMusicButton();
     }
 
     static LLCachedControl<bool> show_fps(gSavedSettings, "ShowStatusBarFPS", false);
@@ -371,7 +363,8 @@ void LLStatusBar::setVisibleForMouselook(bool visible)
     mBtnQuickSettings->setVisible(visible);
     mBtnAO->setVisible(visible);
     mBtnVolume->setVisible(visible);
-    mMediaToggle->setVisible(visible);
+    mMusicButton->setVisible(visible);
+    mMediaButton->setVisible(visible);
     mSearchPanel->setVisible(visible && show_menu_search);
     setBackgroundVisible(visible);
     mIconPresetsCamera->setVisible(visible);
@@ -587,9 +580,28 @@ void LLStatusBar::onMouseEnterVolume()
     showPulldown(ensurePulldown(mPanelVolumePulldown), mBtnVolume, false);
 }
 
-void LLStatusBar::onMouseEnterNearbyMedia()
+void LLStatusBar::toggleNearbyMedia()
 {
-    showPulldown(ensurePulldown(mPanelNearByMedia), mMediaToggle, true);
+    if (mPanelNearByMedia->getVisible())
+    {
+        mPanelNearByMedia->setVisible(false);
+        LLUI::getInstance()->removePopup(mPanelNearByMedia);
+        return;
+    }
+    showPulldown(mPanelNearByMedia, mMediaButton, true);
+}
+
+void LLStatusBar::refreshMusicButton()
+{
+    // Never use nearby web surfaces to infer music state. Pending native
+    // stream requests count as active, so a second click can cancel them.
+    const auto* panel = mPanelNearByMedia;
+    const bool available = panel->canPlayParcelMusic();
+    const bool active = available && LLViewerMedia::getInstance()->isParcelAudioPlaying();
+    mMusicButton->setEnabled(available);
+    mMusicButton->setImageColor(LLUIColorTable::instance().getColor(active ? "EmphasisColor" : "White"));
+    mMusicButton->setToolTip(getString(!available ? "music_unavailable_tooltip" :
+                                      active ? "music_stop_tooltip" : "music_play_tooltip"));
 }
 
 
@@ -626,16 +638,6 @@ void LLStatusBar::onClickToggleBalance()
     gSavedSettings.setBOOL("ObscureBalanceInStatusBar", mObscureBalance);
     setBalance(mBalance);
     mBalanceClicked = false; // supress click
-}
-
-//static
-void LLStatusBar::onClickMediaToggle(void* data)
-{
-    LLStatusBar *status_bar = (LLStatusBar*)data;
-    // LLButton has already toggled: selected now displays Play, so stop media;
-    // unselected now displays Pause, so start it.
-    bool pause = status_bar->mMediaToggle->getValue();
-    LLViewerMedia::getInstance()->setAllMediaPaused(pause);
 }
 
 void LLStatusBar::onAOStateChanged()
@@ -740,14 +742,23 @@ void LLStatusBar::updateMenuSearchPosition()
 
 void LLStatusBar::updateBalancePanelPosition()
 {
-    // Resize the L$ balance background to be wide enough for your balance plus the buy button
-    const S32 HPAD = 24;
-    LLRect balance_rect = mBoxBalance->getTextBoundingRect();
-    LLRect buy_rect = getChildView("buyL")->getRect();
-    LLRect shop_rect = getChildView("goShop")->getRect();
-    LLRect balance_bg_rect = mBalanceBG->getRect();
-    balance_bg_rect.mLeft = balance_bg_rect.mRight - (buy_rect.getWidth() + shop_rect.getWidth() + balance_rect.getWidth() + HPAD);
-    mBalanceBG->setShape(balance_bg_rect);
+    // Anchor Shop at the right edge even for translated button widths.
+    // Include the gap in the panel width so a balance update cannot erase it.
+    constexpr S32 action_gap = 8;
+    constexpr S32 balance_padding = 24;
+    auto* buy = getChildView("buyL");
+    auto* shop = getChildView("goShop");
+    const S32 buy_width = buy->getRect().getWidth();
+    const S32 shop_width = shop->getRect().getWidth();
+    const S32 label_width = mBoxBalance->getTextBoundingRect().getWidth() + balance_padding;
+    LLRect bg = mBalanceBG->getRect();
+    bg.mLeft = bg.mRight - (label_width + buy_width + action_gap + shop_width);
+    mBalanceBG->setShape(bg);
+    LLRect label = mBoxBalance->getRect();
+    label.mRight = label_width;
+    mBoxBalance->setShape(label);
+    buy->translate(label_width - buy->getRect().mLeft, 0);
+    shop->translate(bg.getWidth() - shop->getRect().mRight, 0);
 }
 
 void LLStatusBar::setBalanceVisible(bool visible)

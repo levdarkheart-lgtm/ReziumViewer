@@ -42,6 +42,7 @@
 #include "llcallbacklist.h"
 #include "llstartup.h"
 #include "llviewerparcelmgr.h"
+#include "llviewerparcelmedia.h"
 #include "llparcel.h"
 #include "llviewermessage.h"
 
@@ -83,6 +84,42 @@ void LLViewerAudio::registerIdleListener()
     }
 }
 
+// During a crossfade the old stream can still be audible while the new
+// request is queued. A paused or failed request alone owns neither URL.
+bool LLViewerAudio::isPlayingStream(const std::string& url) const
+{
+    if (!gAudiop || url.empty()) return false;
+    return (mFadeState != FADE_IDLE && !mDone && url == mNextStreamURI) ||
+           (gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_PLAYING &&
+            url == gAudiop->getInternetStreamURL());
+}
+
+bool LLViewerAudio::playParcelMusic()
+{
+    if (!gAudiop || !gAudiop->getStreamingAudioImpl() || !gSavedSettings.getBOOL("AudioStreamingMusic"))
+        return false;
+
+    const std::string url = LLViewerMedia::getInstance()->getParcelAudioURL();
+    if (url.empty()) return false;
+
+    // Never unpause the station remembered from a different parcel.
+    if (gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_PAUSED &&
+        gAudiop->getInternetStreamURL() == url && mNextStreamURI == url)
+    {
+        LLViewerParcelMedia::getInstance()->stopIfPlayingStream(url);
+        gAudiop->pauseInternetStream(false);
+    }
+    else
+    {
+        // An explicitly retried stream may have failed after the URI was
+        // recorded. Retire that request before the normal same-URL guard.
+        if (url == mNextStreamURI && gAudiop->isInternetStreamPlaying() == LLAudioEngine::AUDIO_STOPPED)
+            stopInternetStreamWithAutoFade();
+        startInternetStreamWithAutoFade(url);
+    }
+    return true;
+}
+
 void LLViewerAudio::startInternetStreamWithAutoFade(const std::string &streamURI)
 {
     LL_DEBUGS("AudioEngine") << "Start with outo fade: " << streamURI << LL_ENDL;
@@ -98,6 +135,10 @@ void LLViewerAudio::startInternetStreamWithAutoFade(const std::string &streamURI
         LL_WARNS("AudioEngine") << "LLAudioEngine instance doesn't exist!" << LL_ENDL;
         return;
     }
+
+    // Parcel autoplay, accepted prompts and explicit starts all pass here.
+    if (!streamURI.empty())
+        LLViewerParcelMedia::getInstance()->stopIfPlayingStream(streamURI);
 
     // Record the URI we are going to be switching to
     mNextStreamURI = streamURI;

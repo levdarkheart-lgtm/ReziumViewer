@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llnotifications.h"
+#include "lliconctrl.h"
+#include "lluicolortable.h"
 #include "llpanelonlinestatus.h"
 #include "llviewercontrol.h" // for gSavedSettings
 
@@ -48,7 +50,9 @@ LLPanelOnlineStatus::LLPanelOnlineStatus(
         const auto& fields = notification->getSubstitutions();
         message->setValue(fields["NAME"]);
         status->setValue(fields["STATUS"]);
-        getChildView("presence")->setVisible(notification->getPayload()["respond_on_mousedown"].asBoolean());
+        const bool online = notification->getPayload()["respond_on_mousedown"].asBoolean();
+        getChild<LLIconCtrl>("presence")->setColor(LLUIColorTable::instance().getColor(
+            online ? "StudioAccent" : "StudioSecondary"));
         message->setToolTip(fields["NAME"].asString());
     }
     else

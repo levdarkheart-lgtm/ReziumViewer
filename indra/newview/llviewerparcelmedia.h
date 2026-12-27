@@ -50,6 +50,7 @@ public:
     void play(LLParcel* parcel);
     // user clicked play button in media transport controls
 
+    void stopIfPlayingStream(const std::string& url);
     void stop();
     // user clicked stop button in media transport controls
 

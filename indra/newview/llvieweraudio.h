@@ -53,6 +53,8 @@ public:
         FADE_OUT,
     };
 
+    bool isPlayingStream(const std::string& url) const;
+    bool playParcelMusic();
     void startInternetStreamWithAutoFade(const std::string &streamURI);
     void stopInternetStreamWithAutoFade();
 

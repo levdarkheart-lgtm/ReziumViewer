@@ -978,27 +978,11 @@ void LLViewerMedia::setAllMediaEnabled(bool val)
     // Also do Parcel Media and Parcel Audio
     if (val)
     {
-        if (!LLViewerMedia::isParcelMediaPlaying() && LLViewerMedia::hasParcelMedia())
-        {
+        // Start audio first so a shared URL is claimed before video loads.
+        if (!isParcelAudioPlaying())
+            LLViewerAudio::getInstance()->playParcelMusic();
+        if (!isParcelMediaPlaying() && hasParcelMedia())
             LLViewerParcelMedia::getInstance()->play(LLViewerParcelMgr::getInstance()->getAgentParcel());
-        }
-
-        static LLCachedControl<bool> audio_streaming_music(gSavedSettings, "AudioStreamingMusic", true);
-        if (audio_streaming_music &&
-            !LLViewerMedia::isParcelAudioPlaying() &&
-            gAudiop &&
-            LLViewerMedia::hasParcelAudio())
-        {
-            if (LLAudioEngine::AUDIO_PAUSED == gAudiop->isInternetStreamPlaying())
-            {
-                // 'false' means unpause
-                gAudiop->pauseInternetStream(false);
-            }
-            else
-            {
-                LLViewerAudio::getInstance()->startInternetStreamWithAutoFade(LLViewerMedia::getParcelAudioURL());
-            }
-        }
     }
     else {
         // This actually unloads the impl, as opposed to "stop"ping the media
@@ -1046,32 +1030,14 @@ void LLViewerMedia::setAllMediaPaused(bool val)
         }
     }
 
-    LLParcel *agent_parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
-
     // Also do Parcel Media and Parcel Audio
     if (!val)
     {
-        if (!LLViewerMedia::isParcelMediaPlaying() && LLViewerMedia::hasParcelMedia())
-        {
-            LLViewerParcelMedia::getInstance()->play(agent_parcel);
-        }
-
-        static LLCachedControl<bool> audio_streaming_music(gSavedSettings, "AudioStreamingMusic", true);
-        if (audio_streaming_music &&
-            !LLViewerMedia::isParcelAudioPlaying() &&
-            gAudiop &&
-            LLViewerMedia::hasParcelAudio())
-        {
-            if (LLAudioEngine::AUDIO_PAUSED == gAudiop->isInternetStreamPlaying())
-            {
-                // 'false' means unpause
-                gAudiop->pauseInternetStream(false);
-            }
-            else
-            {
-                LLViewerAudio::getInstance()->startInternetStreamWithAutoFade(LLViewerMedia::getParcelAudioURL());
-            }
-        }
+        // Start audio first so a shared URL is claimed before video loads.
+        if (!isParcelAudioPlaying())
+            LLViewerAudio::getInstance()->playParcelMusic();
+        if (!isParcelMediaPlaying() && hasParcelMedia())
+            LLViewerParcelMedia::getInstance()->play(LLViewerParcelMgr::getInstance()->getAgentParcel());
     }
     else {
         // This actually unloads the impl, as opposed to "stop"ping the media
@@ -1590,18 +1556,20 @@ bool LLViewerMedia::hasParcelMedia()
 //////////////////////////////////////////////////////////////////////////////////////////
 bool LLViewerMedia::hasParcelAudio()
 {
-    // Asked, not fetched. getParcelAudioURL returns the URL by value, and the
-    // status bar asks this twice a frame -- once for whether the media button
-    // is enabled and once, through isParcelAudioPlaying, for what it shows --
-    // so a question about whether a string is empty was copying it, twice,
-    // every frame the viewer ran.
-    return !LLViewerParcelMgr::getInstance()->getAgentParcel()->getMusicURL().empty();
+    const LLParcel* parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
+    if (!parcel) return false;
+    std::string_view url = parcel->getMusicURL();
+    LLStringUtil::trim(url);
+    return !url.empty();
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////
 std::string LLViewerMedia::getParcelAudioURL()
 {
-    return LLViewerParcelMgr::getInstance()->getAgentParcel()->getMusicURL();
+    const LLParcel* parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
+    std::string url = parcel ? parcel->getMusicURL() : std::string();
+    LLStringUtil::trim(url);
+    return url;
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////

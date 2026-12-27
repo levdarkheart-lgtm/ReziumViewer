@@ -1021,6 +1021,8 @@ with the same filename but different name
   <texture name="Icon_Color_Palette" file_name="icons/Icon_Color_Palette.png" preload="false"/>
   <texture name="Icon_Font_Size" file_name="icons/Icon_Font_Size.png" preload="false"/>
  
+  <texture name="ParcelMusic" file_name="rezium/parcel_music.png" preload="true" />
+  <texture name="NearbyMedia" file_name="rezium/nearby_media.png" preload="true" />
   <texture name="ReziumViewer128" file_name="rezium/rezium_128.png" preload="false" />
 
   <texture name="Cam_Recall" file_name="icons/Cam_Recall.png"/>

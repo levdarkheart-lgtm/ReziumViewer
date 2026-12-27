@@ -56,6 +56,8 @@ public:
     // the user *implicitly* wants audio on or off via their *explicit*
     // interaction with our buttons.
     bool getParcelAudioAutoStart();
+    bool canPlayParcelMusic() const;
+    void toggleParcelMusic();
 
     // callback for when the auto play media preference changes
     // to update mParcelAudioAutoStart

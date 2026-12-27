@@ -28,6 +28,9 @@
 
 #include "llpanelnearbymedia.h"
 
+#include "alstudio.h"
+#include "lluicolortable.h"
+#include "lluri.h"
 #include "llaudioengine.h"
 #include "llbase64.h"
 #include "llcheckboxctrl.h"
@@ -183,8 +186,15 @@ bool LLPanelNearByMedia::postBuild()
     mLessRect = getRect();
     mLessRect.mBottom = minimized_controls->getRect().mBottom;
 
-    mMoreLessBtn->setVisible(false);
-    onMoreLess();
+    if (ALViewerTheme::active())
+    {
+        mMediaList->setCommentText(getString("empty_list"));
+    }
+    else
+    {
+        mMoreLessBtn->setVisible(false);
+        onMoreLess();
+    }
 
     mContextMenu = LLUICtrlFactory::getInstance()->createFromFile<LLToggleableMenu>(
         "menu_nearby_media.xml",
@@ -259,7 +269,7 @@ bool LLPanelNearByMedia::handleRightMouseDown(S32 x, S32 y, MASK mask)
 {
     S32 x_list, y_list;
     localPointToOtherView(x, y, &x_list, &y_list, mMediaList);
-    if (mMoreLessBtn->getToggleState()
+    if (mNearbyMediaPanel->getVisible()
         && mMediaList->pointInView(x_list, y_list))
     {
         LLScrollListItem* hit_item = mMediaList->hitItem(x_list, y_list);
@@ -350,6 +360,22 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item, LLViewerMediaImp
     LLPanelNearByMedia::MediaClass media_class = MEDIA_CLASS_ALL;
 
     getNameAndUrlHelper(impl, item_name, item_tooltip, mEmptyNameString);
+    if (ALViewerTheme::active() && !mDebugInfoVisible)
+    {
+        // Embedded documents can be megabytes. Keep Copy URL/Data available
+        // through the original impl without typesetting the document itself.
+        if (item_tooltip.starts_with("data:"))
+        {
+            if (item_name == item_tooltip)
+                item_name = getString("embedded_media");
+            item_tooltip.clear();
+        }
+        else if (item_name == item_tooltip && !item_name.empty())
+        {
+            const std::string host = LLURI(item_tooltip).hostName();
+            if (!host.empty()) item_name = host;
+        }
+    }
     // Focused
     if (impl->hasFocus())
     {
@@ -513,6 +539,11 @@ void LLPanelNearByMedia::updateListItem(LLScrollListItem* item,
         else if (is_time_based_and_playing)
         {
             if (mDebugInfoVisible) font_style |= LLFontGL::BOLD;
+        }
+        if (ALViewerTheme::active() && !mDebugInfoVisible)
+        {
+            cell_color = LLUIColorTable::instance().getColor(
+                has_media && !is_disabled ? "StudioAccent" : "StudioInk").get();
         }
         cell->setColor(cell_color);
         LLScrollListText *text_cell = cell->as<LLScrollListText>();
@@ -726,7 +757,7 @@ void LLPanelNearByMedia::refreshList()
                                  media_inst->isParcelMediaPlaying() ||
                                  media_inst->isParcelAudioPlaying()));
 
-    mEnableAllCtrl->setEnabled( (gSavedSettings.getBOOL("AudioStreamingMusic") ||
+    mEnableAllCtrl->setEnabled(!ALViewerTheme::active() && (gSavedSettings.getBOOL("AudioStreamingMusic") ||
                                 gSavedSettings.getBOOL("AudioStreamingMedia")) &&
                                (disabled_count > 0 ||
                                 // parcel media (if we have it, and it isn't playing, enable "start")
@@ -762,12 +793,18 @@ void LLPanelNearByMedia::refreshList()
         }
     }
 
-    // Set the selection to whatever media impl the media focus/hover is on.
-    // This is an experiment, and can be removed by ifdefing out these 4 lines.
-    LLUUID media_target = LLViewerMediaFocus::getInstance()->getControlsMediaID();
-    if(media_target.notNull())
+    // In Studio keep the user's selection while a web surface has focus.
+    // Always give the transport a target when the selected source disappears.
+    if (ALViewerTheme::active())
     {
-        mMediaList->selectByID(media_target);
+        if (!items.empty() && !mMediaList->getFirstSelected())
+            mMediaList->selectFirstItem();
+    }
+    else
+    {
+        LLUUID media_target = LLViewerMediaFocus::getInstance()->getControlsMediaID();
+        if (media_target.notNull())
+            mMediaList->selectByID(media_target);
     }
 }
 
@@ -792,20 +829,28 @@ void LLPanelNearByMedia::updateColumns()
 
 void LLPanelNearByMedia::onClickEnableAll()
 {
+    mParcelAudioAutoStart = true;
     LLViewerMedia::getInstance()->setAllMediaEnabled(true);
 }
 
 void LLPanelNearByMedia::onClickDisableAll()
 {
+    mParcelAudioAutoStart = false;
     LLViewerMedia::getInstance()->setAllMediaEnabled(false);
 }
 
 void LLPanelNearByMedia::onClickEnableParcelMedia()
 {
-    if ( ! LLViewerMedia::getInstance()->isParcelMediaPlaying() )
-    {
-        LLViewerParcelMedia::getInstance()->play(LLViewerParcelMgr::getInstance()->getAgentParcel());
-    }
+    LLParcel* parcel = LLViewerParcelMgr::getInstance()->getAgentParcel();
+    if (!parcel || !gSavedSettings.getBOOL("AudioStreamingMedia")) return;
+
+    // Explicitly choosing the video row transfers a shared URL to video.
+    // Auto-play and scripted commands cannot take over a playing station.
+    std::string url = parcel->getMediaURL();
+    LLStringUtil::trim(url);
+    if (LLViewerAudio::getInstance()->isPlayingStream(url))
+        onClickParcelAudioStop();
+    LLViewerParcelMedia::getInstance()->play(parcel);
 }
 
 void LLPanelNearByMedia::onClickDisableParcelMedia()
@@ -887,26 +932,27 @@ void LLPanelNearByMedia::onClickParcelMediaPause()
     LLViewerParcelMedia::getInstance()->pause();
 }
 
+bool LLPanelNearByMedia::canPlayParcelMusic() const
+{
+    static const LLCachedControl<bool> enabled(gSavedSettings, "AudioStreamingMusic");
+    return enabled && gAudiop && gAudiop->getStreamingAudioImpl() &&
+           LLViewerMedia::getInstance()->hasParcelAudio();
+}
+
+void LLPanelNearByMedia::toggleParcelMusic()
+{
+    // Recheck at click time. The parcel may have changed since the last draw.
+    if (!canPlayParcelMusic()) return;
+    if (LLViewerMedia::getInstance()->isParcelAudioPlaying())
+        onClickParcelAudioStop();
+    else
+        onClickParcelAudioPlay();
+}
+
 void LLPanelNearByMedia::onClickParcelAudioPlay()
 {
-    // User *explicitly* started the internet stream, so keep the stream
-    // playing and updated as they cross to other parcels etc.
-    mParcelAudioAutoStart = true;
-    if (!gAudiop)
-    {
-        LL_WARNS("AudioEngine") << "LLAudioEngine instance doesn't exist!" << LL_ENDL;
-        return;
-    }
-
-    if (LLAudioEngine::AUDIO_PAUSED == gAudiop->isInternetStreamPlaying())
-    {
-        // 'false' means unpause
-        gAudiop->pauseInternetStream(false);
-    }
-    else
-    {
-        LLViewerAudio::getInstance()->startInternetStreamWithAutoFade(LLViewerMedia::getInstance()->getParcelAudioURL());
-    }
+    if (LLViewerAudio::getInstance()->playParcelMusic())
+        mParcelAudioAutoStart = true;
 }
 
 void LLPanelNearByMedia::onClickParcelAudioStop()
@@ -1001,7 +1047,7 @@ void LLPanelNearByMedia::updateControls()
 
     if (selected_media_id == PARCEL_AUDIO_LIST_ITEM_UUID)
     {
-        if (!media_inst->getInstance()->hasParcelAudio() || !gSavedSettings.getBOOL("AudioStreamingMusic"))
+        if (!canPlayParcelMusic())
         {
             // disable controls if audio streaming music is disabled from preference
             showDisabledControls();
@@ -1027,6 +1073,8 @@ void LLPanelNearByMedia::updateControls()
             {
                 // Just means it hasn't started yet
                 showBasicControls(false, false, false, false, 0);
+                mMuteCtrl->setVisible(false);
+                mVolumeSliderCtrl->setVisible(false);
             }
             else if (impl->isMediaTimeBased())
             {
@@ -1106,12 +1154,12 @@ void LLPanelNearByMedia::showTimeBasedControls(bool playing, bool include_zoom, 
 
 void LLPanelNearByMedia::showDisabledControls()
 {
-    mStopCtrl->setVisible(true);
+    mStopCtrl->setVisible(!ALViewerTheme::active());
     mPlayCtrl->setVisible(false);
     mPauseCtrl->setVisible(false);
     mMuteCtrl->setVisible(false);
     mVolumeSliderCtrl->setVisible(false);
-    mZoomCtrl->setVisible(true);
+    mZoomCtrl->setVisible(!ALViewerTheme::active());
     mUnzoomCtrl->setVisible(false);
     mStopCtrl->setEnabled(false);
     mZoomCtrl->setEnabled(false);
@@ -1129,24 +1177,13 @@ void LLPanelNearByMedia::onClickSelectedMediaPlay()
     // First enable it
     setDisabled(selected_media_id, false);
 
-    // Special code to make play "unpause" if time-based and playing
-    if (selected_media_id != PARCEL_AUDIO_LIST_ITEM_UUID)
+    // setDisabled already dispatched both parcel rows. Only an object
+    // needs a separate unpause here.
+    if (selected_media_id != PARCEL_AUDIO_LIST_ITEM_UUID && selected_media_id != PARCEL_MEDIA_LIST_ITEM_UUID)
     {
-        LLViewerMediaImpl *impl = (selected_media_id == PARCEL_MEDIA_LIST_ITEM_UUID) ?
-            ((LLViewerMediaImpl*)LLViewerParcelMedia::getInstance()->getParcelMedia()) : LLViewerMedia::getInstance()->getMediaImplFromTextureID(selected_media_id);
-        if (NULL != impl)
-        {
-            if (impl->isMediaTimeBased() && impl->isMediaPaused())
-            {
-                // Aha!  It's really time-based media that's paused, so unpause
-                impl->play();
-                return;
-            }
-            else if (impl->isParcelMedia())
-            {
-                LLViewerParcelMedia::getInstance()->play(LLViewerParcelMgr::getInstance()->getAgentParcel());
-            }
-        }
+        auto* impl = LLViewerMedia::getInstance()->getMediaImplFromTextureID(selected_media_id);
+        if (impl && impl->isMediaTimeBased() && impl->isMediaPaused())
+            impl->play();
     }
 }
 

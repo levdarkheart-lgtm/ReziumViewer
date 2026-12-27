@@ -134,6 +134,7 @@
   <texture name="StudioSignInQuit" file_name="chrome/signin-quit.png" preload="true" />
   <texture name="StudioSignInQuitPressed" file_name="chrome/signin-quit-pressed.png" preload="true" />
   <texture name="StudioPresence" file_name="chrome/presence.png" preload="true" />
+  <texture name="StudioPresenceBadge" file_name="chrome/presence_badge.png" preload="true" />
   <texture name="Inv_FolderClosed" file_name="chrome/folder.png" preload="false" />
   <texture name="Inv_FolderOpen" file_name="chrome/folder-open.png" preload="false" />
   <texture name="Inv_SysClosed" file_name="chrome/system.png" preload="false" />
