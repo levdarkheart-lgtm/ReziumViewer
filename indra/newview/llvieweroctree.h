@@ -353,7 +353,7 @@ public:
 
     // Cull on arbitrary frustum
     virtual S32 cull(LLCamera &camera, bool do_occlusion) = 0;
-    bool isOcclusionEnabled();
+    bool isOcclusionEnabled() const { return mOcclusionEnabled; }
 
 protected:
     // MUST call from destructor of any derived classes (SL-17276)

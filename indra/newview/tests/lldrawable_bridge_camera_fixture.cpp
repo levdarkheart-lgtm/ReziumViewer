@@ -43,13 +43,29 @@ bool sphere_intersection = true;
 bool AABBSphereIntersect(const LLVector4a&, const LLVector4a&, int, float) { return sphere_intersection; }
 constexpr float FORCE_INVISIBLE_AREA = .25f;
 
-struct LLSpatialPartition { bool mRenderByGroup = true; };
+struct LLSpatialPartition
+{
+    bool mRenderByGroup = true;
+    bool queries = false; // Inner bridge groups and terrain opt out.
+    bool isOcclusionEnabled() const { return queries; }
+};
 std::vector<int> visible_trace;
 struct LLSpatialGroup
 {
     int id;
     explicit LLSpatialGroup(int identity) : id(identity) {}
     LLSpatialPartition partition;
+    enum { ACTIVE_OCCLUSION = 1, OCCLUDED = 2 };
+    U32 state = 0, children = 0;
+    LLSpatialGroup* parent = nullptr;
+    bool dead = false;
+    bool isDead() const { return dead; }
+    bool isOcclusionState(U32 mask) const { return (state & mask) != 0; }
+    void setOcclusionState(U32 mask) { state |= mask; }
+    LLSpatialGroup* getParent() const { return parent; }
+    U32 getElementCount() const { return empty ? 0 : 1; }
+    LLSpatialGroup* getOctreeNode() { return this; }
+    U32 getChildCount() const { return children; }
     bool empty = false, update = false, included = true;
     unsigned visible = 99, rebound_calls = 0;
     std::vector<int> distance_cameras;
@@ -114,7 +130,8 @@ public:
 };
 struct CullResult
 {
-    std::vector<int> drawable_groups, visible_groups;
+    std::vector<int> drawable_groups, visible_groups, occluders;
+    void pushOcclusionGroup(LLSpatialGroup* group) { occluders.push_back(group->id); }
     void pushDrawableGroup(LLSpatialGroup* group) { drawable_groups.push_back(group->id); }
     void pushVisibleGroup(LLSpatialGroup* group) { visible_groups.push_back(group->id); }
 };
@@ -125,12 +142,12 @@ struct LLPipeline
     float pixel_area = 10.f;
     CullResult* sCull = nullptr;
     unsigned mNumVisibleNodes = 0, initialized_checks = 0;
-    std::vector<int> occluders;
+    int sUseOcclusion = 2;
     bool hasRenderType(int) const { return render_type; }
     static float calcPixelArea(const LLVector4a&, const LLVector4a&, LLCamera&);
     bool cullingToCutoutSubject() const { return cutout; }
     void assertInitialized() { ++initialized_checks; }
-    void markOccluder(LLSpatialGroup* group) { occluders.push_back(group->id); }
+    void markOccluder(LLSpatialGroup*);
     void markNotCulled(LLSpatialGroup*, LLCamera&);
 } gPipeline;
 float LLPipeline::calcPixelArea(const LLVector4a&, const LLVector4a&, LLCamera&) { return gPipeline.pixel_area; }
@@ -148,6 +165,7 @@ struct LLSpatialBridge : LLDrawable
     void setVisible(LLCamera&, std::vector<LLDrawable*>*, bool);
 };
 
+@mark_occluder@
 @mark_not_culled@
 @bridge_visitor@
 @bridge_visibility@
@@ -180,7 +198,8 @@ struct Fixture
         CHECK(visible_trace == std::vector<int>({1, 1, 2, 2, 3}));
         CHECK(cull.visible_groups == std::vector<int>({1}));
         CHECK(cull.drawable_groups == std::vector<int>({2}));
-        CHECK(gPipeline.occluders == std::vector<int>({2}));
+        CHECK(cull.occluders.empty());
+        CHECK(drawable_group.state == 0);
         CHECK(gPipeline.mNumVisibleNodes == 2);
         CHECK(gPipeline.initialized_checks == 2);
         CHECK(bridge.set_visible_calls == 1);
@@ -194,6 +213,46 @@ struct Fixture
 
 int main()
 {
+    // A due non-empty child of an empty, multi-child, non-root parent.
+    // The same cull lists and distances must survive either query policy.
+    for (bool enabled : {false, true}) for (int mode : {0, 1, 2})
+    {
+        Fixture f;
+        auto& child = f.drawable_group;
+        auto& parent = f.empty;
+        child.parent = &parent;
+        parent.parent = &f.root;
+        parent.children = 2;
+        parent.update = true;
+        child.partition.queries = parent.partition.queries = enabled;
+        gPipeline.sUseOcclusion = mode;
+        gPipeline.markNotCulled(&child, f.camera);
+        gPipeline.markOccluder(&child); // Repeat admission must not duplicate either entry.
+        CHECK(f.cull.drawable_groups == std::vector<int>{2});
+        CHECK(child.distance_cameras == std::vector<int>{17});
+        CHECK(gPipeline.mNumVisibleNodes == 1);
+        const bool queued = enabled && mode == 2;
+        CHECK(f.cull.occluders == (queued ? std::vector<int>{2, 3} : std::vector<int>{}));
+        CHECK(child.isOcclusionState(LLSpatialGroup::ACTIVE_OCCLUSION) == queued);
+        CHECK(parent.isOcclusionState(LLSpatialGroup::ACTIVE_OCCLUSION) == queued);
+    }
+    {
+        Fixture f;
+        auto& child = f.drawable_group;
+        child.partition.queries = true;
+        child.parent = &f.root;
+        f.root.state = LLSpatialGroup::OCCLUDED;
+        gPipeline.markOccluder(&child);
+        CHECK(f.cull.occluders.empty());
+        f.root.state = 0;
+        child.dead = true;
+        gPipeline.markOccluder(&child);
+        gPipeline.markOccluder(nullptr);
+        CHECK(f.cull.occluders.empty());
+        child.dead = false;
+        gPipeline.markOccluder(&child);
+        CHECK(f.cull.occluders == std::vector<int>{2});
+    }
     // The production consumer, not a copied predicate, establishes whether a
     // transformed camera can affect any distance or visibility side effect.
     for (int camera_id : {0, 1, 2, 3, 4, 5, 6})

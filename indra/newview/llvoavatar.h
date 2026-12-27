@@ -386,7 +386,6 @@ public:
     static S32      sNumLODChangesThisFrame;
     static S32      sNumVisibleChatBubbles;
     static bool     sDebugInvisible;
-    static bool     sShowAttachmentPoints;
     static F32      sLODFactor; // user-settable LOD factor
     static F32      sPhysicsLODFactor; // user-settable physics LOD factor
 

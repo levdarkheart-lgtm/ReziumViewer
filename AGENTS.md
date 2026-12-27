@@ -27,6 +27,14 @@ a reviewable handoff, without making the owner coordinate internal subtasks.
   Silicon GPUs. Claim performance only from measured comparable workloads; Neural
   Engine work requires a supported Core ML workload and demonstrated net benefit.
 
+## Production controls
+
+Follow the [production policy](docs/QUALITY.md#production-controls). Trace the
+writer and reader of each changed switch, including the last writer you remove.
+Keep supported controls and documented safety limits. Delete abandoned paths and
+their exclusive wiring. Stage new files and run
+`python3 tools/metal/audit_production.py --base origin/main` before handoff.
+
 ## Find the source and current work
 
 - [Build](doc/BUILD.md), [tests](doc/TESTING.md), [architecture](doc/ARCHITECTURE.md),

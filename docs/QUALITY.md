@@ -5,6 +5,46 @@ Run the supported [build](../doc/BUILD.md), including its Metal compiler step.
 C++ static analysis is a separate check; it does not verify Metal execution,
 rendered quality, GPU lifetime correctness or owner acceptance.
 
+## Production controls
+
+Each shipping path needs a purpose and a way to exercise it. Review the full
+change, including inherited code and the callers of anything being removed.
+
+- **Always used.** Express the behavior directly. Delete constant branches,
+  obsolete arguments, unused UI hooks and their exclusive helpers. Keep failed
+  experiments in Git history or issue notes. Leave no disabled copies in source.
+- **Supported choice.** Identify the setting, capability or runtime event that
+  selects each path. Verify the default, transitions, fallback and tests for both
+  states. Expose a preference only when users have a supported choice to make.
+  Keep diagnostics intentional, documented and bounded.
+- **Safety or compatibility.** Fixed limits and conservative exclusions are valid.
+  Explain the constraint beside the decision and what would justify a change.
+  Keep safeguards in force. If a runtime fallback disables a requested feature,
+  make the effective state and reason observable without logging every frame.
+- **Retirement.** When deleting the last writer, trace remaining consumers,
+  settings, tests and build wiring. Preserve independent behavior and meaningful
+  regression coverage. Leave unrelated legacy debt for its own reviewed change.
+
+Stage new files, then run `python3 tools/metal/audit_production.py --base origin/main`
+with a current base. On a divergent topic branch use the merge base for local
+review. The documentation and tooling job checks the proposed merge against the
+PR base. Manual runs use the first parent.
+
+The check examines changed lines of tracked first-party C, C++, Objective-C and
+Metal source under `indra/`. It rejects literal conditions such as `#if 0` and
+`if (false)`. It flags single-line literal Boolean definitions with shared
+`gName` or `sName` names and feature prefixes such as `USE_` or `ENABLE_` when
+the touched files show no other assigned value. Remove dormant code. For a real
+writer outside the change, put a comment beginning `// Controlled by ` immediately
+above the definition naming the writer. For a required fixed constraint, use
+`// Fixed policy ` followed by the concrete safety or compatibility reason.
+Neither comment permits a literal branch.
+
+This lexical check skips test and vendor directories. It cannot resolve C++
+scope, aliases, macros, member defaults or removal of a writer in another file.
+Reviewers must verify the live control and its effects. Existing untouched lines
+carry no implied approval.
+
 ## Local and CI command
 
 The committed baseline requires the exact output

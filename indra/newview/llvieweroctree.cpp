@@ -1371,12 +1371,6 @@ void LLViewerOctreePartition::cleanup()
     mOctree = nullptr;
 }
 
-bool LLViewerOctreePartition::isOcclusionEnabled()
-{
-    return mOcclusionEnabled || LLPipeline::sUseOcclusion > 2;
-}
-
-
 //-----------------------------------------------------------------------------------
 //class LLViewerOctreeCull definitions
 //-----------------------------------------------------------------------------------
