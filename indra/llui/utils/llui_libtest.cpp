@@ -322,6 +322,38 @@ static int checkAppearance(const std::string& theme)
         std::cout << theme << " UI face " << name << '\n';
         expect(!name.empty() && name.ends_with("SFNS.ttf") == studio, "system font selection");
     }
+    // Load through the real filename reference. Building panel_progress.xml
+    // directly skips the parent layout pass that positions its children.
+    struct MainPanel : LLPanel { MainPanel() : LLPanel() {} };
+    LLFloater::initClass();
+    MainPanel root;
+    if (!root.buildFromFile("main_view.xml")) return 1;
+    auto* progress = root.findChildView("progress_view");
+    if (!progress) return 1;
+    progress->setVisible(true);
+    for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600)})
+    {
+        root.reshape(size.mX, size.mY);
+        const LLRect bounds = progress->calcScreenRect();
+        const auto checkControl = [&](const char* name)
+        {
+            auto* control = progress->findChildView(name);
+            expect(control && control->isInVisibleChain() &&
+                   control->getRect().notEmpty() && bounds.contains(control->calcScreenRect()),
+                   std::string("embedded sign-in ") + name);
+        };
+        for (auto name : {"title_text", "login_progress_bar", "progress_text", "message_text", "cancel_btn"})
+            checkControl(name);
+        if (studio)
+        {
+            checkControl("brand");
+            checkControl("login_percent");
+            const auto* bar = progress->findChildView("login_progress_bar");
+            const auto* quit = progress->findChildView("cancel_btn");
+            expect(bar && quit && bar->calcScreenRect().mRight < quit->calcScreenRect().mLeft,
+                   "progress clear of Quit");
+        }
+    }
     // A long bilingual title and a dynamic name must never be case-folded.
     expect(ALViewerTheme::heading("PREFERENCES") == "Preferences" &&
            ALViewerTheme::heading("[NAME]") == "[NAME]" &&

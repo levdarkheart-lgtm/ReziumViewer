@@ -400,6 +400,16 @@ void LLProgressView::setText(const std::string& text)
 void LLProgressView::setPercent(const F32 percent)
 {
     mProgressBar->setValue(percent);
+    if (mStudio)
+    {
+        // Follow the same real milestones and readiness gate as the track.
+        const S32 whole = ll_round(llclamp(percent, 0.f, 100.f));
+        if (whole != mPercentDone)
+        {
+            mPercentDone = whole;
+            getChild<LLTextBox>("login_percent")->setValue(std::to_string(whole) + "%");
+        }
+    }
 }
 
 void LLProgressView::reshape(S32 width, S32 height, bool called_from_parent)
