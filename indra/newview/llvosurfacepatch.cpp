@@ -379,6 +379,8 @@ U32 LLVOSurfacePatch::getPartitionType() const
 LLTerrainPartition::LLTerrainPartition(LLViewerRegion* regionp)
 : LLSpatialPartition(LLDrawPoolTerrain::VERTEX_DATA_MASK, false, regionp)
 {
+    // Keep terrain on its existing frustum and distance tests. Patch bounds
+    // have not been qualified for occlusion (see updateSpatialExtents).
     mOcclusionEnabled = false;
     mInfiniteFarClip = true;
     mDrawableType = LLPipeline::RENDER_TYPE_TERRAIN;

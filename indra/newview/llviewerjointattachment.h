@@ -53,10 +53,6 @@ public:
     // This is used to determine in which order to draw objects.
     bool isTransparent() override;
 
-    // Draws the shape attached to a joint.
-    // Called by render().
-    U32 drawShape( F32 pixelArea, bool first_pass, bool is_dummy ) override;
-
     bool updateLOD(F32 pixel_area, bool activate) override;
 
     //

@@ -33,9 +33,7 @@
 // [/SL:KB]
 #include "llviewercontrol.h"
 #include "lldrawable.h"
-#include "llgl.h"
 #include "llhudtext.h"
-#include "llrender.h"
 #include "llvoavatarself.h"
 #include "llvolume.h"
 #include "pipeline.h"
@@ -43,7 +41,6 @@
 #include "llinventorymodel.h"
 #include "llviewerobjectlist.h"
 #include "llface.h"
-#include "llvoavatar.h"
 
 #include "llglheaders.h"
 
@@ -76,31 +73,6 @@ LLViewerJointAttachment::~LLViewerJointAttachment()
 bool LLViewerJointAttachment::isTransparent()
 {
     return false;
-}
-
-//-----------------------------------------------------------------------------
-// drawShape()
-//-----------------------------------------------------------------------------
-U32 LLViewerJointAttachment::drawShape( F32 pixelArea, bool first_pass, bool is_dummy )
-{
-    if (LLVOAvatar::sShowAttachmentPoints)
-    {
-        LLGLDisable cull_face(GL_CULL_FACE);
-
-        gGL.color4f(1.f, 1.f, 1.f, 1.f);
-        gGL.begin(LLRender::TRIANGLES);
-        {
-            gGL.vertex3f(-0.1f, 0.1f, 0.f);
-            gGL.vertex3f(-0.1f, -0.1f, 0.f);
-            gGL.vertex3f(0.1f, -0.1f, 0.f);
-
-            gGL.vertex3f(-0.1f, 0.1f, 0.f);
-            gGL.vertex3f(0.1f, -0.1f, 0.f);
-            gGL.vertex3f(0.1f, 0.1f, 0.f);
-        }
-        gGL.end();
-    }
-    return 0;
 }
 
 void LLViewerJointAttachment::setupDrawable(LLViewerObject *object)

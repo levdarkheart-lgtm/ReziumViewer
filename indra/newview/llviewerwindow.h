@@ -354,7 +354,7 @@ public:
     void                updateMouseDelta();
     void                updateKeyboardFocus();
 
-    void            updateWorldViewRect(bool use_full_window=false);
+    void            updateWorldViewRect();
     LLView*         getToolBarHolder() { return mToolBarHolder.get(); }
     LLView*         getHintHolder() { return mHintHolder.get(); }
     LLView*         getLoginPanelHolder() { return mLoginPanelHolder.get(); }
@@ -570,7 +570,6 @@ private:
 
     std::string     mInitAlert;         // Window / GL initialization requires an alert
 
-    LLHandle<LLView> mWorldViewPlaceholder; // widget that spans the portion of screen dedicated to rendering the 3d world
     LLHandle<LLView> mToolBarHolder;        // container for toolbars
     LLHandle<LLView> mHintHolder;           // container for hints
     LLHandle<LLView> mLoginPanelHolder;     // container for login panel

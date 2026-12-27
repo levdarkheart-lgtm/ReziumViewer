@@ -1303,6 +1303,7 @@ LLSpatialBridge::LLSpatialBridge(LLDrawable* root, bool render_by_group, U32 dat
     LLSpatialPartition(data_mask, render_by_group, regionp)
 {
     LL_PROFILE_ZONE_SCOPED_CATEGORY_DRAWABLE;
+    // Query the outer bridge in region space. Its child bounds are bridge-local.
     mOcclusionEnabled = false;
     mBridge = this;
     mDrawable = root;

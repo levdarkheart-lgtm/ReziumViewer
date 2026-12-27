@@ -243,7 +243,6 @@ public:
     static S32 sMaxSculptRez ;
     static U32 sMinLargeImageSize ;
     static U32 sMaxSmallImageSize ;
-    static bool sFreezeImageUpdates;
     static F64  sCurrentTime ;
 
     // estimated free memory for textures, by bias calculation
@@ -591,7 +590,6 @@ public:
     S8 getType() const override;
     // Process image stats to determine priority/quality requirements.
     void processTextureStats() override;
-    bool isUpdateFrozen() ;
 
     bool scaleDown() override;
 
