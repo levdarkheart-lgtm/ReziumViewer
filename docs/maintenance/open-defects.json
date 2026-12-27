@@ -4051,6 +4051,12 @@
       "title": "Sign-in can show 100 percent, then fall back to 99",
       "status": "open",
       "next_action": "Keep the presentation gate, cancellable timeout, retry and fade while separating completed sign-in work from transient display readiness. Test delayed avatars, repeated invalidation, a fresh attempt and logout."
+    },
+    {
+      "id": "PPD-896",
+      "title": "People window Friends sort actions appear ineffective",
+      "status": "open",
+      "next_action": "Exercise sort and check state with controlled data. Review other People commands without modifying the owner's account or contacting residents."
     }
   ]
 }

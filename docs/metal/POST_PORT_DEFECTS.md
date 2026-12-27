@@ -21714,3 +21714,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-27 · Recorded before repair. The precache calculation can also exceed 100 percent while the avatar is unavailable, then return to 99 in cleanup. A static authentication percentage accumulates across retries. Neither secondary route is established as the cause of the owner's observed reversal. Teleport uses a different view.
+
+## PPD-896 — People window Friends sort actions appear ineffective
+
+- Status: open
+- Confirmation: reported
+- Owner: People panel and avatar lists
+- Discovered: 2026-12-27
+- Original reference: Owner reports that Sort by Name and Sort by Status have no visible effect on the Friends tab and requests review of the other People actions.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The sort menu declares two People.Friends.ViewSort.Action parameters. The callback registrations exist. Inspect list routing, loaded rows, comparator and settings behavior before attribution.
+- Next action: Exercise sort and check state with controlled data. Review other People commands without modifying the owner's account or contacting residents.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded the report during review of the same Studio 70434 People window as PPD-881. The scope includes inherited list behavior.
