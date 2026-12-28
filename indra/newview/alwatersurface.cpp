@@ -109,7 +109,8 @@ void ALWaterSurface::update()
     const bool waves = wavesWanted();
     if (LLDrawPoolWater* pool = static_cast<LLDrawPoolWater*>(gPipeline.findPool(LLDrawPool::POOL_WATER)))
     {
-        trackMaps(pool->getNormalMap(0), pool->getNormalMap(1), hextile >= 1, waves);
+        const auto& maps = pool->prepareNormalMaps(hextile >= 1 || waves);
+        trackMaps(maps.current.get(), maps.next.get(), hextile >= 1, waves);
     }
 
     // The waves' bound, A: each map's dial times its rise times the most its layers move the surface, a tiled layer's by

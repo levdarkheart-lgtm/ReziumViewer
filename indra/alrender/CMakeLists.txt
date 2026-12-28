@@ -42,6 +42,7 @@ set(
   alspotshadowcache.h
   alwaterfield.h
   alwaterheightbake.h
+  alwaternormalpair.h
 )
 
 add_library(alrender STATIC)
@@ -88,6 +89,7 @@ if(AL_BUILD_TESTS)
       tests/alspotshadowcache_test.cpp
       tests/alwaterfield_test.cpp
       tests/alwaterheightbake_test.cpp
+      tests/alwaternormalpair_test.cpp
     LIBRARIES alrender almetal
     SUPPORT llrender_test_checks llcommon_test_checks
     DEFINES ${alrender_shader_dir}
