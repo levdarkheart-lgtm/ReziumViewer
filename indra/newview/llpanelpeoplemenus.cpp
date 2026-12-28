@@ -54,6 +54,15 @@
 namespace LLPanelPeopleMenus
 {
 
+bool canRemoveFriends(const uuid_vec_t& ids)
+{
+    return !ids.empty() && std::all_of(ids.begin(), ids.end(), [](const LLUUID& id)
+    {
+        return id.notNull() && id != gAgentID && LLAvatarActions::isFriend(id)
+            && RlvActions::canShowName(RlvActions::SNC_DEFAULT, id);
+    });
+}
+
 PeopleContextMenu gPeopleContextMenu;
 NearbyPeopleContextMenu gNearbyPeopleContextMenu;
 
@@ -88,7 +97,7 @@ LLContextMenu* PeopleContextMenu::createMenu()
         registrar.add("Avatar.Freeze",          boost::bind(&ALAvatarActions::parcelFreeze,             id));
         registrar.add("Avatar.Eject",           boost::bind(&ALAvatarActions::parcelEject,              id));
         registrar.add("Avatar.CopyData",        boost::bind(&ALAvatarActions::copyDataUI,               id, _2));
-        registrar.add("Avatar.ManageEstate", [&](LLUICtrl*, const LLSD& param) {
+        registrar.add("Avatar.ManageEstate", [id](LLUICtrl*, const LLSD& param) {
             switch (param.asInteger())
             {
             case 0: ALAvatarActions::estateTeleportHome(id); break;
@@ -109,17 +118,14 @@ LLContextMenu* PeopleContextMenu::createMenu()
     {
         // Set up for multi-selected People
 
-        // registrar.add("Avatar.AddFriend",    boost::bind(&LLAvatarActions::requestFriendshipDialog,  mUUIDs)); // *TODO: unimplemented
         registrar.add("Avatar.IM",              boost::bind(&PeopleContextMenu::startConference,        this));
         registrar.add("Avatar.Call",            boost::bind(&LLAvatarActions::startAdhocCall,           mUUIDs, LLUUID::null));
         registrar.add("Avatar.OfferTeleport",   boost::bind(&PeopleContextMenu::offerTeleport,          this));
         registrar.add("Avatar.RemoveFriend",    boost::bind(&LLAvatarActions::removeFriendsDialog,      mUUIDs));
-        // registrar.add("Avatar.Share",        boost::bind(&LLAvatarActions::startIM,                  mUUIDs)); // *TODO: unimplemented
-        // registrar.add("Avatar.Pay",          boost::bind(&LLAvatarActions::pay,                      mUUIDs)); // *TODO: unimplemented
         registrar.add("Avatar.CopyData",        boost::bind(&ALAvatarActions::copyDataMultipleUI,       mUUIDs, _2));
         registrar.add("Avatar.Freeze",          boost::bind(&ALAvatarActions::parcelFreezeMultiple,     mUUIDs));
         registrar.add("Avatar.Eject",           boost::bind(&ALAvatarActions::parcelEjectMultiple,      mUUIDs));
-        registrar.add("Avatar.ManageEstate", [&](LLUICtrl*, const LLSD& param) {
+        registrar.add("Avatar.ManageEstate", [this](LLUICtrl*, const LLSD& param) {
             switch (param.asInteger())
             {
             case 0: ALAvatarActions::estateTeleportHomeMultiple(mUUIDs); break;
@@ -144,12 +150,9 @@ void PeopleContextMenu::buildContextMenu(class LLMenuGL& menu, U32 flags)
 
     if (flags & ITEM_IN_MULTI_SELECTION)
     {
-        items.push_back(std::string("add_friends"));
         items.push_back(std::string("remove_friends"));
         items.push_back(std::string("im"));
         items.push_back(std::string("call"));
-        items.push_back(std::string("share"));
-        items.push_back(std::string("pay"));
         items.push_back(std::string("offer_teleport"));
         items.push_back(std::string("separator_utils"));
         items.push_back(std::string("utils_menu"));
@@ -193,7 +196,8 @@ void PeopleContextMenu::buildContextMenu(class LLMenuGL& menu, U32 flags)
 bool PeopleContextMenu::enableContextMenuItem(const LLSD& userdata)
 {
     std::string item = userdata.asString();
-    if(gAgent.getID() == mUUIDs.front())
+    if (mUUIDs.empty()) return false;
+    if (gAgent.getID() == mUUIDs.front())
     {
         if (item == std::string("can_zoom_in"))
         {
@@ -202,9 +206,6 @@ bool PeopleContextMenu::enableContextMenuItem(const LLSD& userdata)
         return false;
     }
 
-    // Note: can_block and can_delete is used only for one person selected menu
-    // so we don't need to go over all uuids.
-
     if (item == std::string("can_block"))
     {
         const LLUUID& id = mUUIDs.front();
@@ -212,61 +213,12 @@ bool PeopleContextMenu::enableContextMenuItem(const LLSD& userdata)
     }
     else if (item == std::string("can_add"))
     {
-        // We can add friends if:
-        // - there are selected people
-        // - and there are no friends among selection yet.
-
-        //EXT-7389 - disable for more than 1
-        if(mUUIDs.size() > 1)
-        {
-            return false;
-        }
-
-        bool result = (mUUIDs.size() > 0);
-
-        uuid_vec_t::const_iterator
-            id = mUUIDs.begin(),
-            uuids_end = mUUIDs.end();
-
-        for (;id != uuids_end; ++id)
-        {
-//          if ( LLAvatarActions::isFriend(*id) )
-// [RLVa:KB] - Checked: 2014-03-31 (RLVa-2.0.1)
-            if ( (LLAvatarActions::isFriend(*id)) || (!RlvActions::canShowName(RlvActions::SNC_DEFAULT, *id)) )
-// [/RLVa:KB]
-            {
-                result = false;
-                break;
-            }
-        }
-
-        return result;
+        return mUUIDs.size() == 1 && !LLAvatarActions::isFriend(mUUIDs.front()) &&
+            RlvActions::canShowName(RlvActions::SNC_DEFAULT, mUUIDs.front());
     }
     else if (item == std::string("can_delete"))
     {
-        // We can remove friends if:
-        // - there are selected people
-        // - and there are only friends among selection.
-
-        bool result = (mUUIDs.size() > 0);
-
-        uuid_vec_t::const_iterator
-            id = mUUIDs.begin(),
-            uuids_end = mUUIDs.end();
-
-        for (;id != uuids_end; ++id)
-        {
-//          if ( !LLAvatarActions::isFriend(*id) )
-// [RLVa:KB] - Checked: 2014-03-31 (RLVa-2.0.1)
-            if ( (!LLAvatarActions::isFriend(*id)) || (!RlvActions::canShowName(RlvActions::SNC_DEFAULT, *id)) )
-// [/RLVa:KB]
-            {
-                result = false;
-                break;
-            }
-        }
-
-        return result;
+        return canRemoveFriends(mUUIDs);
     }
     else if (item == std::string("can_call"))
     {
@@ -296,14 +248,14 @@ bool PeopleContextMenu::enableContextMenuItem(const LLSD& userdata)
 // [RLVa:KB] - @pay
     else if (item == std::string("can_pay"))
     {
-        return RlvActions::canPayAvatar(mUUIDs.front());
+        return mUUIDs.size() == 1 && RlvActions::canPayAvatar(mUUIDs.front());
     }
 // [/RLVa:KB]
     else if (item == std::string("can_im") || item == std::string("can_invite"))
     {
         return true;
     }
-    else if (item == std::string("can_share") || item == std::string("can_pay") || item == std::string("can_report"))
+    else if (item == std::string("can_share") || item == std::string("can_report"))
     {
         return mUUIDs.size() == 1;
     }
@@ -425,12 +377,9 @@ void NearbyPeopleContextMenu::buildContextMenu(class LLMenuGL& menu, U32 flags)
 // [/RLVa:KB]
 //  if (flags & ITEM_IN_MULTI_SELECTION)
     {
-        items.push_back(std::string("add_friends"));
         items.push_back(std::string("remove_friends"));
         items.push_back(std::string("im"));
         items.push_back(std::string("call"));
-        items.push_back(std::string("share"));
-        items.push_back(std::string("pay"));
         items.push_back(std::string("offer_teleport"));
         items.push_back(std::string("separator_utils"));
         bool can_freeze = ALAvatarActions::canFreezeEjectMultiple(mUUIDs);

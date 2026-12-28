@@ -713,6 +713,9 @@ if(AL_BUILD_VIEWER)
     llpanellandmarkinfo.cpp
     llpanellandmarks.cpp
     llpanellandmedia.cpp
+    alloginart.mm
+    allogindata.cpp
+    allogingallery.cpp
     llpanellogin.cpp
     llpanelloginlistener.cpp
     llpanelmaininventory.cpp
@@ -1604,6 +1607,9 @@ if(AL_BUILD_VIEWER)
     llpanellandmarkinfo.h
     llpanellandmarks.h
     llpanellandmedia.h
+    alloginart.h
+    allogindata.h
+    allogingallery.h
     llpanellogin.h
     llpanelloginlistener.h
     llpanelmaininventory.h
@@ -2200,13 +2206,15 @@ if(AL_BUILD_VIEWER)
       DEPENDS alnativeimtranslation.swift alnativeimtranslation.h VERBATIM)
     add_custom_target(alnativeimtranslation DEPENDS "${al_im_translation_archive}")
     add_dependencies(${AL_VIEWER_BINARY_NAME} alnativeimtranslation)
+    set_source_files_properties(alloginart.mm PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
     find_library(IOSURFACE_FRAMEWORK IOSurface)
     find_library(COREGRAPHICS_FRAMEWORK CoreGraphics)
     target_link_libraries(
       ${AL_VIEWER_BINARY_NAME}
       PRIVATE almetal "${al_im_translation_archive}" ${IOSURFACE_FRAMEWORK} ${COREGRAPHICS_FRAMEWORK}
         "-L${al_im_swift_runtime}" "-L/usr/lib/swift" "-Wl,-rpath,/usr/lib/swift"
-        "-framework AppKit" "-framework SwiftUI" "-framework Translation" "-framework NaturalLanguage"
+        "-framework VideoToolbox" "-framework CoreVideo" "-framework CoreMedia"
+        "-framework ImageIO" "-framework Accelerate" "-framework AppKit" "-framework SwiftUI" "-framework Translation" "-framework NaturalLanguage"
     )
   endif()
 
@@ -2299,14 +2307,28 @@ if(AL_BUILD_VIEWER)
     # not otherwise consider that configured file part of the executable's
     # link edge, so a metadata-only reconfigure can invalidate the existing
     # signature without re-running the post-build staging/signing step.
+    file(GLOB_RECURSE studio_assets CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/studio/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/studio_midnight/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/rezium/*.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/*/panel_preferences_skins.xml"
+    )
     set_property(
       TARGET ${AL_VIEWER_BINARY_NAME}
       APPEND PROPERTY LINK_DEPENDS
+        ${studio_assets}
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/textures.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/fonts.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/strings.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/colors.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_preferences_general.xml"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_preferences_chat_rejection.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/Info-AlchemySDL.plist"
         "${CMAKE_CURRENT_SOURCE_DIR}/English.lproj/InfoPlist.strings"
         "${CMAKE_CURRENT_SOURCE_DIR}/rezium.icns"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/rezium/rezium_128.png"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/textures/icons/AL_Logo.png"
+        "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_status_bar.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/skins/default/xui/en/panel_login.xml"
         "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
     )
@@ -2536,6 +2558,12 @@ elseif(AL_BUILD_TESTS)
 endif()
 
 if(AL_BUILD_TESTS)
+  add_executable(allogindata_test tests/allogindata_test.cpp allogindata.cpp alloginart.mm)
+  target_link_libraries(allogindata_test PRIVATE al::flags llcommon
+      "-framework VideoToolbox" "-framework CoreVideo" "-framework CoreMedia"
+      "-framework ImageIO" "-framework Accelerate" "-framework AppKit" "-framework CoreGraphics")
+  add_test(NAME newview/login_gallery COMMAND allogindata_test)
+
   add_executable(alnativeimtranslationpolicy_test tests/alnativeimtranslationpolicy_test.cpp)
   target_link_libraries(alnativeimtranslationpolicy_test PRIVATE al::flags)
   add_test(NAME newview/native_im_translation_policy COMMAND alnativeimtranslationpolicy_test)
@@ -3375,6 +3403,21 @@ if(AL_BUILD_TESTS)
     target_link_options(viewer_stats_preference_test PRIVATE -fsanitize=address,undefined)
     add_test(NAME "newview/viewer_stats_preference_contract" COMMAND viewer_stats_preference_test)
     set_tests_properties("newview/viewer_stats_preference_contract" PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
+    set(parcel_music_source "${CMAKE_CURRENT_BINARY_DIR}/parcel_music_generated.cpp")
+    add_custom_command(OUTPUT "${parcel_music_source}"
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/parcel_music_source.py" "${parcel_music_source}"
+      DEPENDS llviewermedia.cpp llvieweraudio.cpp llviewerparcelmedia.cpp llviewerparcelmediaautoplay.cpp
+        llpanelnearbymedia.cpp tests/parcel_music_source.py tests/parcel_music_fixture.cpp
+      VERBATIM)
+    add_executable(parcel_music_test "${parcel_music_source}")
+    target_link_libraries(parcel_music_test PRIVATE al::flags)
+    target_compile_features(parcel_music_test PRIVATE cxx_std_20)
+    target_compile_options(parcel_music_test PRIVATE
+      -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
+    target_link_options(parcel_music_test PRIVATE -fsanitize=address,undefined)
+    add_test(NAME "newview/parcel_music" COMMAND parcel_music_test)
+    set_tests_properties("newview/parcel_music" PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
+
     set(inventory_open_policy_contract_source "${CMAKE_CURRENT_BINARY_DIR}/inventory_open_policy_contract_generated.cpp")
     add_custom_command(OUTPUT "${inventory_open_policy_contract_source}"
       COMMAND "${Python3_EXECUTABLE}"
@@ -3495,6 +3538,9 @@ if(AL_BUILD_TESTS)
     target_link_options(seed_capability_grant_contract_test PRIVATE -fsanitize=address,undefined)
     add_test(NAME newview/seed_capability_grant_contract COMMAND seed_capability_grant_contract_test)
     set_tests_properties(newview/seed_capability_grant_contract PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
+    add_test(NAME "newview/studio_resources"
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/studio_resources_test.py")
+    set_tests_properties("newview/studio_resources" PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
     add_test(NAME "newview/vocache_admission_contract"
       COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/vocache_admission_contract_test.py")

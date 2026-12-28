@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel name="Landmarks" layout="topleft" left="0" help_topic="panel_landmarks" border="false" background_visible="true" bg_alpha_color="StudioSurface" follows="all" bg_opaque_color="StudioSurface">
+    <places_inventory_panel allow_multi_select="true" border="false" top="8" follows="all" left="1" bottom="0" right="-1" mouse_opaque="true" name="landmarks_list" folder_view.use_ellipses="true" start_folder.name="Landmarks" item.item_height="42" item.icon_width="32" item.icon_pad="10" item.text_pad_top="9" item.arrow_size="2" folder.item_height="36" folder.icon_width="24" folder.text_pad_top="6" folder.arrow_pad_top="8" />
+</panel>

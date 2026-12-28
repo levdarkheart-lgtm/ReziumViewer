@@ -117,10 +117,10 @@ private:
     void onMouseEnterQuickSettings();
     void onMouseEnterAO();
     void onMouseEnterVolume();
-    void onMouseEnterNearbyMedia();
+    void toggleNearbyMedia();
+    void refreshMusicButton();
 
     static void onClickAOBtn(void* data);
-    static void onClickMediaToggle(void* data);
     static void onClickRefreshBalance(void* data);
     void onClickToggleBalance();
 
@@ -150,7 +150,8 @@ private:
     LLButton    *mBtnAO;
     LLButton    *mBtnVolume;
     LLTextBox   *mBoxBalance;
-    LLButton    *mMediaToggle;
+    LLButton    *mMediaButton;
+    LLButton    *mMusicButton;
     LLView      *mBalanceBG;
     LLFrameTimer    mClockUpdateTimer;
     LLFrameTimer    mFPSUpdateTimer;
@@ -162,9 +163,7 @@ private:
     LLTimer         mBalanceClickTimer;
     S32             mSquareMetersCredit;
     S32             mSquareMetersCommitted;
-    // Null until first hovered. getNearbyMediaPanel() below hands out the last
-    // of these and its one caller already reads null as "the user has not
-    // touched the media controls", which is exactly true of one never built.
+    // The media panel owns the music preference listener. The other panels are lazy.
     LLPanelPresetsCameraPulldown* mPanelPresetsCameraPulldown = nullptr;
     LLPanelPresetsPulldown* mPanelPresetsPulldown = nullptr;
     ALPanelAOPulldown* mPanelAOPulldown = nullptr;

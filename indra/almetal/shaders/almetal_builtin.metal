@@ -20408,9 +20408,22 @@ fragment float4 almetal_world_linear_debug_buffer_fragment(
 
 fragment float4 almetal_world_linear_display_sample_fragment(
     ALMetalResampleVaryings input [[stage_in]],
-    texture2d<float> source [[texture(0)]], sampler color_sampler [[sampler(0)]])
+    texture2d<float> source [[texture(0)]], sampler color_sampler [[sampler(0)]],
+    constant float& headroom [[buffer(0)]])
 {
     const float4 color = source.sample(color_sampler, input.texcoord);
+    if (headroom > 1.0)
+    {
+        // Match the source's half-float precision at the upper endpoint.
+        // Reserve 0 and 255 so quantization alone cannot signal clipping.
+        const float ceiling = float(half(min(headroom, 65504.0)));
+        const float3 relative = saturate(color.rgb / ceiling);
+        float3 encoded = clamp(almetal_linear_to_srgb(relative),
+                               float3(1.0 / 255.0), float3(254.0 / 255.0));
+        encoded = select(encoded, float3(0.0), color.rgb <= 0.0);
+        encoded = select(encoded, float3(1.0), color.rgb >= ceiling);
+        return float4(encoded, color.a);
+    }
     return float4(clamp(almetal_linear_to_srgb(color.rgb), float3(0.0), float3(1.0)), color.a);
 }
 

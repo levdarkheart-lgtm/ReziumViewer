@@ -29,6 +29,8 @@
 #include "llmenugl.h"
 
 #include "llplacesinventorybridge.h"
+#include "alstudio.h"
+#include "llui.h"
 
 #include "llfolderview.h" // for FIRST_SELECTED_ITEM
 #include "llinventorypanel.h"
@@ -54,6 +56,19 @@ void fill_items_with_menu_items(std::vector<std::string>& items, LLMenuGL& menu)
 }
 
 // virtual
+LLUIImagePtr LLPlacesLandmarkBridge::getIcon() const
+{
+    if (ALViewerTheme::active())
+    {
+        const auto* panel = mInventoryPanel.get();
+        if (is_landmarks_panel(panel))
+            return LLUI::getUIImage(mVisited ? "StudioLandmarkVisited" : "StudioLandmark");
+        if (panel && panel->getName() == "favorites_list")
+            return LLUI::getUIImage(mVisited ? "StudioFavoriteVisited" : "StudioFavorite");
+    }
+    return LLLandmarkBridge::getIcon();
+}
+
 void LLPlacesLandmarkBridge::buildContextMenu(LLMenuGL& menu, U32 flags)
 {
     std::vector<std::string> items;

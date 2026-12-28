@@ -25,6 +25,7 @@
  */
 
 #include "llviewerprecompiledheaders.h"
+#include "alstudio.h"
 #include "llviewerwindow.h"
 
 
@@ -2636,6 +2637,19 @@ void LLViewerWindow::initWorldUI()
     LLNavigationBar* navbar = LLNavigationBar::getInstance();
     if (!gStatusBar)
     {
+        // The pre-login strip is independent. Only grow the world header
+        // once the viewer has switched from the login menu to the main one.
+        if (ALViewerTheme::active())
+        {
+            MENU_BAR_HEIGHT = 30;
+            const S32 width = mStatusBarContainer->getRect().getWidth();
+            mStatusBarContainer->reshape(width, MENU_BAR_HEIGHT);
+            mNavBarContainer->setOrigin(0, -mNavBarContainer->getRect().getHeight());
+            auto* holder = mStatusBarContainer->getChildView("menu_bar_holder");
+            holder->setShape(mStatusBarContainer->getLocalRect());
+            gMenuBarView->setRect(holder->getLocalRect());
+            gMenuBarView->arrangeAndClear();
+        }
         // Status bar
         gStatusBar = new LLStatusBar(mStatusBarContainer->getLocalRect());
         gStatusBar->setFollows(FOLLOWS_LEFT | FOLLOWS_TOP | FOLLOWS_RIGHT);
@@ -6891,11 +6905,14 @@ void LLViewerWindow::initFonts(F32 zoom_factor)
     // The Apple Silicon product has one font-atlas GPU owner: Metal. There is
     // no runtime fallback to a GL atlas if native allocation fails.
     constexpr bool create_gl_font_textures = false;
+    // Keep an explicit font choice, emoji coverage, script editor and
+    // statistics fonts intact. Never persist the theme's implicit override.
+    const auto fonts = ALViewerTheme::fontOverrides(gSavedSettings.getLLSD("AlchemyUIFontOverrides"));
     LLFontGL::initClass( gSavedSettings.getF32("FontScreenDPI"),
                                 mDisplayScale.mV[VX] * zoom_factor,
                                 mDisplayScale.mV[VY] * zoom_factor,
                                 gDirUtilp->getAppRODataDir(),
-                                gSavedSettings.getLLSD("AlchemyUIFontOverrides"),
+                                fonts,
                                 /*create_gl_textures=*/create_gl_font_textures,
                                 /*create_metal_textures=*/LL_DARWIN);
 }

@@ -47,6 +47,7 @@
 
 #if LL_DARWIN
 #include "cef_mac_surface_snapshot.h"
+#include "llcefsurfacemessage.h"
 #include "include/internal/cef_types_color.h"
 #include <IOSurface/IOSurface.h>   // accelerated paint hands the viewer an IOSurface
 #include <mach/mach.h>             // ...shared cross-process via a mach send right
@@ -433,30 +434,11 @@ void MediaPluginCEF::onPageChangedCallback(const unsigned char* pixels, int x, i
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Zero-copy paint: CEF handed us a GPU shared-texture handle (valid in THIS
-// process). Duplicate it into the viewer process and send the viewer the
 #if LL_DARWIN
 namespace
 {
-    // Sends a CEF accelerated-paint IOSurface to the viewer over a mach channel.
-    // CEF's IOSurface is shared via mach ports (not a global id), so the only way
-    // to hand it across the process boundary is a mach send right - which can't go
-    // through the socket/LLSD channel. We rendezvous with the viewer's receive
-    // port through the bootstrap server using a name derived from its pid, then
-    // mach_msg one IOSurfaceCreateMachPort() right per frame, tagged with accel_id.
-    //
-    // Wire format MUST match LLCEFSurfaceReceiver (newview/llcefsurfacereceiver.cpp).
-    typedef struct
-    {
-        mach_msg_header_t          header;
-        mach_msg_body_t            body;
-        mach_msg_port_descriptor_t surface;
-        int32_t                    accel_id;
-        int32_t                    width;
-        int32_t                    height;
-        int32_t                    format;
-    } CefSurfaceSendMsg;
-
+    // One cached endpoint per viewer. Each paint sends a completed snapshot
+    // over Mach, independently of the LLSD dirty notification.
     class CefMacSurfaceSender
     {
     public:
@@ -487,22 +469,8 @@ namespace
             mach_port_t surf_port = IOSurfaceCreateMachPort(surface);
             if (surf_port == MACH_PORT_NULL) return false;
 
-            CefSurfaceSendMsg msg = {};
-            msg.header.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0) | MACH_MSGH_BITS_COMPLEX;
-            msg.header.msgh_size = sizeof(msg);
-            msg.header.msgh_remote_port = mViewerPort;
-            msg.header.msgh_local_port = MACH_PORT_NULL;
-            msg.body.msgh_descriptor_count = 1;
-            msg.surface.name = surf_port;
-            msg.surface.disposition = MACH_MSG_TYPE_COPY_SEND;
-            msg.surface.type = MACH_MSG_PORT_DESCRIPTOR;
-            msg.accel_id = accel_id;
-            msg.width = width;
-            msg.height = height;
-            msg.format = format;
-
-            kern_return_t kr = mach_msg(&msg.header, MACH_SEND_MSG | MACH_SEND_TIMEOUT,
-                                        sizeof(msg), 0, MACH_PORT_NULL, 100 /*ms*/, MACH_PORT_NULL);
+            const mach_msg_return_t kr =
+                LLCEFSurfaceMessage::send(mViewerPort, surf_port, accel_id, width, height, format);
             mach_port_deallocate(mach_task_self(), surf_port);
 
             if (kr != KERN_SUCCESS)

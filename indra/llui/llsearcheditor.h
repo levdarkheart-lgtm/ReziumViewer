@@ -65,6 +65,9 @@ public:
         {}
     };
 
+    // Place the Studio menu controls after the status bar has sized the field.
+    void layoutMenuSearch();
+
     void setCommitOnFocusLost(bool b)   { if (mSearchEditor) mSearchEditor->setCommitOnFocusLost(b); }
 
 protected:

@@ -245,9 +245,9 @@ Row conventions:
 				 right="-8"
 				 height="18"
 				 label="AgX white point"
-				 decimal_digits="1"
-				 increment="0.1"
-				 min_val="1"
+				 decimal_digits="2"
+				 increment="0.01"
+				 min_val="2"
 				 max_val="32"
 				 name="tone_agx_white"
 				 tool_tip="White point for the AgX operator (no effect on other operators)"
@@ -307,7 +307,7 @@ Row conventions:
 				 min_val="-4"
 				 max_val="4"
 				 name="autoexp_compensation"
-				 tool_tip="Brightens (+) or darkens (-) the metered exposure, in stops: +1 doubles the image's brightness"
+				 tool_tip="Adjusts the exposure target in stops. +1 doubles the gain and −1 halves it within the Darkest and Brightest scene limits. At a limit several steps may look the same."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureCompensation" />
 				<text
@@ -441,7 +441,7 @@ Row conventions:
 				 min_val="0.1"
 				 max_val="10"
 				 name="autoexp_speed_up"
-				 tool_tip="How fast the exposure follows a scene that gets brighter, per second: 3 covers 95% of the change in one second"
+				 tool_tip="Controls how fast exposure adjusts when the scene gets brighter. At 3 it covers 95% of the change in one second. A steady scene stays the same."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureSpeedUp" />
 				<setting_row
@@ -457,7 +457,7 @@ Row conventions:
 				 min_val="0.1"
 				 max_val="10"
 				 name="autoexp_speed_down"
-				 tool_tip="How fast the exposure follows a scene that gets darker, per second: 1 covers 63% of the change in one second"
+				 tool_tip="Controls how fast exposure adjusts when the scene gets darker. At 1 it covers 63% of the change in one second. A steady scene stays the same."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureSpeedDown" />
 				<setting_row
@@ -473,7 +473,7 @@ Row conventions:
 				 min_val="0"
 				 max_val="50"
 				 name="autoexp_low_percent"
-				 tool_tip="The darkest part of the frame the meter ignores, as a percentage, so deep shadow does not move the exposure"
+				 tool_tip="At 10%, the meter ignores the darkest 10% of samples. Raise this to give shadows less influence."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureLowPercent" />
 				<setting_row
@@ -489,7 +489,7 @@ Row conventions:
 				 min_val="50"
 				 max_val="100"
 				 name="autoexp_high_percent"
-				 tool_tip="The meter ignores the frame above this percentage of it, so the sun and glints do not move the exposure"
+				 tool_tip="At 95%, the meter ignores the brightest 5% of samples. Lower this to give highlights less influence."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureHighPercent" />
 				<setting_row
@@ -505,7 +505,7 @@ Row conventions:
 				 min_val="0"
 				 max_val="1"
 				 name="autoexp_sky_weight"
-				 tool_tip="How much the sky counts toward the exposure: 0 ignores it, 1 counts it like the rest of the frame"
+				 tool_tip="Sets how much visible sky influences the whole image. 0 ignores sky. 1 counts it equally. At night, Darkest scene (EV) can limit any change."
 				 enabled_control="RenderDynamicExposureEnabled"
 				 control_name="AlchemyExposureSkyWeight" />
 				<button
@@ -818,7 +818,7 @@ Row conventions:
 				 min_val="-1"
 				 max_val="1"
 				 name="basic_shadows"
-				 tool_tip="Lifts (positive) or crushes (negative) the darkest tones without touching midtones. Use +0.2 to open up a dark scene."
+				 tool_tip="Adjusts existing shadow detail by up to 30%. Pure black stays black. Use Lift in Primaries to raise the black floor."
 				 enabled_control="RenderColorGrade"
 				 control_name="RenderColorGradeShadows" />
 				<setting_row
@@ -852,7 +852,7 @@ Row conventions:
 				 min_val="0"
 				 max_val="0.5"
 				 name="basic_blacks"
-				 tool_tip="The input level that becomes pure black. 0 is identity; 0.05 deepens blacks cinematically, beyond 0.1 starts losing shadow detail."
+				 tool_tip="Move right to deepen blacks. Values at or below this point map to black before brightness and contrast. Leave at 0 to preserve dark detail."
 				 enabled_control="RenderColorGrade"
 				 control_name="RenderColorGradeBlackPoint" />
 				<view_border

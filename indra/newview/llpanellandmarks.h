@@ -119,7 +119,7 @@ private:
     void onClipboardAction(const LLSD& command_name) const;
     void onFoldingAction(const LLSD& command_name);
     bool isActionChecked(const LLSD& userdata) const;
-    bool isActionEnabled(const LLSD& command_name) const;
+    bool isActionEnabled(const LLSD& command_name) const override;
     void onCustomAction(const LLSD& command_name);
 
     /**

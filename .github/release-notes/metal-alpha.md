@@ -1,6 +1,25 @@
 **Rezium Viewer** is an independent Second Life viewer for Apple silicon
 on **macOS 26 or later**. It uses native Metal rendering.
 
+## What’s new in this build
+
+- Fixed a memory leak in the embedded browser when the viewer falls behind
+  on incoming frames. Hardware acceleration stays enabled. In a controlled
+  test, memory returned to its starting range after three extended stalls.
+  A repeat overnight session in world is still pending.
+- Select **Studio** in **Preferences → Themes** and choose Graphite or
+  Midnight. Click **OK** and restart the viewer. You can return to **Classic**
+  the same way. Studio updates Conversations, People, Profiles, Places,
+  notifications and the progress screens.
+- At the Second Life login screen, choose **Me → Cinematic Login** to see
+  destination photos, descriptions and the number of people online.
+  Use the same menu to switch back.
+- Use the music notes button for parcel music and the media control for
+  nearby media. The viewer now guards against playing the same parcel
+  stream twice.
+- Updated Friends sorting, macOS Quit handling and the way HDR scopes
+  distinguish preserved highlights from clipping.
+
 ## Native media playback
 
 Rezium Viewer now uses Apple's AVFoundation for direct video and audio

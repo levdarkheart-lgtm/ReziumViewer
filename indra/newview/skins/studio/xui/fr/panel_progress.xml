@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<panel name="login_progress_panel">
+    <panel.string name="signing_in">Connexion</panel.string>
+    <panel.string name="world_preparing">Préparation de votre monde…</panel.string>
+    <panel.string name="world_ready">Entrée dans le monde…</panel.string>
+    <panel.string name="world_waiting">Le chargement du monde prend plus de temps que prévu. Vous pouvez patienter ou quitter et réessayer.</panel.string>
+</panel>

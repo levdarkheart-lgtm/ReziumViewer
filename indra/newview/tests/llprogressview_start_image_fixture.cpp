@@ -78,12 +78,22 @@ struct LLViewerTextureManager
         LLPointer<LLViewerTexture>texture=new LLViewerTexture(raw->source,raw->width,raw->height);texture->published=!input.native_failure;return texture;
     }
 };
-struct LLProgressView{void initStartTexture(S32,bool);};
+struct LLPanelLogin
+{
+    static inline LLPointer<LLViewerTexture> destination;
+    static LLPointer<LLViewerTexture> currentBackdrop() { return destination; }
+};
+struct LLProgressView
+{
+    bool mSignInLayout = false;
+    LLPointer<LLViewerTexture> mBackdrop;
+    void initStartTexture(S32,bool);
+};
 // @PRODUCTION@
 int checks=0;
 void check(bool pass,const char*expression,int line){++checks;if(!pass)throw std::runtime_error(std::string(expression)+"@"+std::to_string(line));}
 #define CHECK(x)check(bool(x),#x,__LINE__)
-void reset(){gStartTexture=nullptr;input={};gSavedSettings.enabled=true;LLStartUp::suffix.clear();gStartImageWidth=gStartImageHeight=1;}
+void reset(){LLPanelLogin::destination=nullptr;gStartTexture=nullptr;input={};gSavedSettings.enabled=true;LLStartUp::suffix.clear();gStartImageWidth=gStartImageHeight=1;}
 void file(const std::string&name,Record r={}){input.files["/profile/"+name]=r;}
 void selected(const std::string&name){CHECK(gStartTexture.notNull());CHECK(gStartTexture->source=="/profile/"+name);}
 void black(){CHECK(gStartTexture.get()==LLViewerTexture::sBlackImagep.get());CHECK(gStartImageWidth==1&&gStartImageHeight==1);}
@@ -93,6 +103,27 @@ int main()
     std::cout<<"PROBE home_absent_last_available black="<<(gStartTexture.get()==LLViewerTexture::sBlackImagep.get())<<" last="<<(gStartTexture.notNull()&&gStartTexture->source=="/profile/screen_last.png")<<" attempts="<<input.loads.size()<<'\n';
     using Case=std::pair<const char*,std::function<void()>>;
     std::vector<Case>cases={
+        {"Studio reuses a loaded destination and clears it on a new login",[]{
+            file("screen_last.png");
+            LLPanelLogin::destination = new LLViewerTexture("gallery",1920,1080);
+            LLProgressView p;
+            p.mSignInLayout = true;
+            p.initStartTexture(START_LOCATION_ID_LAST,true);
+            CHECK(p.mBackdrop.get() == LLPanelLogin::destination.get());
+            CHECK(input.loads.empty() && input.native_calls == 0);
+            LLPanelLogin::destination = nullptr;
+            p.initStartTexture(START_LOCATION_ID_LAST,true);
+            CHECK(p.mBackdrop.isNull());
+            selected("screen_last.png");
+        }},
+        {"Classic keeps its own start image",[]{
+            file("screen_last.png");
+            LLPanelLogin::destination = new LLViewerTexture("gallery",1920,1080);
+            LLProgressView p;
+            p.initStartTexture(START_LOCATION_ID_LAST,true);
+            CHECK(p.mBackdrop.isNull());
+            selected("screen_last.png");
+        }},
         {"missing Home PNG and BMP use available last image",[]{file("screen_last.png");LLProgressView p;p.initStartTexture(START_LOCATION_ID_HOME,true);selected("screen_last.png");CHECK(input.loads.size()==2);CHECK(input.loads[0].first=="/profile/screen_home.bmp");CHECK(input.loads[1].second==IMG_CODEC_PNG);}},
         {"valid Home PNG keeps precedence over BMP and last",[]{file("screen_home.png");file("screen_home.bmp");file("screen_last.png");LLProgressView p;p.initStartTexture(START_LOCATION_ID_HOME,true);selected("screen_home.png");CHECK(input.loads.size()==1&&input.loads[0].second==IMG_CODEC_PNG);}},
         {"missing Home PNG keeps legacy production BMP precedence",[]{file("screen_home.bmp");file("screen_last.png");LLProgressView p;p.initStartTexture(START_LOCATION_ID_HOME,true);selected("screen_home.bmp");CHECK(input.loads.size()==1&&input.loads[0].second==IMG_CODEC_BMP);}},

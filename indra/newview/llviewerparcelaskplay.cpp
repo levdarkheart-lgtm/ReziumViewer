@@ -105,6 +105,14 @@ void LLViewerParcelAskPlay::askToPlay(const LLUUID &region_id, const S32 &parcel
     }
 }
 
+// An explicit music action supersedes a pending question for that URL.
+// Leave a different video or web prompt alone.
+void LLViewerParcelAskPlay::cancelForURL(const std::string& url)
+{
+    if (pNotification && !url.empty() && pNotification->getPayload()["url"].asString() == url)
+        cancelNotification();
+}
+
 void LLViewerParcelAskPlay::cancelNotification()
 {
     if (pNotification)

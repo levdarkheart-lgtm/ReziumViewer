@@ -26,6 +26,7 @@
 
 #include "llviewerprecompiledheaders.h"
 #include "llprofileimagectrl.h"
+#include "alstudio.h"
 
 #include "llviewertexture.h"
 #include "llviewertexturelist.h"
@@ -42,6 +43,7 @@ LLProfileImageCtrl::LLProfileImageCtrl(const LLProfileImageCtrl::Params& p)
     , mWasNoDelete(false)
     , mImageLoadedSignal(nullptr)
 {
+    mCircularPortrait = ALViewerTheme::active() && p.circular();
 }
 
 LLProfileImageCtrl::~LLProfileImageCtrl()
@@ -72,7 +74,7 @@ void LLProfileImageCtrl::setValue(const LLSD& value)
     setImageAssetId(id);
     if (id.isNull())
     {
-        LLIconCtrl::setValue("Generic_Person_Large", LLGLTexture::BOOST_UI);
+        LLIconCtrl::setValue(mCircularPortrait ? "StudioPortrait" : "Generic_Person_Large", LLGLTexture::BOOST_UI);
     }
     else
     {

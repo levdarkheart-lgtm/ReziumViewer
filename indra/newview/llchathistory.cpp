@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llchathistory.h"
+#include "alstudio.h"
+#include "llrender2dutils.h"
 
 #include <boost/signals2.hpp>
 
@@ -902,14 +904,14 @@ public:
                 icon->setValue(chat.mFromID);
                 break;
             case CHAT_SOURCE_OBJECT:
-                icon->setValue(LLSD("OBJECT_Icon"));
+                icon->setValue(LLSD(ALViewerTheme::active() ? "StudioObjectSender" : "OBJECT_Icon"));
                 break;
             case CHAT_SOURCE_SYSTEM:
             case CHAT_SOURCE_REGION:
                 icon->setValue(LLSD("SL_Logo"));
                 break;
             case CHAT_SOURCE_TELEPORT:
-                icon->setValue(LLSD("Command_Destinations_Icon"));
+                icon->setValue(LLSD(ALViewerTheme::active() ? "StudioChatLocation" : "Command_Destinations_Icon"));
                 break;
             case CHAT_SOURCE_UNKNOWN:
                 icon->setValue(LLSD("Unknown_Icon"));
@@ -940,6 +942,8 @@ public:
         }
     }
 
+    void setGroupDivider(bool show) { mGroupDivider = show; }
+
     /*virtual*/ void draw() override
     {
         LLTextBox* user_name = mUserNameTextBox; //getChild<LLTextBox>("user_name");
@@ -958,6 +962,12 @@ public:
             time_box->setVisible(true);
         }
 
+        if (mGroupDivider)
+        {
+            static const LLUIColor rule = LLUIColorTable::instance().getColor("StudioChatRule");
+            const auto r = getLocalRect();
+            gl_rect_2d(0, r.mTop, r.mRight, r.mTop - 1, rule.get() % getCurrentTransparency());
+        }
         LLPanel::draw();
     }
 
@@ -1135,6 +1145,11 @@ private:
         // move rect to the left to correct position...
         S32 delta_pos_x = rect_before.getWidth() - rect_after.getWidth();
         S32 delta_pos_y = rect_before.getHeight() - rect_after.getHeight();
+        if (ALViewerTheme::active())
+        {
+            // Fitting a short timestamp shrinks its height as well as width.
+            delta_pos_y = rect_before.getCenterY() - rect_after.getCenterY();
+        }
         time_box->translate(delta_pos_x, delta_pos_y);
 
         //... & change width of the name control
@@ -1208,6 +1223,7 @@ protected:
     LLTextBox*          mTimeBoxTextBox;
 
     bool                mNeedsTimeBox;
+    bool                mGroupDivider = false;
 
 private:
     boost::signals2::connection mAvatarNameCacheConnection;
@@ -1229,10 +1245,15 @@ LLChatHistory::LLChatHistory(const LLChatHistory::Params& p)
     mTopHeaderPad(p.top_header_pad),
     mBottomHeaderPad(p.bottom_header_pad),
     mIsLastMessageFromLog(false),
-    mNotifyAboutUnreadMsg(p.notify_unread_msg)
+    mNotifyAboutUnreadMsg(p.notify_unread_msg),
+    mStudio(ALViewerTheme::active())
 {
     LLTextEditor::Params editor_params(p);
-    editor_params.rect = getLocalRect();
+    // Keep the last line clear of the divider without appending a newline
+    // or changing message selection, copy, or the end-of-document position.
+    LLRect viewport = getLocalRect();
+    if (mStudio) viewport.mBottom += llmax(0, p.bottom_text_pad());
+    editor_params.rect = viewport;
     editor_params.follows.flags = FOLLOWS_ALL;
     editor_params.enabled = false; // read only
     editor_params.show_context_menu = true;
@@ -1240,6 +1261,10 @@ LLChatHistory::LLChatHistory(const LLChatHistory::Params& p)
     editor_params.text_valign = LLFontGL::VAlign::VCENTER;
     editor_params.use_color = true;
     mEditor = LLUICtrlFactory::create<LLTextEditor>(editor_params, this);
+    if (mStudio)
+    {
+        mEditor->setBgReadOnlyColor(LLUIColorTable::instance().getColor("StudioInactive"));
+    }
 // [SL:KB] - Patch: Chat-Alerts | Checked: 2012-07-10 (Catznip-3.3)
     mEditor->setHighlightsCallback(boost::bind(&LLChatHistory::onTextHighlight, this, _1, _2));
 // [/SL:KB]
@@ -1259,7 +1284,7 @@ void LLChatHistory::initFromParams(const LLChatHistory::Params& p)
 {
     static LLUICachedControl<S32> scrollbar_size ("UIScrollbarSize", 0);
 
-    LLRect stack_rect = getLocalRect();
+    LLRect stack_rect = mEditor->getRect();
     stack_rect.mRight -= scrollbar_size;
     LLLayoutStack::Params layout_p;
     layout_p.rect = stack_rect;
@@ -1346,6 +1371,9 @@ LLView* LLChatHistory::getHeader(const LLChat& chat,const LLStyle::Params& style
     if (header)
     {
         header->setup(chat, style_params, args);
+        // Keep continuation lines in a single group. The first header and
+        // the teleport marker already have their own visual boundaries.
+        header->setGroupDivider(mStudio && !mEditor->isEmpty() && chat.mSourceType != CHAT_SOURCE_TELEPORT);
     }
     return header;
 }
@@ -1490,7 +1518,9 @@ void LLChatHistory::appendMessage(const LLChat& chat, const LLSD &args, const LL
     // We graying out chat history by graying out messages that contains full date in a time string
     if (message_from_log)
     {
-        txt_color = LLColor4::grey;
+        static const LLUIColor history = ALViewerTheme::active()
+            ? LLUIColorTable::instance().getColor("StudioHistory") : LLUIColor(LLColor4::grey);
+        txt_color = history;
         body_message_params.color(txt_color);
         body_message_params.readonly_color(txt_color);
         name_params.color(txt_color);
@@ -1900,6 +1930,22 @@ void LLChatHistory::draw()
     }
 
     LLUICtrl::draw();
+    if (mStudio && getRect().getHeight() >= 2)
+    {
+        // The edges stay fixed as the transcript scrolls. Never insert
+        // characters or widgets into the selectable message stream.
+        static const LLUIColor edge = LLUIColorTable::instance().getColor("StudioSeparator");
+        const auto color = edge.get() % getCurrentTransparency();
+        const auto r = getLocalRect();
+        const S32 inset = llmin(r.mTop - 1, mEditor->getRect().mBottom);
+        if (inset > 1)
+        {
+            static const LLUIColor background = LLUIColorTable::instance().getColor("StudioInactive");
+            gl_rect_2d(0, inset, r.mRight, 1, background.get() % getCurrentTransparency());
+        }
+        gl_rect_2d(0, r.mTop, r.mRight, r.mTop - 1, color);
+        gl_rect_2d(0, 1, r.mRight, 0, color);
+    }
 }
 
 // [SL:KB] - Patch: Chat-Alerts | Checked: 2012-08-27 (Catznip-3.3)

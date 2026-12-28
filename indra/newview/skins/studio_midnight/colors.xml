@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<colors>
+  <color name="StudioSurface" value="0.0627 0.102 0.1765 1" />
+  <color name="StudioInactive" value="0.051 0.0824 0.149 1" />
+  <color name="StudioInput" value="0.1373 0.1922 0.2863 1" />
+  <color name="StudioInk" value="0.9451 0.9608 1.0 1" />
+  <color name="StudioHistory" value="0.8353 0.8824 0.9451 1" />
+  <color name="StudioSecondary" value="0.7451 0.8 0.898 1" />
+  <color name="StudioDisabled" value="0.5882 0.6471 0.7412 1" />
+  <color name="StudioSeparator" value="0.2196 0.2784 0.3765 1" />
+  <color name="StudioAccent" value="0.3765 0.7412 1.0 1" />
+  <color name="StudioOnAccent" value="0.0314 0.0902 0.1373 1" />
+  <color name="StudioSelection" value="0.0824 0.3725 0.6471 1" />
+  <color name="StudioTint" value="0.3765 0.7412 1.0 0.23" />
+  <color name="StudioSubtle" value="0.8039 0.8824 1.0 0.045" />
+  <color name="StudioEdge" value="0.4118 0.5804 0.7686 1" />
+  <color name="StudioLink" value="0.5216 0.8078 1.0 1" />
+  <color name="StudioShadow" value="0.0 0.0 0.0 0.32" />
+  <color name="StudioUnread" value="0.2627 0.9647 0.6667 1" />
+  <color name="StudioChatToolbar" value="0.102 0.1686 0.2745 0.96" />
+  <color name="StudioChatRule" value="0.1451 0.2 0.2784 1" />
+  <color name="StudioHeader" value="0.0824 0.1333 0.2275 0.82" />
+  <color name="StudioTrack" value="0.2549 0.3255 0.4431 1" />
+</colors>

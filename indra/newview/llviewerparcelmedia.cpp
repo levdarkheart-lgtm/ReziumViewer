@@ -29,6 +29,7 @@
 
 #include "llagent.h"
 #include "llaudioengine.h"
+#include "llvieweraudio.h"
 #include "llmimetypes.h"
 #include "llviewercontrol.h"
 #include "llviewermedia.h"
@@ -148,7 +149,13 @@ void LLViewerParcelMedia::play(LLParcel* parcel)
         return;
 
     std::string media_url = parcel->getMediaURL();
-    std::string media_current_url = parcel->getMediaCurrentURL();
+    LLStringUtil::trim(media_url);
+    // Media can arrive after music via delayed autoplay or a parcel command.
+    if (LLViewerAudio::getInstance()->isPlayingStream(media_url))
+    {
+        stop();
+        return;
+    }
     std::string mime_type = parcel->getMediaType();
     LLUUID placeholder_texture_id = parcel->getMediaID();
     U8 media_auto_scale = parcel->getMediaAutoScale();
@@ -206,6 +213,17 @@ void LLViewerParcelMedia::play(LLParcel* parcel)
         //LLFirstUse::useMedia();
 
         LLViewerParcelMediaAutoPlay::playStarted();
+    }
+}
+
+void LLViewerParcelMedia::stopIfPlayingStream(const std::string& url)
+{
+    // Match the source actually requested, including a pending navigation.
+    // Do not touch media on objects, web panels or a different parcel video.
+    if (mMediaImpl && !url.empty() && mMediaImpl->getMediaURL() == url)
+    {
+        mMediaImpl->setDisabled(true);
+        stop();
     }
 }
 

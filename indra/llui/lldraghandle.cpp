@@ -28,6 +28,7 @@
 
 #include "linden_common.h"
 
+#include "alstudio.h"
 #include "lldraghandle.h"
 
 #include "llmath.h"
@@ -239,13 +240,17 @@ void LLDragHandleTop::reshapeTitleBox()
     {
         return;
     }
-    const LLFontGL* font = LLFontGL::getFontSansSerif();
-    S32 title_width = getRect().getWidth();
-    title_width -= LEFT_PAD + 2 * BORDER_PAD + getButtonsRect().getWidth();
+    const bool studio = ALViewerTheme::active();
+    const LLFontGL* font = studio && mFont ? mFont : LLFontGL::getFontSansSerif();
+    const auto buttons = getButtonsRect();
+    const bool leading = studio && buttons.getWidth() > 0 && buttons.mLeft == ALViewerTheme::buttonInset;
+    const S32 left = leading ? buttons.mRight + TITLE_HPAD : LEFT_PAD;
+    const S32 available = getRect().getWidth() - left - 2 * BORDER_PAD - (leading ? 0 : buttons.getWidth());
+    const S32 title_width = studio ? llmax(0, available) : available;
     S32 title_height = font->getLineHeight();
     LLRect title_rect;
     title_rect.setLeftTopAndSize(
-        LEFT_PAD,
+        left,
         getRect().getHeight() - mLabelVPad,
         title_width,
         title_height);

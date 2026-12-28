@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel name="nearby_media" layout="topleft" width="376" height="292" help_topic="nearby_media"
+       bg_opaque_image="Volume_Background" bg_alpha_image="Volume_Background"
+       background_opaque="true" background_visible="true">
+    <string name="empty_item_text">Object media</string>
+    <string name="empty_list">No media in this view</string>
+    <string name="embedded_media">Embedded media</string>
+    <string name="parcel_media_name">Parcel media</string>
+    <string name="parcel_audio_name">Parcel music</string>
+    <string name="playing_suffix">· Playing</string>
+    <panel name="nearby_media_panel" follows="all" left="0" top="0" width="376" height="292" background_visible="false">
+        <text name="nearby_media_title" font="SansSerifLargeBold" text_color="StudioInk"
+              follows="left|top" left="16" top="13" height="26" width="186" valign="center"
+              use_ellipses="true" mouse_opaque="false">Nearby Media</text>
+        <text name="show_text" font="SansSerif" text_color="StudioSecondary" follows="top|left"
+              left="16" top="50" width="96" height="24" valign="center" use_ellipses="true">Show</text>
+        <combo_box name="show_combo" height="25" left="118" top="50" right="-16" follows="left|top|right">
+            <combo_box.item name="All" label="All sources" value="0" />
+            <combo_box.item name="WithinParcel" label="On this parcel" value="2" />
+            <combo_box.item name="OutsideParcel" label="Outside this parcel" value="3" />
+            <combo_box.item name="OnOthers" label="On other avatars" value="4" />
+        </combo_box>
+        <scroll_list name="media_list" follows="all" left="16" right="-16" top="87" height="150"
+                     column_padding="0" row_padding="10" draw_heading="false" draw_stripes="true"
+                     bg_stripe_color="StudioSubtle" bg_writeable_color="StudioInactive" bg_readonly_color="StudioInactive">
+            <scroll_list.columns name="media_checkbox_ctrl" type="checkbox" label="" width="-1" />
+            <scroll_list.columns name="media_proximity" sort_column="media_proximity" label="Proximity" width="-1" />
+            <scroll_list.columns name="media_visibility" sort_column="media_visibility" label="Visible" width="-1" />
+            <scroll_list.columns name="media_class" sort_column="media_class" label="Class" width="-1" />
+            <scroll_list.columns name="media_name" label="Name" />
+            <scroll_list.columns name="media_debug" sort_column="media_debug" label="Debug" width="-1" />
+        </scroll_list>
+        <panel name="media_controls_panel" background_visible="false" follows="left|right|bottom"
+               left="16" right="-16" top="249" height="28">
+            <layout_stack name="media_controls" follows="all" orientation="horizontal" animate="false"
+                          left="0" top="0" width="344" height="28" border_size="8" mouse_opaque="false">
+                <layout_panel layout="topleft" top="0" height="28" name="play" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                    <button name="play_btn" image_overlay="Play_Off" top="0" left="0" height="28" width="36" tool_tip="Play selected source">
+                        <button.commit_callback function="SelectedMediaCtrl.Play" />
+                    </button>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="pause" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                    <button name="pause_btn" image_overlay="Pause_Off" top="0" left="0" height="28" width="36" tool_tip="Pause selected source">
+                        <button.commit_callback function="SelectedMediaCtrl.Pause" />
+                    </button>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="stop" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                    <button name="stop_btn" image_overlay="Stop_Off" top="0" left="0" height="28" width="36" tool_tip="Stop selected source">
+                        <button.commit_callback function="SelectedMediaCtrl.Stop" />
+                    </button>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="volume_slider_ctrl" auto_resize="true" min_width="100" width="156" mouse_opaque="false">
+                    <slider_bar name="volume_slider" left="0" top="0" width="156" height="28" increment="0.01"
+                                follows="left|right|top" tool_tip="Volume for selected source">
+                        <slider_bar.commit_callback function="SelectedMediaCtrl.Volume" />
+                    </slider_bar>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="mute" auto_resize="false" min_width="28" width="28" mouse_opaque="false">
+                    <button name="mute_btn" image_selected="AudioMute_Off" image_unselected="Audio_Off" scale_image="false"
+                            is_toggle="true" left="6" top="6" height="16" width="16" tool_tip="Mute selected source">
+                        <button.commit_callback function="SelectedMediaCtrl.Mute" />
+                    </button>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="zoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                    <button name="zoom_btn" image_overlay="Zoom_Off" left="0" top="0" height="28" width="36" tool_tip="Zoom into selected source">
+                        <button.commit_callback function="SelectedMediaCtrl.Zoom" />
+                    </button>
+                </layout_panel>
+                <layout_panel layout="topleft" top="0" height="28" name="unzoom" auto_resize="false" min_width="36" width="36" mouse_opaque="false">
+                    <button name="unzoom_btn" image_overlay="UnZoom_Off" left="0" top="0" height="28" width="36" tool_tip="Zoom back">
+                        <button.commit_callback function="SelectedMediaCtrl.Unzoom" />
+                    </button>
+                </layout_panel>
+            </layout_stack>
+        </panel>
+    </panel>
+    <panel name="minimized_controls" background_visible="false" follows="right|top" width="152" height="26" right="-16" top="13">
+        <button name="all_nearby_media_disable_btn" label="Stop All" tool_tip="Stop music and all nearby media"
+                top="0" left="0" width="112" height="26">
+            <button.commit_callback function="MediaListCtrl.DisableAll" />
+        </button>
+        <button name="open_prefs_btn" top="0" left="120" width="32" height="26"
+                image_overlay="Icon_Gear_Foreground" tool_tip="Sound and media preferences">
+            <button.commit_callback function="MediaListCtrl.GoMediaPrefs" />
+        </button>
+        <!-- Retain the translation targets for the inherited compact layout. -->
+        <button name="all_nearby_media_enable_btn" visible="false" enabled="false" tab_stop="false" />
+        <button name="more_btn" visible="false" enabled="false" tab_stop="false" />
+    </panel>
+</panel>

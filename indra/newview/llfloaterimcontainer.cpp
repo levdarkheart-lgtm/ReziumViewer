@@ -30,6 +30,8 @@
 #include "llfloaterimsession.h"
 #include "llfloaterimcontainer.h"
 
+#include "alstudio.h"
+#include "lldraghandle.h"
 #include "llclipboard.h"
 #include "llfloaterreg.h"
 #include "lllayoutstack.h"
@@ -228,6 +230,11 @@ bool LLFloaterIMContainer::postBuild()
     mOrigMinHeight = getMinHeight();
 
     mNewMessageConnection = LLIMModel::instance().mNewMsgSignal.connect(boost::bind(&LLFloaterIMContainer::onNewMessageReceived, this, _1));
+    if (ALViewerTheme::active())
+    {
+        mReadMessageConnection = LLIMModel::instance().addNoUnreadMsgsCallback(
+            [this](const LLSD& data) { updateStudioUnread(data["session_id"].asUUID()); });
+    }
     // Do not call base postBuild to not connect to mCloseSignal to not close all floaters via Close button
     // mTabContainer will be initialized in LLMultiFloater::addChild()
 
@@ -402,9 +409,23 @@ void LLFloaterIMContainer::onCloseFloater(LLUUID& id)
     setFocus(true);
 }
 
+void LLFloaterIMContainer::updateStudioUnread(const LLUUID& session_id)
+{
+    // Nearby chat has no IM session. Its own highlight events drive its badge.
+    if (session_id.isNull()) return;
+    auto* widget = ALViewType::as<LLConversationViewSession>(get_ptr_in_map(mConversationsWidgets, session_id));
+    if (widget)
+    {
+        // Another listener may already have read the message during dispatch.
+        const auto* session = LLIMModel::instance().findIMSession(session_id);
+        widget->setStudioUnread(session && session->mParticipantUnreadMessageCount > 0);
+    }
+}
+
 void LLFloaterIMContainer::onNewMessageReceived(const LLSD& data)
 {
     LLUUID session_id = data["session_id"].asUUID();
+    if (ALViewerTheme::active()) updateStudioUnread(session_id);
     LLFloater* floaterp = get_ptr_in_map(mSessions, session_id);
     LLFloater* current_floater = LLMultiFloater::getActiveFloater();
 
@@ -960,7 +981,9 @@ void LLFloaterIMContainer::collapseConversationsPane(bool collapse, bool save_is
 
     LLView* button_panel = getChild<LLView>("conversations_pane_buttons_expanded");
     button_panel->setVisible(!collapse);
-    mExpandCollapseBtn->setImageOverlay(getString(collapse ? "expand_icon" : "collapse_icon"));
+    mExpandCollapseBtn->setImageOverlay(ALViewerTheme::active()
+        ? (collapse ? "StudioSidebarShow" : "StudioSidebarHide")
+        : getString(collapse ? "expand_icon" : "collapse_icon"));
 
     // Save current width of Conversation panel before collapsing/expanding right pane.
     S32 conv_pane_width = mConversationsPane->getRect().getWidth();
@@ -1023,6 +1046,16 @@ void LLFloaterIMContainer::reshapeFloaterAndSetResizeLimits(bool collapse, S32 d
 // [SL:KB] - Patch: UI-FloaterCollapse | Checked: Catznip-5.2
     setCanCollapse(at_least_one_panel_is_expanded);
 // [/SL:KB]
+    if (ALViewerTheme::active())
+    {
+        // Keep the drag area and accessible window name, even in the icon strip.
+        if (getDragHandle()) getDragHandle()->setTitleVisible(at_least_one_panel_is_expanded);
+        if (!at_least_one_panel_is_expanded && mButtons[BUTTON_CLOSE])
+        {
+            auto* close = mButtons[BUTTON_CLOSE];
+            close->translate(getRect().getWidth() / 2 - close->getRect().getCenterX(), 0);
+        }
+    }
 
     assignResizeLimits();
 }
@@ -2015,6 +2048,11 @@ LLConversationItem* LLFloaterIMContainer::addConversationListItem(const LLUUID& 
     widget->requestArrange();
 
     LLIMModel::LLIMSession * im_sessionp = LLIMModel::getInstance()->findIMSession(uuid);
+
+    if (uuid.notNull() && im_sessionp && ALViewerTheme::active())
+    {
+        widget->setStudioUnread(im_sessionp->mParticipantUnreadMessageCount > 0);
+    }
 
     // Create the participants widgets now
     // Note: usually, we do not get an updated avatar list at that point

@@ -181,6 +181,10 @@ LLAvatarList::LLAvatarList(const Params& p)
 void LLAvatarList::handleDisplayNamesOptionChanged()
 {
     mNeedUpdateNames = true;
+    if (!mNameFilter.empty())
+    {
+        setDirty();
+    }
 }
 
 
@@ -206,6 +210,13 @@ void LLAvatarList::draw()
     // *NOTE dzaporozhan
     // Call refresh() after draw() to avoid flickering of avatar list items.
 
+    // Many name-cache responses can arrive together. Refresh already sorts
+    // the whole list, so only handle name-only changes separately.
+    if (mPendingNameSort && !mDirty)
+    {
+        mPendingNameSort = false;
+        sort();
+    }
     LLFlatListViewEx::draw();
 
     if (mNeedUpdateNames)
@@ -350,6 +361,7 @@ void LLAvatarList::refresh()
     // Changed item in place, need to request sort and update columns
     // because we might have changed data in a column on which the user
     // has already sorted. JC
+    mPendingNameSort = false;
     sort();
 
     // re-select items
@@ -441,9 +453,10 @@ boost::signals2::connection LLAvatarList::setItemClickedCallback(const mouse_sig
 //virtual
 S32 LLAvatarList::notifyParent(const LLSD& info)
 {
-    if (info.has("sort") && &NAME_COMPARATOR == mItemComparator)
+    if (info.has("sort") && dynamic_cast<const LLAvatarItemNameComparator*>(mItemComparator))
     {
-        sort();
+        // Includes status, recent arrival and recent speaker name tie-breaks.
+        mPendingNameSort = true;
         return 1;
     }
     return LLFlatListViewEx::notifyParent(info);

@@ -347,6 +347,29 @@ bool LLPanelPlaces::postBuild()
         mTabContainer->setCommitCallback(boost::bind(&LLPanelPlaces::onTabSelected, this));
     }
 
+    mSelectionActions = findChild<LLPanel>("studio_places_actions");
+    if (mSelectionActions)
+    {
+        mSelectionMap = mSelectionActions->getChild<LLButton>("studio_map");
+        mSelectionInfo = mSelectionActions->getChild<LLButton>("studio_details");
+        mSelectionTeleport = mSelectionActions->getChild<LLButton>("studio_teleport");
+        mSelectionMap->setClickedCallback([this](LLUICtrl*, const LLSD&)
+        {
+            if (canUseSelection() && mActivePanel->isActionEnabled("show_on_map"))
+                mActivePanel->onShowOnMap();
+        });
+        mSelectionInfo->setClickedCallback([this](LLUICtrl*, const LLSD&)
+        {
+            if (canUseSelection()) mActivePanel->onShowProfile();
+        });
+        mSelectionTeleport->setClickedCallback([this](LLUICtrl*, const LLSD&)
+        {
+            if (canUseSelection() && mActivePanel->isActionEnabled("teleport"))
+                mActivePanel->onTeleport();
+        });
+        updateSelectionActions();
+    }
+
     mButtonsContainer = getChild<LLPanel>("button_layout_panel");
     mButtonsContainer->setVisible(false);
     mFilterContainer = getChild<LLLayoutStack>("top_menu_panel");
@@ -659,7 +682,24 @@ void LLPanelPlaces::onFilterEdit(const std::string& search_string, bool force_fi
         // but we don't convert the typed string to upper-case so that it can be fed to the web search as-is.
 
         mActivePanel->onSearchEdit(string);
+        updateSelectionActions();
     }
+}
+
+bool LLPanelPlaces::canUseSelection() const
+{
+    return mActivePanel && mTabContainer->getVisible() &&
+           mActivePanel == mTabContainer->getCurrentPanel() && mActivePanel->isSingleItemSelected();
+}
+
+void LLPanelPlaces::updateSelectionActions()
+{
+    if (!mSelectionActions) return;
+
+    const bool selected = canUseSelection();
+    mSelectionInfo->setEnabled(selected);
+    mSelectionMap->setEnabled(selected && mActivePanel->isActionEnabled("show_on_map"));
+    mSelectionTeleport->setEnabled(selected && mActivePanel->isActionEnabled("teleport"));
 }
 
 void LLPanelPlaces::onTabSelected()
@@ -671,21 +711,18 @@ void LLPanelPlaces::onTabSelected()
     onFilterEdit(mActivePanel->getFilterSubString(), true);
     mActivePanel->updateVerbs();
 
-    // History panel does not support deletion nor creation
-    // Hide menus
-    bool supports_create = mActivePanel->getCreateMenu() != NULL;
-    childSetVisible("add_btn_panel", supports_create);
+    updateTabToolbar();
+}
 
-    // favorites and inventory can remove items, history can clear history
-    childSetVisible("trash_btn_panel", true);
-
-    if (supports_create)
+void LLPanelPlaces::updateTabToolbar()
+{
+    const bool inventory = mActivePanel->getCreateMenu() != nullptr;
+    childSetVisible("add_btn_panel", inventory);
+    childSetVisible("trash_btn_panel", inventory || !mSelectionActions);
+    mRemoveSelectedBtn->setToolTip(getString(inventory ? "tooltip_trash_items" : "tooltip_trash_history"));
+    if (mSelectionActions)
     {
-        mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_items"));
-    }
-    else
-    {
-        mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
+        mSortingMenuButton->setToolTip(getString("studio_sort"));
     }
 }
 
@@ -1053,6 +1090,12 @@ void LLPanelPlaces::togglePlaceInfoPanel(bool visible)
 
     mTabContainer->setVisible(!visible);
     mButtonsContainer->setVisible(visible);
+    if (mSelectionActions)
+    {
+        mSelectionActions->setVisible(!visible);
+        childSetVisible("studio_tab_track", !visible);
+        updateSelectionActions();
+    }
     mFilterContainer->setVisible(!visible);
 
     if (mPlaceInfoType == AGENT_INFO_TYPE ||
@@ -1224,7 +1267,29 @@ void LLPanelPlaces::createTabs()
             insert_at(LLTabContainer::END));
     }
 
-    mTabContainer->selectFirstTab();
+    if (mSelectionActions)
+    {
+        // Panels are owned by this tab container. A hidden tab can finish
+        // filtering asynchronously, so always consult the active selection.
+        for (S32 i = 0; i < mTabContainer->getTabCount(); ++i)
+        {
+            if (auto* tab = ALViewType::as<LLPanelPlacesTab>(mTabContainer->getPanelByIndex(i)))
+            {
+                tab->setSelectionChangedCallback([this]() { updateSelectionActions(); });
+            }
+        }
+    }
+
+    // A specific landmark or visit supplied to onOpen still takes precedence.
+    if (mSelectionActions && teleport_history_panel &&
+        !LLTeleportHistoryStorage::getInstance()->getItems().empty())
+    {
+        mTabContainer->selectTabPanel(teleport_history_panel);
+    }
+    else
+    {
+        mTabContainer->selectFirstTab();
+    }
 
     mActivePanel = ALViewType::as<LLPanelPlacesTab>(mTabContainer->getCurrentPanel());
 
@@ -1233,23 +1298,7 @@ void LLPanelPlaces::createTabs()
         // Filter applied to show all items.
         mActivePanel->onSearchEdit(mActivePanel->getFilterSubString());
 
-        // History panel does not support deletion nor creation
-        // Hide menus
-        bool supports_create = mActivePanel->getCreateMenu() != NULL;
-        childSetVisible("add_btn_panel", supports_create);
-
-        // favorites and inventory can remove items, history can clear history
-        childSetVisible("trash_btn_panel", true);
-
-        if (supports_create)
-        {
-            mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_items"));
-        }
-        else
-        {
-            mRemoveSelectedBtn->setToolTip(getString("tooltip_trash_history"));
-        }
-
+        updateTabToolbar();
         mActivePanel->setRemoveBtn(mRemoveSelectedBtn);
         mActivePanel->updateVerbs();
     }

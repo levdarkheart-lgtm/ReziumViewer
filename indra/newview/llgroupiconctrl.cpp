@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llgroupiconctrl.h"
+#include "alstudio.h"
 
 #include "llagent.h"
 #include "llviewertexture.h"
@@ -50,6 +51,7 @@ LLGroupIconCtrl::LLGroupIconCtrl(const LLGroupIconCtrl::Params& p)
     mDefaultIconName(p.default_icon_name)
 {
     mPriority = LLViewerFetchedTexture::BOOST_ICON;
+    mCircularPortrait = ALViewerTheme::active();
 
     // don't request larger image then necessary to save gl memory,
     // but ensure that quality is sufficient

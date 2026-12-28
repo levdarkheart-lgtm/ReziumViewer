@@ -27,6 +27,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llavatariconctrl.h"
+#include "alstudio.h"
 
 #include <boost/signals2.hpp>
 
@@ -182,10 +183,16 @@ LLAvatarIconCtrl::LLAvatarIconCtrl(const LLAvatarIconCtrl::Params& p)
     mSymbolPos(p.symbol_pos)
 {
     mPriority = LLViewerFetchedTexture::BOOST_ICON;
+    mCircularPortrait = ALViewerTheme::active();
 
     // don't request larger image then necessary to save gl memory,
     // but ensure that quality is sufficient
     LLRect rect = p.rect;
+    if (mCircularPortrait && rect.getWidth() <= 64 && rect.getHeight() <= 64 &&
+        (mDefaultIconName == "Generic_Person" || mDefaultIconName == "Generic_Person_Large"))
+    {
+        mDefaultIconName = "StudioPortrait";
+    }
     mMaxHeight = llmax((S32)p.min_height, rect.getHeight());
     mMaxWidth = llmax((S32)p.min_width, rect.getWidth());
 

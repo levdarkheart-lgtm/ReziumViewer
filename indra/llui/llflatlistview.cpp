@@ -53,6 +53,7 @@ LLFlatListView::Params::Params()
     multi_select("multi_select"),
     keep_one_selected("keep_one_selected"),
     keep_selection_visible_on_reshape("keep_selection_visible_on_reshape",false),
+    show_selection_border("show_selection_border", true),
     allow_reorder("allow_reorder", false),
     drag_indicator_color("drag_indicator_color"),
     no_items_text("no_items_text")
@@ -501,6 +502,7 @@ LLFlatListView::LLFlatListView(const LLFlatListView::Params& p)
   , mNoItemsCommentTextbox(NULL)
   , mIsConsecutiveSelection(false)
   , mKeepSelectionVisibleOnReshape(p.keep_selection_visible_on_reshape)
+  , mShowSelectionBorder(p.show_selection_border)
   , mFocusOnItemClicked(true)
   , mAllowReorder(p.allow_reorder)
   , mIsReordering(false)
@@ -1647,7 +1649,7 @@ void LLFlatListView::setNoItemsCommentVisible(bool visible) const
 {
     if (mNoItemsCommentTextbox)
     {
-        mSelectedItemsBorder->setVisible(!visible);
+        mSelectedItemsBorder->setVisible(mShowSelectionBorder && !visible);
         mNoItemsCommentTextbox->setVisible(visible);
     }
 }
@@ -1677,7 +1679,7 @@ void LLFlatListView::getValues(std::vector<LLSD>& values) const
 // virtual
 void LLFlatListView::onFocusReceived()
 {
-    if (size())
+    if (mShowSelectionBorder && size())
     {
         mSelectedItemsBorder->setVisible(true);
     }

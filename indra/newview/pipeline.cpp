@@ -26355,6 +26355,7 @@ void LLPipeline::releaseScopeBuffers()
     mMetalScopeSample.reset();
     mMetalScopeDevice = nullptr;
 #endif
+    mScopeHeadroom = mPendingScopeHeadroom = 1.f;
     mScopeSampleWidth = 0;
     mScopeSampleHeight = 0;
     mScopeReadback.clear();
@@ -26487,7 +26488,10 @@ void LLPipeline::captureScopeSample()
         // spread over 256 bins carries visible shot noise; without this
         // the plot shimmers even on a still frame.
         static LLCachedControl<F32> smoothing(gSavedSettings, "AlchemyScopeSmoothing", 0.5f);
-        mScopeData.blendToward(fresh, llclamp(smoothing(), 0.f, 1.f));
+        // Old bins refer to different physical levels after a range change.
+        const bool same_range = mScopeHeadroom == mPendingScopeHeadroom;
+        mScopeHeadroom = mPendingScopeHeadroom;
+        mScopeData.blendToward(fresh, same_range ? llclamp(smoothing(), 0.f, 1.f) : 1.f);
     }
 
     // Accept only a complete native display transaction from this frame. DoF
@@ -26526,11 +26530,15 @@ void LLPipeline::captureScopeSample()
         if (mMetalScopeCaptures)
         {
             std::string error;
+            const bool linear = display->descriptor().colors[0].format == ALMetalPixelFormat::rgba16_float;
+            const F32 headroom = linear && mMetalDisplayOutputStatus.edr
+                ? llmax(1.f, mMetalDisplayOutputStatus.headroom) : 1.f;
             auto sample = metal_capture->renderer->renderDisplaySample(
-                *display, static_cast<U32>(width), static_cast<U32>(height), &error);
+                *display, static_cast<U32>(width), static_cast<U32>(height), &error, headroom);
             if (sample && mMetalScopeCaptures->request(
                     *sample->colorTexture(0), 0, 0, {}, &error))
             {
+                mPendingScopeHeadroom = headroom;
                 mMetalScopeSample = std::move(sample);
                 LL_INFOS_ONCE("Metal")
                     << "Scopes are consuming the native display-post sample "

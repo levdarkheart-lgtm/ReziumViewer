@@ -53,6 +53,8 @@ public:
         FADE_OUT,
     };
 
+    bool isPlayingStream(const std::string& url) const;
+    bool playParcelMusic();
     void startInternetStreamWithAutoFade(const std::string &streamURI);
     void stopInternetStreamWithAutoFade();
 
@@ -63,7 +65,7 @@ public:
     F32 getFadeVolume();
     bool getForcedTeleportFade() { return mForcedTeleportFade; };
     void setForcedTeleportFade(bool fade) { mForcedTeleportFade = fade;} ;
-    std::string getNextStreamURI() { return mNextStreamURI; };
+    const std::string& getNextStreamURI() const { return mNextStreamURI; }
     void setNextStreamURI(const std::string &stream) { mNextStreamURI = stream; } ;
     void setWasPlaying(bool playing) { mWasPlaying = playing;} ;
 

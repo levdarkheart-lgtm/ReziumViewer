@@ -31,6 +31,8 @@
 #include "llboost.h"
 
 #include "lltoastalertpanel.h"
+#include "alstudio.h"
+#include "lltrans.h"
 #include "llfontgl.h"
 #include "lltextbox.h"
 #include "llbutton.h"
@@ -81,6 +83,8 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
         current_selection = current_selection->getParent();
     }
 
+    const bool studioQuit = ALViewerTheme::active() && !mCaution && notification->getName() == "ConfirmQuit";
+    constexpr S32 brandSize = 48;
     const LLFontGL* font = LLFontGL::getFontSansSerif();
     const S32 LINE_HEIGHT = font->getLineHeight();
     const S32 EDITOR_HEIGHT = 20;
@@ -182,6 +186,10 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
         }
     }
 
+    if (studioQuit)
+    {
+        button_width = llmax(118, button_width);
+    }
     if( num_options > 1 )
     {
         btn_total_width = btn_total_width + (button_width * default_size_btns) + ((static_cast<S32>(num_options) - 1) * BTN_HPAD);
@@ -197,7 +205,7 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
     LL_WARNS() << "Alert: " << msg << LL_ENDL;
     LLTextBox::Params params;
     params.name("Alert message");
-    params.font(font);
+    params.font(studioQuit ? LLFontGL::getFont({"SansSerif", "Large", LLFontGL::BOLD}) : font);
     params.tab_stop(false);
     params.wrap(true);
     params.follows.flags(FOLLOWS_LEFT | FOLLOWS_TOP);
@@ -217,6 +225,10 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
     if ("GroupLimitInfo" == mNotification->getName() || "GroupLimitInfoPlus" == mNotification->getName())
     {
         msg_box->setSkipLinkUnderline(true);
+    }
+    if (studioQuit && LLUI::getLanguage() == "en")
+    {
+        msg = LLTrans::getString("StudioQuitTitle");
     }
     msg_box->setValue(msg);
 
@@ -249,6 +261,11 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
         dialog_width += 32 + HPAD;
     }
 
+    if (studioQuit)
+    {
+        dialog_width = llmax(dialog_width, text_rect.getWidth() + 2 * HPAD + brandSize + VPAD);
+        dialog_height += llmax(0, brandSize - text_rect.getHeight()) + VPAD;
+    }
     LLToastPanel::reshape( dialog_width, dialog_height, false );
 
     S32 msg_y = LLToastPanel::getRect().getHeight() - VPAD;
@@ -270,6 +287,19 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
 
         msg_x += 32 + HPAD;
         msg_box->setColor( alert_caution_text_color );
+    }
+
+    else if (studioQuit)
+    {
+        LLIconCtrl::Params icon;
+        icon.name("viewer_icon");
+        icon.rect(LLRect(msg_x, msg_y, msg_x + brandSize, msg_y - brandSize));
+        icon.follows.flags(FOLLOWS_LEFT | FOLLOWS_TOP);
+        auto* logo = LLUICtrlFactory::create<LLIconCtrl>(icon);
+        logo->setImage(LLUI::getUIImage("ReziumViewer128"));
+        LLToastPanel::addChild(logo);
+        msg_x += brandSize + VPAD;
+        msg_y -= llmax(0, (brandSize - text_rect.getHeight()) / 2);
     }
 
     LLRect rect;
@@ -360,7 +390,19 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
         if(btn)
         {
             btn->setName(options[i].first);
-            btn->setRect(button_rect.setOriginAndSize( button_left, VPAD, (mButtonData[i].mWidth == 0) ? button_width : mButtonData[i].mWidth, BTN_HEIGHT ));
+            const S32 width = mButtonData[i].mWidth == 0 ? button_width : mButtonData[i].mWidth;
+            // Keep the notification's option indices, focus and response map.
+            // Only reverse the visual order of this confirmation's actions.
+            const S32 left = studioQuit ? dialog_width - button_left - width : button_left;
+            btn->setRect(button_rect.setOriginAndSize(left, VPAD, width, studioQuit ? 30 : BTN_HEIGHT));
+            if (studioQuit && i == mDefaultOption)
+            {
+                btn->setImageUnselected(LLUI::getUIImage("StudioPrimary"));
+                btn->setImageSelected(LLUI::getUIImage("StudioPrimary"));
+                const auto ink = LLUIColorTable::instance().getColor("StudioOnAccent");
+                btn->setSelectedLabelColor(ink);
+                btn->setUnselectedLabelColor(ink);
+            }
             btn->setLabel(options[i].second);
             btn->setFont(font);
 
@@ -378,7 +420,7 @@ LLToastAlertPanel::LLToastAlertPanel( LLNotificationPtr notification, bool modal
         button_left += ((mButtonData[i].mWidth == 0) ? button_width : mButtonData[i].mWidth) + BTN_HPAD;
     }
 
-    setCheckBoxes(HPAD, VPAD);
+    setCheckBoxes(HPAD, studioQuit ? VPAD + 30 - BTN_HEIGHT + 5 : VPAD);
 
     // *TODO: check necessity of this code
     //gFloaterView->adjustToFitScreen(this, false);

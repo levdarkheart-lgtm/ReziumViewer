@@ -52,6 +52,8 @@
 #include "llweb.h"
 #include "lluictrlfactory.h"
 #include "llpanellogin.h"
+#include "alstudio.h"
+#include "alsigninlayout.h"
 #include "lltrans.h"
 #include "pipeline.h"
 
@@ -104,7 +106,14 @@ bool LLProgressView::postBuild()
     mLayoutMOTD = getChild<LLView>("panel_motd");
     mLayoutMOTDRectInitial = mLayoutMOTD->getRect();
 
-    getChild<LLTextBox>("title_text")->setText(LLStringExplicit(LLAppViewer::instance()->getSecondLifeTitle()));
+    if (ALViewerTheme::active())
+    {
+        mSignInLayout = std::make_unique<ALSignInLayout>(*mLayoutPanel4);
+        mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
+        mScrim = LLUI::getUIImage("StudioScrim");
+    }
+    getChild<LLTextBox>("title_text")->setText(LLStringExplicit(
+        mSignInLayout ? getString("signing_in") : LLAppViewer::instance()->getSecondLifeTitle()));
 
     getChild<LLTextBox>("message_text")->setClickedCallback(onClickMessage, this);
 
@@ -151,6 +160,14 @@ bool LLProgressView::handleKeyHere(KEY key, MASK mask)
 void LLProgressView::revealIntroPanel()
 {
     // A new login must not inherit readiness or completion from a prior attempt.
+    mSignInProgress.begin();
+    if (mSignInLayout)
+    {
+        getChild<LLTextBox>("title_text")->setValue(getString("signing_in"));
+    }
+    setPercent(0.f);
+    setText(LLTrans::getString("LoginInProgress"));
+    setMessage(LLStringUtil::null);
     mStartupComplete = false;
     mWaitingForWorld = false;
     mWorldWaitWarning = false;
@@ -223,6 +240,7 @@ void LLProgressView::updateWorldReadiness()
     {
         mWaitingForWorld = false;
         mWorldWaitTimer.stop();
+        mSignInProgress.worldPresented();
         setPercent(100.f);
         setText(getString("world_ready"));
         setMessage(LLStringUtil::null);
@@ -233,18 +251,20 @@ void LLProgressView::updateWorldReadiness()
         return;
     }
 
-    setPercent(99.f);
-    setCancelButtonVisible(true, LLTrans::getString("Quit"));
-    if (!mWorldWaitWarning)
+    // If display output changed during the fade, keep the completed
+    // milestone and its label. The curtain and Quit remain independent.
+    if (!mSignInProgress.entering())
     {
+        setPercent(99.f);
         setText(getString("world_preparing"));
-        if (mWorldWaitTimer.getElapsedTimeF32() >= 30.f)
-        {
-            mWorldWaitWarning = true;
-            setMessage(getString("world_waiting"));
-            LL_WARNS("AppInit") << "Still waiting for a real native startup "
-                "world; keeping the curtain and Quit action available" << LL_ENDL;
-        }
+    }
+    setCancelButtonVisible(true, LLTrans::getString("Quit"));
+    if (!mWorldWaitWarning && mWorldWaitTimer.getElapsedTimeF32() >= 30.f)
+    {
+        mWorldWaitWarning = true;
+        setMessage(getString("world_waiting"));
+        LL_WARNS("AppInit") << "Still waiting for a real native startup "
+            "world; keeping the curtain and Quit action available" << LL_ENDL;
     }
 }
 
@@ -257,6 +277,7 @@ void LLProgressView::setVisible(bool visible)
     // hiding progress view
     if (getVisible() && !visible)
     {
+        mBackdrop = nullptr;
         LLPanel::setVisible(false);
     }
     // showing progress view
@@ -271,8 +292,20 @@ void LLProgressView::setVisible(bool visible)
 
 void LLProgressView::drawStartTexture(F32 alpha)
 {
+    const S32 w = getRect().getWidth();
+    const S32 h = getRect().getHeight();
+    if (w <= 0 || h <= 0) return;
+
     gGL.pushMatrix();
-    if (gStartTexture)
+    if (mBackdrop)
+    {
+        const F32 scale = llmax(F32(w) / mBackdrop->getWidth(), F32(h) / mBackdrop->getHeight());
+        const F32 halfU = .5f * w / (mBackdrop->getWidth() * scale);
+        const F32 halfV = .5f * h / (mBackdrop->getHeight() * scale);
+        gl_draw_scaled_image(0, 0, w, h, mBackdrop->getImage(), LLColor4::white % alpha,
+                             LLRectf(.5f - halfU, .5f + halfV, .5f + halfU, .5f - halfV));
+    }
+    else if (gStartTexture)
     {
         LLGLSUIDefault gls_ui;
         gGL.getTextureSlot(0)->bindSampled(gStartTexture.get(), ALSamplers::AnisoWrap);
@@ -302,6 +335,10 @@ void LLProgressView::drawStartTexture(F32 alpha)
         gl_rect_2d(getRect());
     }
     gGL.popMatrix();
+    if (mScrim)
+    {
+        mScrim->draw(0, 0, w, mSignInLayout->shadeHeight(), LLColor4::white % alpha);
+    }
 }
 
 void LLProgressView::draw()
@@ -337,6 +374,7 @@ void LLProgressView::draw()
         if (mFadeToWorldTimer.getElapsedTimeF32() > FADE_TO_WORLD_TIME )
         {
             mFadeToWorldTimer.stop();
+            mSignInProgress.end();
 
             LLViewerMedia::getInstance()->setOnlyAudibleMediaTextureID(LLUUID::null);
 
@@ -370,20 +408,54 @@ void LLProgressView::draw()
 
 void LLProgressView::setText(const std::string& text)
 {
+    if (mSignInLayout)
+    {
+        if (mProgressText->getText() == text) return;
+        // Shutdown reuses this view for the saving and logout milestones.
+        if (LLAppViewer::instance()->quitRequested())
+        {
+            getChild<LLTextBox>("title_text")->setValue(LLAppViewer::instance()->getSecondLifeTitle());
+        }
+    }
     mProgressText->setValue(text);
+    if (mSignInLayout) mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
 }
 
 void LLProgressView::setPercent(const F32 percent)
 {
-    mProgressBar->setValue(percent);
+    if (LLAppViewer::instance()->quitRequested()) mSignInProgress.end();
+    const F32 displayed = mSignInProgress.advance(percent);
+    mProgressBar->setValue(displayed);
+    if (mSignInLayout)
+    {
+        // Follow the same real milestones and readiness gate as the track.
+        const S32 whole = ll_round(llclamp(displayed, 0.f, 100.f));
+        if (whole != mPercentDone)
+        {
+            mPercentDone = whole;
+            getChild<LLTextBox>("login_percent")->setValue(std::to_string(whole) + "%");
+        }
+    }
+}
+
+void LLProgressView::reshape(S32 width, S32 height, bool called_from_parent)
+{
+    LLPanel::reshape(width, height, called_from_parent);
+    if (mSignInLayout) mSignInLayout->arrange(width, height);
 }
 
 void LLProgressView::setMessage(const std::string& msg)
 {
+    if (mSignInLayout && mMessage == msg) return;
     mMessage = msg;
     mMessageText->setValue(mMessage);
-    S32 height = mMessageText->getTextPixelHeight();
-    S32 delta  = height - mMessageTextRectInitial.getHeight();
+    if (mSignInLayout)
+    {
+        mSignInLayout->arrange(getRect().getWidth(), getRect().getHeight());
+        return;
+    }
+
+    const S32 delta = mMessageText->getTextPixelHeight() - mMessageTextRectInitial.getHeight();
     if (delta > 0)
     {
         mLayoutPanel4->reshape(mLayoutPanel4RectInitial.getWidth(), mLayoutPanel4RectInitial.getHeight() + delta);
@@ -398,6 +470,7 @@ void LLProgressView::setMessage(const std::string& msg)
 
 void LLProgressView::initStartTexture(S32 location_id, bool is_in_production)
 {
+    mBackdrop = nullptr;
     if (gStartTexture.notNull())
     {
         gStartTexture = NULL;
@@ -436,6 +509,17 @@ void LLProgressView::initStartTexture(S32 location_id, bool is_in_production)
     {
         LL_INFOS("AppInit") << "Bitmap load disabled" << LL_ENDL;
         return;
+    }
+    if (mSignInLayout)
+    {
+        // Hold only the displayed image across panel teardown. No gallery
+        // session, download, decode or second GPU upload is needed here.
+        auto image = LLPanelLogin::currentBackdrop();
+        if (image && image->getWidth() > 0 && image->getHeight() > 0)
+        {
+            mBackdrop = image;
+            return;
+        }
     }
     const auto load_start_image = [](const std::string& filename, U8 codec)
     {
@@ -487,6 +571,7 @@ void LLProgressView::initTextures(S32 location_id, bool is_in_production)
 
 void LLProgressView::releaseTextures()
 {
+    mBackdrop = nullptr;
     gStartTexture = NULL;
 }
 

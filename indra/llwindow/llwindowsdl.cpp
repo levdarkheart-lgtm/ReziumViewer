@@ -2561,6 +2561,10 @@ SDL_AppResult LLWindowSDL::handleEvent(const SDL_Event& event)
             mPendingDropText.clear();
             break;
         }
+        // Cocoa sends an application quit event for Dock Quit. Use the same
+        // user confirmation and orderly shutdown as a window close. SDL
+        // synthetic last-window quits are disabled in llsdl.cpp.
+        case SDL_EVENT_QUIT:
         case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
         {
             if(mCallbacks->handleCloseRequest(this, true))

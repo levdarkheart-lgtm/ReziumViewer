@@ -56,6 +56,8 @@ public:
     // the user *implicitly* wants audio on or off via their *explicit*
     // interaction with our buttons.
     bool getParcelAudioAutoStart();
+    bool canPlayParcelMusic() const;
+    void toggleParcelMusic();
 
     // callback for when the auto play media preference changes
     // to update mParcelAudioAutoStart
@@ -108,8 +110,6 @@ private:
     void onClickDisableAll();
     void onClickEnableParcelMedia();
     void onClickDisableParcelMedia();
-    void onClickParcelMediaPlay();
-    void onClickParcelMediaStop();
     void onClickParcelMediaPause();
     void onClickParcelAudioPlay();
     void onClickParcelAudioStop();
@@ -148,6 +148,8 @@ private:
 
     LLUICtrl*           mNearbyMediaPanel;
     LLScrollListCtrl*       mMediaList;
+    LLFrameTimer            mListRefreshTimer;
+    bool                    mListDirty = true;
     LLUICtrl*           mEnableAllCtrl;
     LLUICtrl*           mDisableAllCtrl;
     LLComboBox*         mShowCtrl;

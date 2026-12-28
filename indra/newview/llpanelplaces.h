@@ -89,6 +89,9 @@ private:
     void onLandmarkLoaded(LLLandmark* landmark);
     void onFilterEdit(const std::string& search_string, bool force_filter);
     void onTabSelected();
+    void updateSelectionActions();
+    void updateTabToolbar();
+    bool canUseSelection() const;
 
     void onTeleportButtonClicked();
     void onShowOnMapButtonClicked();
@@ -117,6 +120,10 @@ private:
     LLPanelPlacesTab*           mActivePanel;
     LLTabContainer*             mTabContainer;
     LLPanel*                    mButtonsContainer;
+    LLPanel*                    mSelectionActions = nullptr;
+    LLButton*                   mSelectionMap = nullptr;
+    LLButton*                   mSelectionInfo = nullptr;
+    LLButton*                   mSelectionTeleport = nullptr;
     LLLayoutStack*              mFilterContainer;
     LLPanelPlaceProfile*        mPlaceProfile;
     LLPanelLandmarkInfo*        mLandmarkInfo;

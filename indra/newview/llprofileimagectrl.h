@@ -37,6 +37,7 @@ public:
 
     struct Params: public LLInitParam::Block<Params, LLIconCtrl::Params>
     {
+        Optional<bool> circular{"circular", false};
     };
 
     LLProfileImageCtrl(const Params& p);

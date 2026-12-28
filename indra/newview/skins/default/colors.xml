@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes" ?>
 <colors>
+    <color name="LoginActionLabel" reference="Black" />
+    <color name="LoginGridLabel" reference="Black" />
+    <color name="LoginTagline" value="0.40 0.81 1.0 1.0" />
+    <color name="PreferenceResponseBackground" reference="LtGray" />
 
 	<!-- Named Colors -->
 	<color

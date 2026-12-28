@@ -33,6 +33,7 @@
 
 class LLLineEditor;
 class LLUIImage;
+class ALLoginGallery;
 class LLPanelLoginListener;
 class LLSLURL;
 class LLCredential;
@@ -63,6 +64,7 @@ public:
         void (*callback)(S32 option, void* user_data),
         void* callback_data);
     static void reshapePanel();
+    static LLUIImagePtr currentBackdrop();
 
     static void populateFields(LLPointer<LLCredential> credential, bool remember_user, bool remember_psswrd);
     static void resetFields();
@@ -159,7 +161,9 @@ private:
     LLLayoutPanel* mGridPanel;
     LLLayoutStack* mLoginStack;
 
-    LLMediaCtrl* mWebBrowser;
+    LLMediaCtrl* mWebBrowser = nullptr;
+    ALLoginGallery* mGallery = nullptr;
+    boost::signals2::scoped_connection mLayoutConnection;
 };
 
 #endif

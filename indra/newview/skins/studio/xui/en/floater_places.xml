@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<floater positioning="cascading" default_tab_group="1" legacy_header_height="18" can_resize="true" height="588" layout="topleft" name="floater_places" help_topic="floater_places" save_rect="true" reuse_instance="true" title="Places" min_height="460" min_width="346" width="356">
+    <panel top="18" tab_group="1" class="panel_places" name="main_panel" filename="panel_places.xml" label="Places" font="SansSerifBold" width="356" height="570" left="0" follows="all" />
+</floater>

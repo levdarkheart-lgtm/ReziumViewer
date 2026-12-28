@@ -44,6 +44,8 @@ public:
 
     ALFloaterProgressView(const LLSD& key);
     bool postBuild() override;
+    void draw() override;
+    void drawShadow(LLPanel* panel) override;
     void setShowProgress(bool visible);
     void setProgressCancelButtonVisible(bool visible, const std::string& label = LLStringUtil::null);
     void setProgressText(const std::string& text);
@@ -55,6 +57,9 @@ private:
     ~ALFloaterProgressView() = default;
     void onCommitCancel(LLUICtrl* ctrl);
 
+    bool mStudio = false;
+    F32 mFraction = 0.f;
+    std::string mArrival;
     LLProgressBar* mProgressBar = nullptr;
     LLTextBase* mProgressText = nullptr;
     LLTextBase* mLocationText = nullptr;

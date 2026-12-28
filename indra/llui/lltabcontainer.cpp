@@ -26,6 +26,7 @@
 
 #include "linden_common.h"
 
+#include "alstudio.h"
 #include "lltabcontainer.h"
 #include "llfocusmgr.h"
 #include "lllocalcliprect.h"
@@ -332,7 +333,12 @@ bool LLTabContainer::addChild(LLView* view, S32 tab_group)
 
     if (LLPanel* panelp = view->as<LLPanel>())
     {
-        addTabPanel(TabPanelParams().panel(panelp).label(panelp->getLabel()));
+        auto label = panelp->getLabel();
+        if (ALViewerTheme::active() && gDirUtilp->getLanguage() == "en")
+        {
+            label = ALViewerTheme::heading(label);
+        }
+        addTabPanel(TabPanelParams().panel(panelp).label(label));
         return true;
     }
     else

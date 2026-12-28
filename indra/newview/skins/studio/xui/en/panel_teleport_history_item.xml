@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel follows="top|right|left" height="44" layout="topleft" left="0" name="teleport_history_item" top="0" width="330">
+    <icon follows="top|right|left" height="44" image_name="ListItem_Over" layout="topleft" left="0" name="hovered_icon" top="0" visible="false" width="330" />
+    <icon height="44" follows="top|right|left" image_name="ListItem_Select" layout="topleft" left="0" name="selected_icon" top="0" visible="false" width="330" />
+    <icon follows="left|top" image_name="StudioChatLocation" layout="topleft" name="landmark_icon" left="7" top="6" width="32" height="32" />
+    <text follows="left|right|top" layout="topleft" parse_urls="false" use_ellipses="true" name="region" text_color="StudioInk" value="..." left="49" top="5" right="-108" height="18" font="SansSerifBold" font.size="Medium" />
+    <text follows="top|right" layout="topleft" parse_urls="false" use_ellipses="true" name="timestamp" text_color="StudioSecondary" value="..." right="-31" top="14" width="68" height="17" halign="right" font="SansSerifSmall" />
+    <button follows="top|right" image_overlay="StudioDetails" layout="topleft" name="profile_btn" tab_stop="false" tool_tip="Show item info" visible="true" image_unselected="Transparent" image_hover_unselected="Toolbar_Middle_Over" image_selected="Toolbar_Middle_Selected" image_disabled="Transparent" image_pressed="Toolbar_Middle_Selected" image_pressed_selected="Toolbar_Middle_Selected" right="-2" top="7" width="26" height="30" image_overlay_color="StudioSecondary" />
+    <text name="studio_region" layout="topleft" value="" font="SansSerifSmall" text_color="StudioSecondary" use_ellipses="true" parse_urls="false" follows="left|right|top" left="49" top="23" right="-108" height="17" />
+</panel>

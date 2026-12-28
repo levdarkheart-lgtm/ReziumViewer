@@ -39,7 +39,8 @@ class LLPlacesLandmarkBridge : public LLLandmarkBridge
     friend class LLPlacesInventoryBridgeBuilder;
 
 public:
-    /*virtual*/ void buildContextMenu(LLMenuGL& menu, U32 flags);
+    LLUIImagePtr getIcon() const override;
+    void buildContextMenu(LLMenuGL& menu, U32 flags) override;
 
 protected:
     LLPlacesLandmarkBridge(LLInventoryType::EType type,

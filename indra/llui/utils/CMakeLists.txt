@@ -67,6 +67,11 @@ if(AL_BUILD_TESTS)
     )
 
   add_dependencies(BUILD_TESTS llui_libtest xui_overlay_check xui_translate_repair)
+  foreach(appearance default studio studio_midnight)
+    add_test(NAME "llui/appearance_${appearance}" COMMAND llui_libtest --check-appearance "${appearance}")
+    set_tests_properties("llui/appearance_${appearance}" PROPERTIES
+      ENVIRONMENT_MODIFICATION "${AL_TEST_ENVIRONMENT}" TIMEOUT 60)
+  endforeach()
   add_test(
     NAME xui_overlay_check
     COMMAND

@@ -3937,6 +3937,222 @@
       "title": "Advanced rendering statistics include application retries and hide fractional rates",
       "status": "ready_for_owner",
       "next_action": "Monitor [statistics](work/active/issue-184-statistics.md) for localized layout and graph behavior across transitions."
+    },
+    {
+      "id": "PPD-877",
+      "title": "Dock Quit can leave the viewer running at login",
+      "status": "investigating",
+      "next_action": "Check one prompt and orderly exit from the actual Dock menu on the current review build."
+    },
+    {
+      "id": "PPD-878",
+      "title": "Apple Music stutters when switching to the viewer login space",
+      "status": "investigating",
+      "next_action": "Owner paused audio investigation. Retain automatic Game Mode and native audio. Resume only on request."
+    },
+    {
+      "id": "PPD-879",
+      "title": "Traditional login icon crosses the viewer menu",
+      "status": "ready_for_owner",
+      "next_action": "Confirm logo clearance on the owner\u2019s original display and UI scale with 70398 or later. Check Classic and Midnight after restart."
+    },
+    {
+      "id": "PPD-880",
+      "title": "Studio displays only the destination during login",
+      "status": "ready_for_owner",
+      "next_action": "Confirm sign-in from the live login panel through world readiness, including narrow windows, long messages and Quit."
+    },
+    {
+      "id": "PPD-881",
+      "title": "Studio People rows retain the legacy square portraits",
+      "status": "ready_for_owner",
+      "next_action": "Check Nearby, Friends, group and avatar chats with real photos, hover actions, permission icons, speaking indicator, history and composer."
+    },
+    {
+      "id": "PPD-882",
+      "title": "Studio menu bar still uses the compact legacy layout",
+      "status": "ready_for_owner",
+      "next_action": "Check narrow and full-size menu and status bar, search, wallet button clicks, clock, music and media in world."
+    },
+    {
+      "id": "PPD-883",
+      "title": "Studio friendship toast has a misaligned square portrait",
+      "status": "ready_for_owner",
+      "next_action": "Check both directions with actual portraits, long names and the online IM action."
+    },
+    {
+      "id": "PPD-884",
+      "title": "Studio inventory retains the compact inherited folder visuals",
+      "status": "ready_for_owner",
+      "next_action": "Check inventory expansion, renaming, shared folders, Inbox, overlays, selection, scrolling and narrow panels."
+    },
+    {
+      "id": "PPD-885",
+      "title": "Nearby chat toast has an unaligned legacy object icon",
+      "status": "ready_for_owner",
+      "next_action": "Inspect short and grouped chat, objects, links, sender inspection, privacy, wrapping and system messages in world."
+    },
+    {
+      "id": "PPD-886",
+      "title": "Stream notifications have empty lines and a misaligned music icon",
+      "status": "ready_for_owner",
+      "next_action": "Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names."
+    },
+    {
+      "id": "PPD-887",
+      "title": "Studio Conversations toolbar and portraits look soft on Retina",
+      "status": "ready_for_owner",
+      "next_action": "Confirm portraits and historical chat with the owner in both palettes. Compare the same conversation and monitor long text and voice states."
+    },
+    {
+      "id": "PPD-888",
+      "title": "Owner reports lower in-world FPS during Studio review",
+      "status": "investigating",
+      "next_action": "Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876."
+    },
+    {
+      "id": "PPD-889",
+      "title": "Square legacy sender icon in Studio nearby chat history",
+      "status": "ready_for_owner",
+      "next_action": "Reopen Conversations with nearby history in Studio. Compare restored and live object badges, real portraits and Classic."
+    },
+    {
+      "id": "PPD-890",
+      "title": "Studio friend status portrait stays grey while loading",
+      "status": "ready_for_owner",
+      "next_action": "Check an initial load, then a repeat friendship notification after closing Friends for at least 30 seconds. Verify profile changes, cache pressure and missing images."
+    },
+    {
+      "id": "PPD-891",
+      "title": "Rectangular selection behind a round portrait in collapsed Conversations",
+      "status": "ready_for_owner",
+      "next_action": "Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic."
+    },
+    {
+      "id": "PPD-892",
+      "title": "Square Second Life badge in Studio chat",
+      "status": "ready_for_owner",
+      "next_action": "Check a system chat line and a system notice in both Studio palettes in world."
+    },
+    {
+      "id": "PPD-893",
+      "title": "Disconnected Studio sign-in controls on wide screens",
+      "status": "ready_for_owner",
+      "next_action": "Owner checks both the composition and its transition into world, including a message link and Quit."
+    },
+    {
+      "id": "PPD-894",
+      "title": "Studio chat lacks separation between controls and conversation groups",
+      "status": "ready_for_owner",
+      "next_action": "Check live and restored group boundaries, compact chat, copy and scroll in world."
+    },
+    {
+      "id": "PPD-895",
+      "title": "Sign-in can show 100 percent, then fall back to 99",
+      "status": "ready_for_owner",
+      "next_action": "Watch an authenticated login during the transition to HDR and check retry."
+    },
+    {
+      "id": "PPD-896",
+      "title": "People window Friends sort actions appear ineffective",
+      "status": "ready_for_owner",
+      "next_action": "Check the actual roster under presence and delayed name changes. Leave relationship changes to the owner."
+    },
+    {
+      "id": "PPD-897",
+      "title": "Sky weight appears inert in a 10 pm environment",
+      "status": "open",
+      "next_action": "Compare the same view at settled 0 and \u22121 EV with measured gain and sky coverage. Verify whether the active range explains the original scene."
+    },
+    {
+      "id": "PPD-898",
+      "title": "Scopes report preserved HDR highlights as blown",
+      "status": "ready_for_owner",
+      "next_action": "Compare the same bright HDR object and near-black detail in SDR and HDR, including closing and reopening the floater."
+    },
+    {
+      "id": "PPD-899",
+      "title": "Check Neutral night grading controls and dark coat response in HDR",
+      "status": "open",
+      "next_action": "Check the same sky, coat and Look with the camera fixed, gain established and HDR state recorded. Inspect live eyedropper, file LUT and reference comparison separately."
+    },
+    {
+      "id": "PPD-900",
+      "title": "Incomplete water transaction during the 70434 owner session",
+      "status": "open",
+      "next_action": "Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report."
+    },
+    {
+      "id": "PPD-901",
+      "title": "AgX white point offers inactive values and rounds its own default",
+      "status": "ready_for_owner",
+      "next_action": "Check AgX white point, reset and operator switching with a saved Look."
+    },
+    {
+      "id": "PPD-902",
+      "title": "Studio reuses the sign-in heading during logout",
+      "status": "ready_for_owner",
+      "next_action": "Confirm the title during a live shutdown and subsequent sign-in."
+    },
+    {
+      "id": "PPD-903",
+      "title": "Parcel music button starts nearby media and duplicates shared streams",
+      "status": "ready_for_owner",
+      "next_action": "Listen on the owner parcel and check a different video, pause and retry, permissions, crossing and empty music state."
+    },
+    {
+      "id": "PPD-904",
+      "title": "Studio Conversations mixes toolbar, selection and compact rail styles",
+      "status": "ready_for_owner",
+      "next_action": "Check both collapse orders, restore, drag, detach, keyboard navigation, mute, hover, selection and Nearby in world."
+    },
+    {
+      "id": "PPD-905",
+      "title": "Unread conversations need a distinct persistent portrait indicator",
+      "status": "ready_for_owner",
+      "next_action": "Check simultaneous IMs, mentions, suppression, Nearby alerts and focus in the live viewer. Compare Reduce Motion and Classic."
+    },
+    {
+      "id": "PPD-906",
+      "title": "Studio profiles lack visual hierarchy",
+      "status": "ready_for_owner",
+      "next_action": "Compare own, friend and public profiles, links, group visibility, photo click, tabs, editing and window restoration in world. Compare Classic."
+    },
+    {
+      "id": "PPD-907",
+      "title": "Studio Places history crowds labels and actions",
+      "status": "ready_for_owner",
+      "next_action": "Review saved places, filtering, sort changes and disclosure groups, inventory drag and drop, details, Map and Teleport with actual destinations."
+    },
+    {
+      "id": "PPD-908",
+      "title": "Teleport history in chat uses the old low resolution pin",
+      "status": "ready_for_owner",
+      "next_action": "Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world."
+    },
+    {
+      "id": "PPD-909",
+      "title": "Other avatar attachment menu creates a dummy mute control",
+      "status": "open",
+      "next_action": "Verify the resolved submenu and its label for muted and unmuted avatars, including Classic. Keep separate from the Studio profile design."
+    },
+    {
+      "id": "PPD-910",
+      "title": "Studio chat ends against the composer divider",
+      "status": "ready_for_owner",
+      "next_action": "Check live wrapped messages, unread banner and copy in Conversations and nearby chat."
+    },
+    {
+      "id": "PPD-911",
+      "title": "Profile photo detail omits texture upload information",
+      "status": "ready_for_owner",
+      "next_action": "Check ordinary and missing metadata, restricted names, changing photos, caching, self and friend profiles."
+    },
+    {
+      "id": "PPD-912",
+      "title": "Timed-out CEF surface sends retain a frame and a destination right",
+      "status": "ready_for_owner",
+      "next_action": "Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit."
     }
   ]
 }

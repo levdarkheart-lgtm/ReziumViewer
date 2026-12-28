@@ -16580,9 +16580,11 @@ ALMetalWorldGBufferRenderer::renderDisplaySample(
     const ALMetalRenderTarget& source,
     std::uint32_t width,
     std::uint32_t height,
-    std::string* error)
+    std::string* error,
+    float headroom)
 {
-    if (!mImpl || !mImpl->device || width == 0 || height == 0)
+    if (!mImpl || !mImpl->device || width == 0 || height == 0 ||
+        !std::isfinite(headroom) || headroom < 1.f)
     {
         setError(error, "Metal world display sample is incomplete");
         return nullptr;
@@ -16650,6 +16652,8 @@ ALMetalWorldGBufferRenderer::renderDisplaySample(
         encoder->setScissor(scissor, error) &&
         encoder->setCullMode(ALMetalCullMode::none, error) &&
         encoder->setPipeline(*pipeline, error) &&
+        (format != ALMetalPixelFormat::rgba16_float ||
+         encoder->setFragmentBytes(0, &headroom, sizeof(headroom), error)) &&
         encoder->setFragmentTexture(0, source.colorTexture(0), error) &&
         encoder->setFragmentSampler(
             0, mImpl->point_clamp_sampler.get(), error) &&

@@ -787,6 +787,20 @@ LLPanelProfileSecondLife::~LLPanelProfileSecondLife()
 
 bool LLPanelProfileSecondLife::postBuild()
 {
+    mStudioHeader = findChild<LLPanel>("studio_identity");
+    if (mStudioHeader)
+    {
+        mStudioHeader->getChild<LLButton>("studio_message")->setClickedCallback([this](LLUICtrl*, const LLSD&)
+        {
+            onCommitMenu("im");
+        });
+        mStudioHeader->getChild<LLButton>("studio_friend")->setClickedCallback([this](LLUICtrl*, const LLSD&)
+        {
+            onCommitMenu(LLAvatarActions::isFriend(getAvatarId()) ? "agent_permissions" : "add_friend");
+        });
+        getChild<LLButton>("studio_copy")->setClickedCallback([this](LLUICtrl*, const LLSD&) { onCommitMenu("copy_user_id"); });
+    }
+
     mGroupList              = getChild<LLGroupList>("group_list");
     mShowInSearchCombo      = getChild<LLComboBox>("show_in_search");
     mHideAgeCombo           = getChild<LLComboBox>("hide_age");
@@ -833,7 +847,16 @@ void LLPanelProfileSecondLife::onOpen(const LLSD& key)
     bool own_profile = getSelfProfile();
     bool allow_edit = own_profile && mAllowEdit;
 
-    mGroupList->setShowNone(!own_profile);
+    mGroupList->setShowNone(!own_profile && !mStudioHeader);
+    if (mStudioHeader)
+    {
+        mStudioHeader->getChildView("studio_message")->setVisible(!own_profile);
+        mStudioHeader->getChildView("studio_friend")->setVisible(!own_profile);
+        childSetVisible("studio_empty_groups", false);
+        childSetVisible("studio_empty_icon", false);
+        mGroupList->setVisible(true);
+        childSetVisible("studio_rights", false);
+    }
 
     childSetVisible("notes_panel", !allow_edit);
     childSetVisible("settings_panel", allow_edit);
@@ -1005,6 +1028,14 @@ void LLPanelProfileSecondLife::processProfileProperties(const LLAvatarData* avat
         mGroups[group_data.group_name] = group_data.group_id;
     }
 
+    if (mStudioHeader && !getSelfProfile())
+    {
+        childSetVisible("studio_empty_groups", mGroups.empty());
+        childSetVisible("studio_empty_icon", mGroups.empty());
+        mGroupList->setVisible(!mGroups.empty());
+        getChild<LLUICtrl>("group_label")->setValue(getString("studio_groups") +
+            (mGroups.empty() ? std::string() : "  " + std::to_string(mGroups.size())));
+    }
     mGroupList->setGroups(mGroups);
 
     setLoaded();
@@ -1019,13 +1050,14 @@ void LLPanelProfileSecondLife::openGroupProfile()
 void LLPanelProfileSecondLife::onAvatarNameCache(const LLUUID& agent_id, const LLAvatarName& av_name)
 {
     mAvatarNameCacheConnection.disconnect();
-    getChild<LLUICtrl>("display_name")->setValue(av_name.getDisplayName());
-    getChild<LLUICtrl>("user_name")->setValue(av_name.getAccountName());
+    LLPanel* identity = mStudioHeader ? mStudioHeader : this;
+    identity->getChild<LLUICtrl>("display_name")->setValue(av_name.getDisplayName());
+    identity->getChild<LLUICtrl>("user_name")->setValue(av_name.getAccountName());
 }
 
 void LLPanelProfileSecondLife::setProfileImageUploading(bool loading)
 {
-    LLLoadingIndicator* indicator = getChild<LLLoadingIndicator>("image_upload_indicator");
+    LLLoadingIndicator* indicator = (mStudioHeader ? mStudioHeader : this)->getChild<LLLoadingIndicator>("image_upload_indicator");
     indicator->setVisible(loading);
     if (loading)
     {
@@ -1199,6 +1231,14 @@ void LLPanelProfileSecondLife::fillAccountStatus(const LLAvatarData* avatar_data
 
 void LLPanelProfileSecondLife::fillRightsData()
 {
+    if (mStudioHeader)
+    {
+        const bool friends = LLAvatarActions::isFriend(getAvatarId());
+        childSetVisible("studio_rights", friends);
+        auto* button = mStudioHeader->getChild<LLButton>("studio_friend");
+        button->setLabel(getString(friends ? "studio_permissions" : "studio_add_friend"));
+        button->setImageOverlay(friends ? "StudioPermissions" : "Conv_toolbar_add_person", LLFontGL::LEFT);
+    }
     if (getSelfProfile())
     {
         return;
@@ -1250,6 +1290,7 @@ void LLPanelProfileSecondLife::fillAgeData(const LLAvatarData* avatar_data)
     getChild<LLUICtrl>("sl_birth_date")->setValue(name_and_date);
 
     LLUICtrl* userAgeCtrl = getChild<LLUICtrl>("user_age");
+    userAgeCtrl->setVisible(!hide_age);
     if (hide_age)
     {
         userAgeCtrl->setVisible(false);
@@ -1283,6 +1324,10 @@ void LLPanelProfileSecondLife::fillAgeData(const LLAvatarData* avatar_data)
 
 void LLPanelProfileSecondLife::onImageLoaded(bool success, LLViewerFetchedTexture *imagep)
 {
+    if (mStudioHeader)
+    {
+        return; // Keep the square crop independent of the source photo's ratio.
+    }
     LLRect imageRect = mSecondLifePicLayout->getRect();
     if (!success || imagep->getFullWidth() == imagep->getFullHeight())
     {
@@ -1770,7 +1815,7 @@ void LLPanelProfileSecondLife::onShowAgentPermissionsDialog()
 
 void LLPanelProfileSecondLife::onShowAgentProfileTexture()
 {
-    if (!getIsLoaded())
+    if (!getIsLoaded() || (mStudioHeader && mSecondLifePic->getImageAssetId().isNull()))
     {
         return;
     }
@@ -2451,6 +2496,15 @@ LLPanelProfile::~LLPanelProfile()
 
 bool LLPanelProfile::postBuild()
 {
+    // The Bio panel binds the profile controls, but identity and actions
+    // should stay available across all tabs in the standalone Studio window.
+    if (auto* header = findChild<LLPanel>("studio_identity"))
+    {
+        const S32 height = header->getRect().getHeight();
+        header->getParent()->removeChild(header);
+        addChild(header);
+        header->setShape(LLRect(0, getRect().getHeight(), getRect().getWidth(), getRect().getHeight() - height));
+    }
     return true;
 }
 

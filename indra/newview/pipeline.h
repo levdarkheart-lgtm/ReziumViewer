@@ -765,6 +765,7 @@ public:
     /// interval to have elapsed. See alfloaterscopes.h.
     void captureScopeSample();
     const ALScopeData& getScopeData() const { return mScopeData; }
+    F32 getScopeHeadroom() const { return mScopeHeadroom; }
 
     /// Where a point in *scaled* window coordinates -- which is what
     /// LLViewerWindow::getCurrentMouse and the tool mouse handlers hand you --
@@ -1705,6 +1706,10 @@ public:
     U32                     mScopeSampleWidth = 0;
     U32                     mScopeSampleHeight = 0;
     LLFrameTimer            mScopeSampleTimer;
+    // A readback is collected later. Keep the range paired with its pixels
+    // even if macOS changes headroom while it is in flight.
+    F32                     mPendingScopeHeadroom = 1.f;
+    F32                     mScopeHeadroom = 1.f;
     ALScopeData             mScopeData;
     std::vector<U8>         mScopeReadback;
 

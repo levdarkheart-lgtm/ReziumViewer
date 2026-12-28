@@ -911,7 +911,7 @@ bool toggle_sit(EKeystate s)
     return true;
 }
 
-bool toggle_pause_media(EKeystate s) // analogue of play/pause button in top bar
+bool toggle_pause_media(EKeystate s) // Explicit keyboard shortcut for all media
 {
     if (KEYSTATE_DOWN != s) return true;
     bool pause = LLViewerMedia::getInstance()->isAnyMediaPlaying();

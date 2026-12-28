@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel follows="left|top|right" height="38" layout="topleft" name="conversation_list_item" mouse_opaque="false" width="120">
+    <avatar_icon follows="top|left" height="30" default_icon_name="Generic_Person" layout="topleft" left="4" top="4" visible="false" width="30" />
+    <group_icon follows="top|left" height="30" default_icon_name="Generic_Group" layout="topleft" left="4" top="4" visible="false" width="30" />
+    <icon follows="top|left" height="30" image_name="StudioNearbyChat" layout="topleft" left="4" name="nearby_chat_icon" top="4" visible="false" width="30" />
+    <layout_stack animate="false" follows="all" height="24" layout="topleft" left="36" mouse_opaque="false" name="conversation_item_stack" orientation="horizontal" top="7" width="84">
+        <layout_panel auto_resize="false" user_resize="false" height="24" mouse_opaque="false" name="call_icon_panel" visible="false" width="20">
+            <icon height="18" follows="top|right|left" image_name="Conv_toolbar_open_call" layout="topleft" left="0" name="selected_icon" top="4" width="18" />
+        </layout_panel>
+        <layout_panel auto_resize="false" user_resize="false" height="24" mouse_opaque="false" name="typing_icon_panel" visible="false" width="18">
+            <icon height="16" follows="top|right|left" image_name="Conv_typing" layout="topleft" left="2" name="typing_icon" top="4" width="16" />
+        </layout_panel>
+        <layout_panel auto_resize="true" user_resize="false" height="24" mouse_opaque="false" name="conversation_title_panel" width="70">
+            <text follows="left|top|right" font="SansSerifSmall" height="15" layout="topleft" left="5" name="conversation_title" parse_urls="false" top="4" use_ellipses="true" value="(loading)" width="35" />
+            <output_monitor auto_update="true" follows="top|right" draw_border="false" top="6" height="16" layout="topleft" left_pad="5" mouse_opaque="true" name="speaking_indicator" visible="false" width="20" />
+        </layout_panel>
+    </layout_stack>
+</panel>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<floater name="profile_texture" layout="topleft" title="Profile photo"
+         width="464" height="508" min_width="320" min_height="218"
+         can_close="true" can_resize="true" can_minimize="false" can_collapse="false">
+    <floater.string name="uploader_label">Uploaded by</floater.string>
+    <floater.string name="dimensions_label">Dimensions</floater.string>
+    <floater.string name="date_format">%b %e, %Y</floater.string>
+    <panel name="photo_frame" layout="topleft" follows="all" background_visible="false"
+           top="6" left="10" right="-10" bottom="-58">
+        <profile_image name="profile_pic" image_name="Generic_Person_Large" layout="topleft"
+                       left="0" top="0" width="444" height="444" />
+    </panel>
+    <text name="source_label" layout="topleft" follows="left|right|bottom"
+          font="SansSerifSmall" text_color="StudioSecondary" valign="center" parse_urls="false"
+          left="15" right="-142" top="-49" height="17" />
+    <text name="source_value" layout="topleft" follows="left|right|bottom" use_ellipses="true"
+          font="SansSerif" font.style="BOLD" text_color="StudioInk" valign="center" parse_urls="false"
+          left="15" right="-142" top="-31" height="19" />
+    <text name="date_label" layout="topleft" follows="right|bottom" halign="right" visible="false"
+          font="SansSerifSmall" text_color="StudioSecondary" valign="center" parse_urls="false"
+          right="-15" width="115" top="-49" height="17" value="Uploaded" />
+    <text name="date_value" layout="topleft" follows="right|bottom" halign="right" visible="false"
+          font="SansSerif" font.style="BOLD" text_color="StudioInk" valign="center" parse_urls="false"
+          right="-15" width="115" top="-31" height="19" />
+</floater>

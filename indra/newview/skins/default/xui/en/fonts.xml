@@ -274,6 +274,40 @@
         </style>
     </font>
 
+    <!-- Local macOS faces. The override prepends these files to the
+         normal UI chain, leaving glyph fallback and font sizes intact. -->
+    <font name="StudioText" user_selectable="false" font_hinting="light">
+        <style name="NORMAL">
+            <file font_weight="430">SFNS.ttf</file>
+        </style>
+        <style name="BOLD">
+            <file flags="bold" font_weight="640">SFNS.ttf</file>
+        </style>
+        <style name="ITALIC">
+            <file font_weight="430">SFNSItalic.ttf</file>
+        </style>
+        <style name="BOLD|ITALIC">
+            <file flags="bold" font_weight="640">SFNSItalic.ttf</file>
+        </style>
+    </font>
+
+    <!-- Use the installed macOS face only for the opt-in login view. -->
+    <font name="Login" user_selectable="false" font_hinting="light">
+        <size name="Small" size="10"/>
+        <size name="Medium" size="12"/>
+        <size name="Large" size="21"/>
+        <size name="Huge" size="35"/>
+        <style name="NORMAL">
+            <file font_weight="450">SFNS.ttf</file>
+        </style>
+        <style name="BOLD" inherit="true">
+            <file flags="bold" font_weight="650">SFNS.ttf</file>
+        </style>
+        <use family="SansSerifBase"/>
+        <use family="Emoji"/>
+        <use family="CJK"/>
+    </font>
+
     <font name="DejaVu" label="DejaVu Sans" font_hinting="light">
         <!-- Per-family size overrides: DejaVu reads larger than the
              other Sans fonts at the same nominal pt, so map each named

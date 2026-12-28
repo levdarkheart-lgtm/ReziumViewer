@@ -28,6 +28,7 @@
 #define LL_LLPANELPLACESTAB_H
 
 #include "llpanel.h"
+#include <functional>
 
 class LLPanelPlaces;
 class LLToggleableMenu;
@@ -47,6 +48,9 @@ public:
     virtual void onTeleport() = 0;
     virtual void onRemoveSelected() = 0;
     virtual bool isSingleItemSelected() = 0;
+    virtual bool isActionEnabled(const LLSD& command) const = 0;
+
+    void setSelectionChangedCallback(const std::function<void()>& callback) { mSelectionChanged = callback; }
 
     // returns menu for current selection
     virtual LLToggleableMenu* getSelectionMenu() = 0;
@@ -72,6 +76,8 @@ public:
     void setRemoveBtn(LLButton* trash_btn) { sRemoveBtn = trash_btn; }
 
 protected:
+    std::function<void()> mSelectionChanged;
+
     // Search string for filtering landmarks and teleport history locations
     static std::string      sFilterSubString;
     static LLButton*        sRemoveBtn;

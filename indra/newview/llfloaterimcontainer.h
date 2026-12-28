@@ -128,6 +128,8 @@ private:
     typedef std::map<LLUUID,LLFloater*> avatarID_panel_map_t;
     avatarID_panel_map_t mSessions;
     boost::signals2::connection mNewMessageConnection;
+    boost::signals2::scoped_connection mReadMessageConnection;
+    void updateStudioUnread(const LLUUID& session_id);
 
     /*virtual*/ void computeResizeLimits(S32& new_min_width, S32& new_min_height) override {}
 

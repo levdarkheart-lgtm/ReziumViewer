@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-877 -->
+<!-- next-defect-id: PPD-913 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21358,3 +21358,683 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-26 · Separated application, completed original and actual presentation timing. Fixed startup period truncation and the native test’s first-drawable assumption. Review branch publication only.
 - 2026-12-26 · Owner requested merge, push and a new release after running build 70334. Integration scope is the reviewed statistics change with release notes and records.
+
+## PPD-877 — Dock Quit can leave the viewer running at login
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: SDL application events
+- Discovered: 2026-12-27
+- Original reference: Owner selected Quit from the Dock with Text Review at the login screen and reported no exit, then a not responding indication.
+- Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). SDL 3.4.18 Cocoa termination sends an application quit event. At 3abcb1b55f LLWindowSDL handles window-close requests only. No userQuit before Command-Q. A temporary stall overlapped diagnostic sampling and is not attributed to the missing handler.
+- Next action: Check one prompt and orderly exit from the actual Dock menu on the current review build.
+- Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Registered before changing the event handler. Keyboard Quit is a working control.
+
+- 2026-12-27 · Routed SDL application Quit through the existing close policy. 70362 produced duplicate Command-Q prompts. Coalesced active confirmations. On 70368 the macOS application menu terminate: produced one alert. Escape cancelled it, Command-Q produced one new alert and confirmation exited cleanly. Dock automation timed out. Direct Dock retest pending.
+
+- 2026-12-27 · 70382 produced one prompt and a normal exit after Command-Q. The existing stopModal warning remained. Direct Dock retest pending.
+
+## PPD-878 — Apple Music stutters when switching to the viewer login space
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Viewer scheduling and audio
+- Discovered: 2026-12-27
+- Original reference: Owner heard Apple Music stutter on swiping to Text Review at login.
+- Evidence: [Issue 197](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/197). Core Audio reported client timeout overloads during foreground activity. Initial skips overlap sampling. Later overloads occurred under concurrent compilation. Neither establishes the offending client or an audio root cause.
+- Next action: Owner paused audio investigation. Retain automatic Game Mode and native audio. Resume only on request.
+- Verification: Reproduced even without a viewer. A manual Game Mode cycle restored normal playback for the owner on 70369. Durability unverified.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded separately from PPD-877. No attribution to a renderer, audio library or Music.
+
+- 2026-12-27 · macOS 27.3 (26C62). 70362 showed 932 overload or skipped-cycle messages. 70365 still activated Game Mode despite a false key at the reused path, with 510 timeouts. A category change was reverted before runtime. A new review copy 70368 without Game Mode showed zero, but owner rejected disabling it. Withdrew 70368 and restored the exact original Info.plist.
+- 2026-12-27 · 70369 Game Mode confirmed, no compiler, 3456×2168, idle login pacing. 68 overloads with normal audio, 48 with isolated NoAudio. In the latter Music timed out even with no viewer output client. A separate blank AppKit window with no viewer running and no audio or render loop reproduced 44 Music client timeouts in seven seconds of Game Mode. This rules out a requirement for Rezium in that reproduction. A busy background service was observed but no causality established. Owner paused for restart and OS update.
+- 2026-12-27 · On macOS 27.3.1 (26C91), build 70369, Core Audio reported 264 overloads in the first 60 seconds after automatic activation and zero during the first 60 seconds after the owner turned Game Mode off for about six seconds and back on. macOS confirmed the on state. The owner heard normal Music playback after reactivation. This is a workaround in a single login session, not a confirmed application repair.
+
+- 2026-12-27 · Owner paused this investigation. The 70384 review bundle retains the Games category and LSSupportsGameMode=true. See [issue 197](work/active/issue-197-quit.md).
+
+## PPD-879 — Traditional login icon crosses the viewer menu
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Login layout
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the traditional login panel on local review 70395 shows the menu cutting off the top of the Rezium icon.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The login layout places the 72 point logo 10 points below the top of the window, under the 18 point login menu.
+- Next action: Confirm logo clearance on the owner’s original display and UI scale with 70398 or later. Check Classic and Midnight after restart.
+- Verification: Local review 70398 on cf48d7f3e4. Native Graphite traditional login in a window and full screen showed a complete icon below the menu. Cinematic layout also checked. Studio resources and all three LLUI appearance checks passed.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Owner isolated the clipped top edge with a screenshot. The cinematic login uses a separate centered card. Keep the two layouts independently selectable.
+- 2026-12-27 · Placed the 60 point icon 26 points below the top, leaving 8 points beneath the menu. Retained space for title, tagline and controls. The isolated run shut down cleanly with zero rejected UI batches. Owner confirmation pending.
+
+## PPD-880 — Studio displays only the destination during login
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Login progress view
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot during 70398 Graphite login shows the destination alone without the title, progress, status or Quit.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Graphite login began at 15:48:36 UTC and reached startup completion at 15:48:48. The screenshot at 15:48:40 is within that interval. Observed the same missing controls on Midnight. The first screenshot from the earlier Classic process showed the inherited progress UI.
+- Next action: Confirm sign-in from the live login panel through world readiness, including narrow windows, long messages and Quit.
+- Verification: Local 70416 at bfacaf820e. The native LLUI test loads main_view.xml at 1024×768, 1728×1084 and 800×600. Both Studio themes and Classic pass bounds checks. Studio also checks the logo, percentage and separation from Quit.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the failing signed-in transitions before repair. The themed background was visible. The same build loaded saved Midnight and Graphite after separate restarts.
+- 2026-12-27 · The real LLUI main_view.xml embedded both Studio variants with the title at y = −433, the bar at −347 and Quit at −111 for 1728×1084. LLView::drawChildren rejects all three off-screen rectangles. Classic had on-screen controls. Standalone loading did not reproduce the fault.
+- 2026-12-27 · Set the source rectangle before LLPanel resolves the embedded progress view. Show the real startup milestone percentage. The first Classic check ran before its centering stacks updated. The test now runs the same layout pass as a frame, retaining all original containment checks.
+
+- 2026-12-27 · On the normal Graphite profile in 70416, observed the icon, Signing in, Loading world, 83% track and message directly during login. The session reached STATE_STARTED. Owner acceptance remains open.
+
+## PPD-881 — Studio People rows retain the legacy square portraits
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: People and avatar list
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot from the Graphite Nearby tab shows square portraits, tightly spaced text and actions.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The shared appearance changed the window chrome. Nearby and Friends still use the inherited list row.
+- Next action: Check Nearby, Friends, group and avatar chats with real photos, hover actions, permission icons, speaking indicator, history and composer.
+- Verification: Local 70416 at bfacaf820e. Portrait mesh coverage and winding, row dimensions and theme resources passed. No matched in-world timing or pixel comparison yet.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Registered the discrepancy with the selected design before implementation.
+- 2026-12-27 · Owner reported the same square icons and legacy bands in Conversations, including session list, avatar headers and composer. Verify those users of the shared control too.
+- 2026-12-27 · Studio small avatar and group controls use an antialiased disc. People, conversation list, message headers and composer have larger, aligned rows. Classic retains rectangular images.
+
+## PPD-882 — Studio menu bar still uses the compact legacy layout
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Menu and status bar
+- Discovered: 2026-12-27
+- Original reference: Owner's 15:55 screenshot of the Graphite menu bar compared with the selected design.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The inherited 19 point status strip and compressed actions remain visible in Studio.
+- Next action: Check narrow and full-size menu and status bar, search, wallet button clicks, clock, music and media in world.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Registered the menu and status layout discrepancy before implementation.
+- 2026-12-27 · Set the Studio world menu height to 30 points and center its labels and right-side controls. Keep the pre-login strip independent.
+
+- 2026-12-27 · Observed aligned menus, search, wallet, clock, media and FPS on the live Graphite header at full window width. Narrower sizes and interactions remain open.
+- 2026-12-27 · Reopened after the owner supplied a 70422 Graphite crop. At 2× the 60 pixel bar has 22–23 pixels above the English labels and 20 below the baseline, 16 below the two descenders. Lettering centers by brightness are at y = 31.99–32.95 from the top. Prior full-window review missed this offset. The draw path truncates a line box in logical points before the font adds its descent.
+- 2026-12-27 · Owner's later Search Menus crop shows the magnifier high in its field. The XUI creates an 18 point editor and top-following controls. Studio grows it to 22 after construction. Include both magnifier and clear targets in the header check.
+- 2026-12-27 · Aligned flat capitals and restored both search buttons to the center of the enlarged field. 70433 still used the old press art. Corrected the pressed and disabled bindings. Keyboard and live header review pending.
+- 2026-12-27 · The owner’s 70461 wallet crop shows the currency and shopping button edges nearly touching. Reopened for alignment.
+- 2026-12-27 · Eight points between actions for short, obscured and large balances in the offscreen check. Centered the Shop label and removed text shadows in Studio. The media controls now occupy two slots.
+
+## PPD-883 — Studio friendship toast has a misaligned square portrait
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Friend notifications
+- Discovered: 2026-12-27
+- Original reference: The 15:58 owner image shows the left edge of an 18 point photo 3 points from the toast boundary. Its center is above the status text.
+- Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
+- Next action: Check both directions with actual portraits, long names and the online IM action.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded owner review before repair.
+- 2026-12-27 · Use the supplied name and localized status on separate lines, with an online marker and the shared round portrait.
+- 2026-12-27 · The owner’s 70461 offline toast reserves an empty marker column, shifting the second line away from the name. Reopened for alignment.
+- 2026-12-27 · Set both lines to the same leading inset. Moved the outlined indicator to the portrait edge. Reviewed substitute names and portraits in both Studio palettes.
+
+## PPD-884 — Studio inventory retains the compact inherited folder visuals
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Inventory tree
+- Discovered: 2026-12-27
+- Original reference: The 15:59 owner image shows inherited icons in 21 point rows in Inventory and Received items.
+- Evidence: [Issue 200](work/active/issue-200-studio.md), Graphite 70398.
+- Next action: Check inventory expansion, renaming, shared folders, Inbox, overlays, selection, scrolling and narrow panels.
+- Verification: Local 70416 at bfacaf820e. Inventory and Inbox slot assertions passed. The review bundle contains both palettes of the new icons.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded owner review before repair.
+- 2026-12-27 · Give inventory a 32 point row and 24 point icons. Use distinct open, closed and special folder states with gold artwork on Graphite and blue on Midnight.
+
+## PPD-885 — Nearby chat toast has an unaligned legacy object icon
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Nearby chat notifications
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the bottom-left object message on Graphite 70398.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChatToastPanel hardcodes a two-point inset in reshape and sets the original object sprite after drawing.
+- Next action: Inspect short and grouped chat, objects, links, sender inspection, privacy, wrapping and system messages in world.
+- Verification: Local 70416 at bfacaf820e. Resource tests cover the portrait and text insets. Content-dependent heights remain a live check.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the owner image and source placement before repair.
+- 2026-12-27 · Prepare the sender image before the first paint. Use the speech badge for objects and size the card for a separate sender heading and body when applicable.
+
+## PPD-886 — Stream notifications have empty lines and a misaligned music icon
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Stream metadata toast
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot from Graphite 70398 with two notices for the same station, one lacking any track details.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The generic message adds a blank line and the template places a fixed music icon against the left edge.
+- Next action: Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names.
+- Verification: Local 70416 at bfacaf820e. Real LLUI controls at widths 200, 264 and 312 passed alignment and containment checks with both palettes. No live stream was required for those geometry tests.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the supplied screenshot and the source of the empty line.
+- 2026-12-27 · Use a 40 point music badge, centered station-only text or a station and compact metadata line. Replace the previous Studio popup on change. Preserve the existing station click action and chat preference.
+
+## PPD-887 — Studio Conversations toolbar and portraits look soft on Retina
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio conversation controls and image sizing
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the Conversations window on Graphite 70416 shows visibly soft toolbar and composer glyphs, soft portrait detail and faint older text.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 1680×1124 native crop shows a sharp title with visibly lower definition toolbar symbols. The selected row and chat headers now have round photos. Keep chat content private.
+- Next action: Confirm portraits and historical chat with the owner in both palettes. Compare the same conversation and monitor long text and voice states.
+- Verification: Local review 70422 at fa8bd37b88 passed the 12 focused checks and 152 resource comparisons. Observed the new line icons in the live fullscreen conversation header, rail and composer.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the supplied 70416 crop before repair. The initial visible differences do not establish that the text itself was rendered below drawable resolution.
+
+- 2026-12-27 · Replace 24 low resolution symbols with double-density local artwork. Request physical pixels for small Studio portraits and increase history contrast. No display, font size or world quality overrides.
+
+## PPD-888 — Owner reports lower in-world FPS during Studio review
+
+- Status: investigating
+- Confirmation: reported
+- Owner: Studio review and frame presentation
+- Discovered: 2026-12-27
+- Original reference: Owner reported a significant FPS drop during 70416 after inspecting Conversations.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Both builds reported Graphite, a 3456×1916 starting drawable, 1296×813 initial render resources and interpolation selected. 70416 shows several visible periods near 12–14 original FPS. Previous 70398 had periods near 16–19. The scenes, foreground intervals and launches were not matched. Some periods lack displayed samples when occluded. The direct shell launch has niceness +5 with zsh BG_NICE enabled.
+- Next action: Separate launcher priority, foreground visibility, world workload, UI, presentation and frame generation. Compare controlled open and closed chat periods. See PPD-842 and PPD-876.
+- Verification: The paired owner intervals in 70416 averaged 21.56 displayed FPS with chat open and 21.50 with it closed. Three complete early intervals after relaunching 70422 averaged 30.79. No causal attribution. See the task ledger for collection limits.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Preserve the running ordinary session and its log. No graphics, Game Mode or power changes. AC power, no system thermal or performance warning recorded. No concurrent build during the reported interval.
+- 2026-12-27 · Restoring niceness in the live process was denied. Next launch used the normal priority and reached world entry. The authorized five-second Overview plus Thread Activity trace finalized but the collector flagged its raw limit. Bounded offline exports recovered CPU, thread and GPU layer tables. No per-pass GPU diagnosis or changes to rendering settings.
+
+## PPD-889 — Square legacy sender icon in Studio nearby chat history
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio chat history artwork
+- Discovered: 2026-12-27
+- Original reference: Owner provided a 70422 Graphite crop with square corners around a question mark and a wider screenshot showing the same sender with a round speech badge on a live message.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLFloaterIMNearbyChat::loadHistory can restore a line without a resolved ID as CHAT_SOURCE_UNKNOWN. LLChatHistoryHeader::setup then asks for Unknown_Icon. Studio inherits the small Classic question mark for this path.
+- Next action: Reopen Conversations with nearby history in Studio. Compare restored and live object badges, real portraits and Classic.
+- Verification: Local 70434 at cc8ab50156. Added a failing control for the missing declaration. Both Studio skins resolve the intended badge. Packaged pixel checks and the Metal sidebar test found no filled corners.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the two owner captures and verified the historical and live icon bindings before repair. The unknown sender is distinct from an unresolved inventory item.
+- 2026-12-27 · Map Unknown_Icon in the Studio manifest to the existing speech badge. The Classic mapping, recorded chat and sender classification are unchanged.
+
+## PPD-890 — Studio friend status portrait stays grey while loading
+
+- Status: ready_for_owner
+- Confirmation: reported
+- Owner: Avatar icon controls and UI image lifetime
+- Discovered: 2026-12-27
+- Original reference: Owner observed a grey disc for several seconds before the portrait appeared on a 70422 offline notice. Supplied screenshot shows the later image. Requested reuse across Friends and notifications.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The shared ID map can remember a UUID for 25 hours. Downloadable icons are excluded from permanent UI retention. A hidden control drops its image reference and the texture list can prune unused entries. The owner did not capture a specific eviction or network miss.
+- Next action: Check an initial load, then a repeat friendship notification after closing Friends for at least 30 seconds. Verify profile changes, cache pressure and missing images.
+- Verification: Local 70434 at cc8ab50156. The bounded request index passed reuse, eviction, expiry, pressure, size and shutdown checks. An offscreen Metal test showed the placeholder and then the uploaded image. No live timing claim.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the online/offline notification delay and shared avatar control path before implementation. Distinguish the eventual image from the reported grey interval.
+- 2026-12-27 · Extend idle reuse of small resident icons within the existing texture list. A themed local image covers cold loads. Preserve the existing 25-hour ID cache and asset lifecycle. The reported delay has no confirmed single cause.
+
+## PPD-891 — Rectangular selection behind a round portrait in collapsed Conversations
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Conversation session selection
+- Discovered: 2026-12-27
+- Original reference: Owner's 17:00 Graphite screenshot on 70422 shows a round avatar inside a solid tinted rectangle with a bright square outline in the narrow Conversations sidebar.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLConversationViewSession::draw calls the folder row highlight in both modes. The base control draws a rectangular fill and outline separately from the already circular avatar. The 70430 sender and portrait changes did not address this path.
+- Next action: Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic.
+- Verification: Local 70434 at cc8ab50156. The UI test checks all three icon centers. Offscreen Metal checks at 2× verified an empty gap and no square fill around a pending image, uploaded test portrait and bundled speech badge.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the collapsed conversation selection defect separately from PPD-889 before implementation.
+- 2026-12-27 · Replace collapsed Studio folder highlighting with one tinted image behind the icon. Keep expanded and Classic behavior. Initial private probe missed the icon tint and cleanup. Reran successfully with widget tint and cache teardown.
+
+## PPD-892 — Square Second Life badge in Studio chat
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio chat and notification textures
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 19:21 UTC in Graphite 70434 shows the blue Second Life hand on a dark square next to round portraits.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). System chat uses SL_Logo. System_Notification also references the 25-pixel default square logo. The earlier Unknown_Icon and conversation selection fixes do not affect either binding.
+- Next action: Check a system chat line and a system notice in both Studio palettes in world.
+- Verification: Local 70453 at 1b1e07a6f8. Resource checks and 2× offscreen sampling found visible hand artwork and clear outer corners in both themes.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the system sender path from LLChatHistoryHeader and LLChatItemsContainerCtrl separately from PPD-889 before implementation.
+- 2026-12-27 · Both SL_Logo and System_Notification resolve to the Studio circular hand. Classic still uses its existing assets.
+
+## PPD-893 — Disconnected Studio sign-in controls on wide screens
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio login progress panel
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 19:19 UTC during Graphite 70434 sign-in shows offset branding, widely spaced labels and a detached Quit button.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The login screen at 40 percent now shows the controls missing in PPD-880. The Studio layout pins the 560 point panel and Quit to opposite viewport edges with the message on a different left margin.
+- Next action: Owner checks both the composition and its transition into world, including a message link and Quit.
+- Verification: Local 70453 at 1b1e07a6f8. Native layout tests and offscreen Metal passed in both palettes. Isolated runs reached the destination login screen only. Local 70461 at 15e5fb820a passed 122 native Metal checks per Studio palette, 24 language and theme combinations, 24 selected tests and isolated launch through Quit in both palettes. Controlled sign-in renders only.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the layout report before changes. The owner's login reached STATE_STARTED at 19:19:45 UTC. This observation concerns the composition while waiting.
+- 2026-12-27 · Grouped the controls in a responsive card with a thin track and percentage. Keep the existing destination and collapse empty announcements.
+- 2026-12-27 · Owner rejected the 70453 rectangular sign-in card after testing Studio. The original Graphite concept uses the uninterrupted destination with a lower-edge fade, prominent mark and aligned title, status and meter. Reopened before the next change. The 21:18 UTC owner run was already closed at intake. Retrospective log only.
+- 2026-12-27 · Restored the original Graphite concept using the destination as the surface, an adaptive lower fade and a bottom-centered caption. The 70460 Spanish title exceeded the available width at 320. Adjusted the narrow mark and verified all headings fit. Retired the boxed art.
+
+## PPD-894 — Studio chat lacks separation between controls and conversation groups
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Conversation tab and history
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot of the Graphite 70434 Conversations window at 19:23 UTC shows a toolbar blending into the scene, an indistinct boundary to the history and no rules between speakers.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The toolbar uses transparent resting buttons. Expanded history uses a header for a new group and a separate zero-height widget for consecutive lines. The latter must stay quiet.
+- Next action: Check live and restored group boundaries, compact chat, copy and scroll in world.
+- Verification: Local 70453 at 1b1e07a6f8. Resource checks and offscreen divider and sender contrast probes passed for both palettes with a simplified icon host.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the reference before making changes to the conversation chrome and sender grouping.
+- 2026-12-27 · Added toolbar and composer edges and inset sender group lines in Studio.
+
+## PPD-895 — Sign-in can show 100 percent, then fall back to 99
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Login progress view and startup milestones
+- Discovered: 2026-12-27
+- Original reference: Owner observed a final backward step near Entering world on Studio 70434.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The first real world was submitted for startup epoch 2 at frame 144. LLProgressView logged the fade at 19:19:45 and again at 19:19:47 UTC. The display reported 44 output epochs as EDR headroom moved from 1.2 to 16. The renderer requires the submitted output context to match. A lost match during the fade re-enters the waiting branch, which explicitly resets 100 to 99. The log lacks per-frame UI captures.
+- Next action: Watch an authenticated login during the transition to HDR and check retry.
+- Verification: Local 70453 at 1b1e07a6f8. Sanitized extracted-method test shows 99, 100, 99, 100 before and 99, 100, 100, 100 after in both appearances with intro enabled and disabled.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded before repair. The precache calculation can also exceed 100 percent while the avatar is unavailable, then return to 99 in cleanup. A static authentication percentage accumulates across retries. Neither secondary route is established as the cause of the owner's observed reversal. Teleport uses a different view.
+- 2026-12-27 · Latch progress for sign-in only. Continue to require presentation readiness and retain timeout, retry and logout. Teleport has separate state.
+
+## PPD-896 — People window Friends sort actions appear ineffective
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: People panel and avatar lists
+- Discovered: 2026-12-27
+- Original reference: Owner reports that Sort by Name and Sort by Status have no visible effect on the Friends tab and requests review of the other People actions.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The sort menu declares two People.Friends.ViewSort.Action parameters. The callback registrations exist. Inspect list routing, loaded rows, comparator and settings behavior before attribution.
+- Next action: Check the actual roster under presence and delayed name changes. Leave relationship changes to the owner.
+- Verification: Local 70453 at 1b1e07a6f8. All three themes passed LLUI menu actions, order, checkmarks, visibility and selection rules on controlled data. The Online group could fill the viewport above the sorted All list.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the report during review of the same Studio 70434 People window as PPD-881. The scope includes inherited list behavior.
+- 2026-12-27 · Expanded the review before editing. The Nearby and Recent remove-friend buttons start disabled in panel_people.xml and have no corresponding enable path. Delayed name notifications only sort the exact name comparator. The distance comparator assumes every displayed row still has a position after a roster change.
+- 2026-12-27 · Expose All on an explicit sort. Guard stale positions, refresh filter and sort on name changes and reconnect eligible remove buttons. Hide unsupported bulk actions and refresh nearby colors.
+
+## PPD-897 — Sky weight appears inert in a 10 pm environment
+
+- Status: open
+- Confirmation: reported
+- Owner: Lightbox and native automatic exposure
+- Discovered: 2026-12-27
+- Original reference: Owner reports that changing Sky weight in either direction at 10 pm has no visible effect. Check all five advanced controls and section reset.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The screenshot shows the controls and a small strip of the world. The log lacks main-frame exposure values. A diagnostic for a pass without display ownership does not describe the main frame.
+- Next action: Compare the same view at settled 0 and −1 EV with measured gain and sky coverage. Verify whether the active range explains the original scene.
+- Verification: Local 70453 at 1b1e07a6f8. All five advanced rows and both reset scopes passed. Controlled Metal tests changed gain from 1.4385 to 0.6841 across sky weights in a mixed scene. Neutral held at 8× on dark input at 0, −1 and −2, with a clear response on moderate input.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered during review of 70434. No change to exposure math, defaults or owner settings.
+- 2026-12-27 · Owner also reports little change at compensation −1 or lower with Neutral. The bundled Neutral Look uses a −3 to +4 EV range and Center-weighted. Check Average, Center-weighted and Spot separately from global defaults and with dark and moderate luminance.
+- 2026-12-27 · Described the limit in control help. Exposure math and Look defaults are unchanged. The actual owner frame was not instrumented.
+
+## PPD-898 — Scopes report preserved HDR highlights as blown
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Display-post scope sampling and Scopes floater
+- Discovered: 2026-12-27
+- Original reference: Owner requests verification of the histogram, Crushed and Blown messages and HDR support while grading a poolside night scene.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 70434 log shows active 16× EDR before the screenshot. In an independent Metal control the original scope fragment converts linear float 1, 2, 4 and 8 to 255. A positive 0.0001 becomes 0. The histogram accurately counts those bytes but the old messages cannot establish clipping. A fully saturated primary alone can populate both extremes.
+- Next action: Compare the same bright HDR object and near-black detail in SDR and HDR, including closing and reopening the floater.
+- Verification: Before control at fb7c69f602 passed 15 cases with 15358 assertions including the adverse conversion and all RGB bins. Capture is a diagnostic of the actual sampling shader using controlled inputs, not an attribution of scene lighting. Local 70453 at 1b1e07a6f8. Validated Metal levels 71, 99, 137 and 188 for 1, 2, 4 and 8 at 16×, near-zero and ceiling endpoints, independent RGB bins and an SDR return. Both footer variants fit all three themes at the revised minimum.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Registered before changes. Inherited Alchemy 408fd6c014 scopes use an 8-bit display measurement. Only the native viewer presents extended-linear-sRGB frames.
+- 2026-12-27 · Use sample-specific range and mark reference white. Show per-channel endpoint shares with unambiguous labels. Replaced history on range changes and cleared it on close. Minimum 300 leaves a 20 point gap.
+
+## PPD-899 — Check Neutral night grading controls and dark coat response in HDR
+
+- Status: open
+- Confirmation: reported
+- Owner: Lightbox color grading and exposure
+- Discovered: 2026-12-27
+- Original reference: Owner reports very dark coat, blue and bright sky, weak Shadows lift, darkening toward the right on Black point and asks for a full HDR wiring review. See also PPD-874 and issue 149.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The 19:49:37 HEIC contains nonzero variation in a central 41002 pixel coat patch. This is display evidence only. Upstream 408fd6c014 and pre-retirement 49fa6b4401 colorGradeUtilF.glsl remap black and white before multiplying shadows by up to 1.3. Native grade_display retains those controls and the previously accepted Highlights change.
+- Next action: Check the same sky, coat and Look with the camera fixed, gain established and HDR state recorded. Inspect live eyedropper, file LUT and reference comparison separately.
+- Verification: Local 70453 at 1b1e07a6f8. LLUI exercised 48 settings including wheels and switches, all ten section resets and both exposure reset scopes. Validated Metal grading, curves, LUT, bypass and all seven tone maps in SDR and HDR. CPU model checks passed 110 cases.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Registered from the running 70434 owner review without adjusting their scene, Look, light or profile.
+- 2026-12-27 · Intermediate 70447. Real XUI at 260 points leaves a negative 20 point gap between Layout and Log scale and gives the worst HDR line only 244 of its required 260 points. Correct before owner review.
+- 2026-12-27 · Increasing Black point darkens and can remove detail before Shadows. Nonzero detail remained in the sampled coat area. The screenshot does not establish cause. Kept grading and lighting unchanged.
+
+## PPD-900 — Incomplete water transaction during the 70434 owner session
+
+- Status: open
+- Confirmation: reported
+- Owner: Native world water submission
+- Discovered: 2026-12-27
+- Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
+- Next action: Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report.
+- Verification: Log and source review only. No causal link to the appearance of the coat, the sky or grading.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
+- 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
+
+## PPD-901 — AgX white point offers inactive values and rounds its own default
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Lightbox Look tone mapping controls
+- Discovered: 2026-12-27
+- Original reference: Owner requested checking all grading controls under SDR and HDR.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). Both native pipeline.cpp and Alchemy 408fd6c014 clamp the AgX white setting to at least 2. The Look slider starts at 1. Its one decimal step displays the reset value as 16.3 while the setting is 16.29.
+- Next action: Check AgX white point, reset and operator switching with a saved Look.
+- Verification: Intermediate 70450 LLUI fixture failed the reset comparison on this one of 33 Look rows. Local 70453 at 1b1e07a6f8. The white slider and setting now both read 16.29 after reset on all three themes. In SDR and EDR the GPU test found images equal at 1 and 2, distinct at 2 and 3.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded before changing the control. This is separate from Neutral automatic exposure.
+- 2026-12-27 · Match the native and inherited minimum of 2. Use hundredths for the reset value and keep presets unchanged.
+
+## PPD-902 — Studio reuses the sign-in heading during logout
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Studio progress view
+- Discovered: 2026-12-27
+- Original reference: Review of all sign-in caption states after the 70453 composition was rejected.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). LLAppViewer uses setShowProgress, setProgressPercent and setProgressString at shutdown. LLViewerWindow forwards these to the same progress view. Its Studio title was set once to Signing in.
+- Next action: Confirm the title during a live shutdown and subsequent sign-in.
+- Verification: Local 70461 LLUI checks with extracted setText, real captions and simulated Quit state passed 12 languages and both themes. Isolated runs ended before authentication.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded before changing the heading. The sign-in completion gate is independent of shutdown progress.
+- 2026-12-27 · Reused the application title for shutdown and restored the sign-in title on a fresh attempt. No changes to cancellation or progress gates.
+
+## PPD-903 — Parcel music button starts nearby media and duplicates shared streams
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Codex integrator
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70461. A parcel with a shared music and media URL plays twice when the status bar triangle is pressed.
+- Evidence: [Issue 200](work/active/issue-200-studio.md). PPD-009 changed the indicator. LLStatusBar::onClickMediaToggle still calls setAllMediaPaused.
+- Next action: Listen on the owner parcel and check a different video, pause and retry, permissions, crossing and empty music state.
+- Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Registered before repair. The older session also had CEF tab recovery warnings. No causal connection established.
+- 2026-12-27 · Separate notes and media controls. Shared parcel URLs transfer on explicit selection and do not get a second automatic player. ASan/UBSan routing checks passed. The native audio suite passed against loopback. Authenticated playback is pending.
+
+## PPD-904 — Studio Conversations mixes toolbar, selection and compact rail styles
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Conversations layout
+- Discovered: 2026-12-27
+- Original reference: The 70469 owner screenshots show a separate raised control strip, rectangular outlined selection, mismatched nearby icon, offset expand button and ellipsized title in the narrow rail. See PPD-881, 887, 891 and 894.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Check both collapse orders, restore, drag, detach, keyboard navigation, mute, hover, selection and Nearby in world.
+- Verification: Local 70475. Private native LLUI fixture checked the two themes at minimum and wider pane widths and the compact toggle. Actual floater interactions still pending.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the owner review before implementation.
+- 2026-12-27 · Studio uses the People surfaces in list mode, a matching 25-point toolbar, and a centered sidebar control and close button in the narrow strip. The first fixture lacked registration for the menu button. Linking its native type corrected the fixture.
+
+## PPD-905 — Unread conversations need a distinct persistent portrait indicator
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Conversation notifications
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 requests an animated tracing ring on each unread sender. The selected and flashing sessions currently share a highlight path.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Check simultaneous IMs, mentions, suppression, Nearby alerts and focus in the live viewer. Compare Reduce Motion and Classic.
+- Verification: Local 70475. The native Metal fixture drew 192 simulated frames. An isolated ASan and UBSan check exercised the production methods against substitute session data.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the owner review before implementation.
+- 2026-12-27 · The participant unread count drives the ring and dot. The trace follows the notification policy. The focused conversation clears independently. Nearby uses its own alert events.
+
+## PPD-906 — Studio profiles lack visual hierarchy
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Profile
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed a square photo, exposed key, large outlined read-only bio and oversized empty group table.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Compare own, friend and public profiles, links, group visibility, photo click, tabs, editing and window restoration in world. Compare Classic.
+- Verification: Review 70486. Both Studio palettes were exercised in the native 2× offscreen fixture with sample bindings, six tabs, friend and self controls and three widths. Real account review remains open.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The private design presents identity and actions together, with a readable bio, copyable key and a smaller empty state. No viewer profile change.
+- 2026-12-28 · The owner approved both mockups. Added persistent identity and actions, two-column Bio and Details, compact groups, copy and edit controls and a separate standalone layout to keep directory search intact.
+
+## PPD-907 — Studio Places history crowds labels and actions
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Places
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed low resolution globes, timestamps crowded by place names and inline buttons, and rectangular selection.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Review saved places, filtering, sort changes and disclosure groups, inventory drag and drop, details, Map and Teleport with actual destinations.
+- Verification: Review 70486. Resource checks, 2× sample rows, control geometry and a synthetic order test passed. Live destinations and folder operations need owner review.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The private design pairs each destination with its region, keeps the time separate and anchors Map and Teleport below the list. No viewer Places change.
+- 2026-12-28 · Approved design implemented with a shared search and tab strip, selection-aware footer, rounded rows, separate region and time, inventory badges and stable A–Z ordering. Clear visit history keeps its confirmation in the menu.
+
+## PPD-908 — Teleport history in chat uses the old low resolution pin
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Chat history
+- Discovered: 2026-12-27
+- Original reference: Owner review of 70469 showed an unframed, blurred pin beside visited destinations and a long name crowded against the time.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world.
+- Verification: Local 70475. A private native fixture checked three widths and four time formats in each palette. The time stayed centered with 14 points of clearance.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
+- 2026-12-27 · The chat header reused Command_Destinations_Icon. Studio now binds its own 64-pixel circular marker in the 32-point slot. The initial fixture used mismatched readback dimensions. Both palettes passed after matching its target size.
+
+## PPD-909 — Other avatar attachment menu creates a dummy mute control
+
+- Status: open
+- Confirmation: reported
+- Owner: Avatar attachment context menu
+- Discovered: 2026-12-27
+- Original reference: During private 70469 log review at 23:09:31 UTC, LLView::getChild warned that it created a dummy Avatar Mute control in Avatar Attachment Pie. No owner report of a failed block.
+- Evidence: [Menu lookup](../../indra/newview/lltoolpie.cpp) line 2198 and [nested menu](../../indra/newview/skins/default/xui/en/menu_attachment_other.xml) line 181. The command is below Avatar Attachment Manage.
+- Next action: Verify the resolved submenu and its label for muted and unmuted avatars, including Classic. Keep separate from the Studio profile design.
+- Verification: Log and source observation only. The session was not used to change any mute state.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-27 · Recorded while following the older owner session during Studio 70475 verification. No menu behavior was changed.
+
+## PPD-910 — Studio chat ends against the composer divider
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Chat history
+- Discovered: 2026-12-27
+- Original reference: Owner screenshot at 23:17:06 on Studio 70469 shows the last wrapped line of an IM nearly touching the bottom rule. See PPD-894.
+- Evidence: [Issue 200](work/active/issue-200-studio.md).
+- Next action: Check live wrapped messages, unread banner and copy in Conversations and nearby chat.
+- Verification: Review 70486. The 2× editor fixture scrolled to the end of a long wrapped transcript in both palettes, retained every character and left a ten-point bottom inset.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the private screenshot report before repair.
+- 2026-12-28 · Studio moves the read-only transcript viewport above the fixed divider. Its overlay follows the same bounds. Classic defaults to no extra inset.
+
+## PPD-911 — Profile photo detail omits texture upload information
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Profile photo preview
+- Discovered: 2026-12-27
+- Original reference: Owner requests full profile image on portrait click with uploader and upload date when available in the Studio design (PPD-906).
+- Evidence: [Issue 200](work/active/issue-200-studio.md). The existing profile photo click opens LLFloaterProfileTexture. The regular texture preview reads uploader and date from optional JPEG 2000 comments.
+- Next action: Check ordinary and missing metadata, restricted names, changing photos, caching, self and friend profiles.
+- Verification: Review 70486. Synthetic texture comments, UTC dates, extreme aspect ratios and narrow footer geometry checked. The uploader cache and actual profile assets need live verification.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-27 · Recorded the request before changing the profile photo preview.
+- 2026-12-28 · Studio fits the complete photo inside a resizable window and uses the texture uploader and upload date where available. Omitted metadata is never inferred from the resident.
+
+## PPD-912 — Timed-out CEF surface sends retain a frame and a destination right
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: macOS accelerated browser paint transfer
+- Discovered: 2026-12-28
+- Original reference: Owner reported repeated macOS memory alerts around 47 GB and requested overnight observation of a stationary session. Previous work includes PPD-656 and issue 191.
+- Evidence: [Issue 201](work/active/issue-201-memory.md). The 70486 browser host grew by roughly 2 GB per minute. A local page in the same helper reproduced retained frames on a full queue. The original sender dropped its own surface right on MACH_SEND_TIMED_OUT but left the two returned message rights alive.
+- Next action: Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit.
+- Verification: Regression covers both returned references. The 70492 daemon returned to one frame-sized allocation after each of three stalls. Multi-tab resumption and closure, Metal browser tests and isolated login startup passed. The exact original tab remains unknown.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from live process observations and an isolated helper reproduction before testing a correction. The available owner logs do not identify which historical alert involved this path.
+- 2026-12-28 · The full queue reproduced the owner helper's rising count of frame-sized objects. An isolated timeout cleanup restored the count to one after reception resumed. No installed fix. The issue-only base lacks pending PPD-877 through PPD-911, so this combined tree remains the single register.
+- 2026-12-28 · The macOS kernel identified a low-swap kill of the CEF host at 02:17:58.937 UTC after 222.10 GB peak footprint. The viewer remained alive. Nine tabs scheduled recovery. The prior 70469 low-swap report identifies the byte-identical helper as its largest process. See the issue 201 notes for limits.
+- 2026-12-28 · Owner quit at 08:51. Log retained through stopped with the final file verified. The main process stayed within 17.95–19.47 GB in 2,848 measurements. No active replacement host appeared in 390 subsequent child censuses. PPD remains open for production repair.
+- 2026-12-28 · Local 70492 keeps accelerated paint enabled and releases both returned rights on failed delivery. The original eight-second stall left 68 frame-sized objects after resumption. The repair left one. See issue 201 notes for the longer controlled run, negative controls and separate PPD-847 GPU failures. Owner verification remains open.
+- 2026-12-28 · The owner authorized pushing and merging the combined 70492 code and starting the public alpha workflow. Keep real-session verification open. See the [integration notes](work/active/issue-201-memory.md).

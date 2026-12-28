@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel name="instant_message" width="300" height="180" follows="all" layout="topleft">
+    <avatar_icon name="avatar_icon" follows="left|top" left="12" top="11"
+                 width="34" height="34" default_icon_name="Generic_Person" mouse_opaque="true" />
+    <text_chat name="msg_text" top="10" left="58" right="-14" height="160" use_color="true"
+               text_color="StudioInk" word_wrap="true" mouse_opaque="true" parse_highlights="true" valign="top" />
+</panel>

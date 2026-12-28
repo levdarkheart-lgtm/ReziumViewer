@@ -15,6 +15,7 @@ target_sources(
   PUBLIC
     FILE_SET HEADERS
       FILES
+        llcefsurfacemessage.h
         llpluginclassmedia.h
         llpluginclassmediaowner.h
         llplugininstance.h
@@ -30,6 +31,11 @@ target_link_libraries(llplugin PRIVATE al::flags PUBLIC llcommon llmath llmessag
 target_precompile_headers(llplugin REUSE_FROM llprecompiled)
 
 if(AL_BUILD_TESTS AND DARWIN)
+  add_executable(llcef_surface_message_test tests/llcef_surface_message_test.cpp)
+  target_link_libraries(llcef_surface_message_test PRIVATE al::flags)
+  add_test(NAME "llplugin/cef_surface_message" COMMAND llcef_surface_message_test)
+  set_tests_properties("llplugin/cef_surface_message" PROPERTIES TIMEOUT 20 LABELS "llplugin")
+
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   set(shutdown_handshake_source "${CMAKE_CURRENT_BINARY_DIR}/llplugin_shutdown_handshake_generated.cpp")
   add_custom_command(OUTPUT "${shutdown_handshake_source}"

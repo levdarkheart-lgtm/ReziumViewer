@@ -9,6 +9,19 @@
   bg_opaque_color="DkGrayLogin"
   background_opaque="true"
   width="1024">
+  <panel.string name="hot">Hot Spots</panel.string>
+  <panel.string name="new">New</panel.string>
+  <panel.string name="featured">Featured</panel.string>
+  <panel.string name="events">Events ↗</panel.string>
+  <panel.string name="status">Status ↗</panel.string>
+  <panel.string name="online">[COUNT] online in Second Life</panel.string>
+  <panel.string name="offline_count">Online count unavailable</panel.string>
+  <panel.string name="one_person">1 person</panel.string>
+  <panel.string name="people">[COUNT] people</panel.string>
+  <panel.string name="unknown_count">Count unavailable</panel.string>
+  <panel.string name="loading">Finding destinations…</panel.string>
+  <panel.string name="no_results">No destinations. Choose a tab to retry.</panel.string>
+  <panel.string name="visit">Log in and visit   →</panel.string>
   <panel.string
     name="forgot_password_url">
     http://secondlife.com/account/request.php
@@ -106,21 +119,22 @@
          background_visible="true"
          bg_opaque_color="PanelDark"
          background_opaque="true">
+          <!-- Keep the mark below the 18 point login menu, including at 2x. -->
           <icon
-           height="72"
-           width="72"
+           height="60"
+           width="60"
            image_name="ReziumViewer128"
            layout="topleft"
            follows="left|top"
-           left="114"
-           top="10"
+           left="120"
+           top="26"
            name="rezium_logo" />
           <text
            name="rezium_title"
            layout="topleft"
            follows="left|top"
            left="10"
-           top="83"
+           top="88"
            width="280"
            height="25"
            halign="center"
@@ -133,12 +147,12 @@
            layout="topleft"
            follows="left|top"
            left="6"
-           top="110"
+           top="116"
            width="288"
            height="18"
            halign="center"
            font="SansSerifSmall"
-           text_color="0.40 0.81 1.0 1.0"
+           text_color="LoginTagline"
            value="Forged in Metal. Built for Apple silicon." />
           <icon
            left="40"
@@ -334,8 +348,8 @@
                   pad_bottom="1"
                   pad_left="10"
                   font="SansSerifLarge"
-                  label_color="Black"
-                  label_color_selected="Black"
+                  label_color="LoginGridLabel"
+                  label_color_selected="LoginGridLabel"
                   draw_focus_border="false"
                   image_overlay="ComboButton_Arrow"
                   image_overlay_right_delta="10"
@@ -359,8 +373,8 @@
                image_pressed="PushButton_Login_Pressed"
                image_hover_unselected="PushButton_Login_Over"
                label="Log in"
-               label_color="Black"
-               label_color_disabled="Black"
+               label_color="LoginActionLabel"
+               label_color_disabled="LoginActionLabel"
                font="SansSerifLarge"
                font.style="BOLD"
                name="connect_btn"

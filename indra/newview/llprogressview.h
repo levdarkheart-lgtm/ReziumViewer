@@ -27,11 +27,13 @@
 #ifndef LL_LLPROGRESSVIEW_H
 #define LL_LLPROGRESSVIEW_H
 
+#include "alsigninprogress.h"
 #include "llpanel.h"
 #include "llmediactrl.h"
 #include "llframetimer.h"
 #include "llevents.h"
 
+class ALSignInLayout;
 class LLImageRaw;
 class LLButton;
 class LLProgressBar;
@@ -55,6 +57,7 @@ public:
 
     /*virtual*/ void draw() override;
     void drawStartTexture(F32 alpha);
+    void reshape(S32 width, S32 height, bool called_from_parent = true) override;
 
     /*virtual*/ bool handleHover(S32 x, S32 y, MASK mask) override;
     /*virtual*/ bool handleKeyHere(KEY key, MASK mask) override;
@@ -87,6 +90,10 @@ public:
 protected:
     void requestFadeToWorld();
     void updateWorldReadiness();
+    std::unique_ptr<ALSignInLayout> mSignInLayout;
+    LLUIImagePtr mBackdrop;
+    LLUIImagePtr mScrim;
+    ALLogin::SignInProgress mSignInProgress;
     bool mWaitingForWorld = false;
     bool mWorldWaitWarning = false;
     LLFrameTimer mWorldWaitTimer;

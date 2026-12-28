@@ -29,6 +29,14 @@
 
 // project includes
 #include "alparamfingerprint.h"
+#include "alstudio.h"
+#include "almenulabel.h"
+#include "alsigninlayout.h"
+#include "alportrait.h"
+#include "alrecentportraits.h"
+#include "alretinaicon.h"
+#include "lllayoutstack.h"
+#include "llsearcheditor.h"
 #include "alxuischema.h"
 #include "llwidgetreg.h"
 
@@ -40,8 +48,10 @@
 #include "llfloater.h"
 #include "llfontfreetype.h"
 #include "llfontgl.h"
+#include "llfontregistry.h"
 #include "lltexture.h"
 #include "lltransutil.h"
+#include "lltrans.h"
 #include "llui.h"
 #include "lluictrlfactory.h"
 
@@ -134,12 +144,12 @@ public:
 };
 TestImageProvider gTestImageProvider;
 
-void init_llui()
+void init_llui(const std::string& skin)
 {
     // Font lookup needs directory support
     const char* newview_path = LLUI_LIBTEST_APP_RO_DIR;
     gDirUtilp->initAppDirs("SecondLife", newview_path);
-    gDirUtilp->setSkinFolder("default", "en");
+    gDirUtilp->setSkinFolder(skin, "en");
 
     // colors are no longer stored in a LLControlGroup file
     LLUIColorTable::instance().loadFromSettings();
@@ -178,7 +188,7 @@ void init_llui()
     // otherwise it crashes.
     LLFontGL::initClass(96.f, 1.f, 1.f,
                         gDirUtilp->getAppRODataDir(),
-                        LLSD(),     // no font overrides in libtest
+                        ALViewerTheme::fontOverrides(LLSD()),
                         false );    // don't create gl textures
 
     LLFloaterView::Params fvparams;
@@ -263,6 +273,274 @@ namespace
     }
 }
 
+static int checkAppearance(const std::string& theme)
+{
+    const bool studio = ALViewerTheme::isStudio(theme);
+    const auto layout = studio ? ALViewerTheme::graphite : ALViewerTheme::classic;
+    const auto& base = gDirUtilp->getSkinBaseDir();
+    bool success = true;
+    const auto expect = [&](bool ok, const std::string& item)
+    {
+        if (!ok) std::cerr << theme << " failed " << item << '\n';
+        success &= ok;
+    };
+    expect(LLTrans::getString("LoginPrecaching") ==
+           (studio ? "Preparing your world…" : "Loading world..."), "theme-specific loading text");
+    expect(LLTrans::getString("Quit") == "Quit", "inherited sign-in actions");
+    expect(studio == ALViewerTheme::active(), "active skin");
+    expect(ALViewerTheme::selection(studio, theme == ALViewerTheme::midnight) == theme, "picker");
+    for (const char* path : {"widgets/floater.xml", "widgets/button.xml", "panel_chat_header.xml",
+                             "panel_progress.xml", "floater_al_progress_view.xml"})
+    {
+        expect(gDirUtilp->findSkinnedFilename(LLDir::XUI, path) ==
+               gDirUtilp->add(base, layout, "xui", "en", path), path);
+    }
+    if (studio)
+    {
+        const auto& colors = LLUIColorTable::instance();
+        const auto accent = colors.getColor("StudioAccent").get();
+        expect((accent.mV[VBLUE] > accent.mV[VGREEN]) == (theme == ALViewerTheme::midnight), "palette");
+        expect(colors.getColor("EmphasisColor").get() == accent, "inherited accent");
+        expect(colors.getColor("LoginTagline").get() == accent, "login accent");
+        expect(colors.getColor("LoginActionLabel").get() == colors.getColor("StudioOnAccent").get(),
+               "login button contrast");
+        expect(colors.getColor("PreferenceResponseBackground").get() == colors.getColor("StudioInput").get(),
+               "response editor background");
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/window.png") ==
+               gDirUtilp->add(base, theme, "textures", "chrome/window.png"), "palette surface");
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/bearing.png") ==
+               gDirUtilp->add(base, layout, "textures", "chrome/bearing.png"), "shared bearing");
+    }
+
+    LLSD custom;
+    custom["SansSerifBase"] = "Inter";
+    expect(ALViewerTheme::fontOverrides(custom)["SansSerifBase"].asString() == "Inter", "explicit face");
+    const auto& params = LLUICtrlFactory::getDefaultParams<LLFloater>();
+    const LLFontGL* title = params.header_font;
+    expect(title && title->getLineHeight() <= params.header_height(), "title height");
+    if (title)
+    {
+        const auto info = title->getFontDesc().normalize();
+        std::cout << theme << " window title " << info.getName() << ' ' << info.getSize()
+                  << " style " << int(info.getStyle()) << " padding " << params.header_vpad() << '\n';
+        expect(info.getName() == "SansSerif" && info.getSize() == (studio ? "Medium" : "Small") &&
+               info.getStyle() == (studio ? LLFontGL::BOLD : 0), "window title");
+        expect(params.header_vpad() == (studio ? 4 : 5), "title padding");
+    }
+    for (auto* face : {LLFontGL::getFontSansSerif(), LLFontGL::getFontSansSerifBold()})
+    {
+        const std::string name = face && face->getFontFreetype() ? face->getFontFreetype()->getName() : "";
+        std::cout << theme << " UI face " << name << '\n';
+        expect(!name.empty() && name.ends_with("SFNS.ttf") == studio, "system font selection");
+    }
+    // Load through the real filename reference. Building panel_progress.xml
+    // directly skips the parent layout pass that positions its children.
+    struct MainPanel : LLPanel { MainPanel() : LLPanel() {} };
+    LLFloater::initClass();
+    MainPanel root;
+    if (!root.buildFromFile("main_view.xml")) return 1;
+    auto* progress = root.findChildView("progress_view");
+    if (!progress) return 1;
+    progress->setVisible(true);
+    auto* card = progress->findChildView("panel4");
+    if (!card) return 1;
+    auto layout_card = studio ? std::make_unique<ALSignInLayout>(*card) : nullptr;
+    for (auto size : {LLCoordGL(1024, 768), LLCoordGL(1728, 1084), LLCoordGL(800, 600),
+                      LLCoordGL(3440, 1440), LLCoordGL(400, 440), LLCoordGL(320, 440), LLCoordGL(1024, 768)})
+    {
+        if (!studio && size.mX < 800) continue;
+        root.reshape(size.mX, size.mY);
+        if (studio)
+        {
+            card->getChild<LLTextBox>("progress_text")->setValue("Requesting region capabilities…");
+            card->getChild<LLTextBox>("message_text")->setValue("Welcome back");
+            layout_card->arrange(size.mX, size.mY);
+        }
+        // Classic centers its progress panel with nested stacks. Mirror
+        // the frame layout pass before inspecting child screen positions.
+        LLLayoutStack::updateClass();
+        const LLRect bounds = progress->calcScreenRect();
+        const auto checkControl = [&](const char* name)
+        {
+            auto* control = progress->findChildView(name);
+            expect(control && control->isInVisibleChain() &&
+                   control->getRect().notEmpty() && bounds.contains(control->calcScreenRect()),
+                   std::string("embedded sign-in ") + name);
+        };
+        for (auto name : {"title_text", "login_progress_bar", "progress_text", "message_text", "cancel_btn"})
+            checkControl(name);
+        if (studio)
+        {
+            checkControl("brand");
+            checkControl("login_percent");
+            const auto rect = [card](const char* name) { return card->getChildView(name)->calcScreenRect(); };
+            auto* status = card->getChild<LLTextBox>("progress_text");
+            auto* message = card->getChild<LLTextBox>("message_text");
+            const auto verify = [&]()
+            {
+                const auto group = card->calcScreenRect();
+                expect(bounds.contains(group) && std::abs(bounds.getCenterX() - group.getCenterX()) <= 1,
+                       "centered sign-in controls");
+                for (auto name : {"brand", "title_text", "progress_text", "login_progress_bar", "login_percent", "cancel_btn"})
+                    expect(group.contains(rect(name)), std::string("inside sign-in panel ") + name);
+                expect(group.mTop < bounds.mBottom + bounds.getHeight() / 2 || size.mX < 800,
+                       "caption stays below the destination");
+                expect(rect("title_text").getWidth() >= 224, "localized heading width");
+                expect(rect("brand").mRight < rect("title_text").mLeft &&
+                       rect("title_text").mLeft == rect("progress_text").mLeft &&
+                       rect("title_text").mBottom > rect("progress_text").mTop, "aligned sign-in heading");
+                expect(rect("meter").mRight < rect("cancel_btn").mLeft &&
+                       rect("meter").getCenterY() == rect("cancel_btn").getCenterY(),
+                       "Quit shares the progress baseline");
+                expect(rect("meter").mLeft == (group.getWidth() < 560 ?
+                       group.mLeft : rect("progress_text").mLeft), "adaptive meter");
+                expect(rect("login_progress_bar").getCenterY() == rect("login_percent").getCenterY() &&
+                       rect("login_progress_bar").mRight < rect("login_percent").mLeft, "aligned percentage");
+                expect(rect("progress_text").mBottom > rect("meter").mTop &&
+                       rect("progress_text").getHeight() >= status->getTextPixelHeight(), "wrapped status");
+                if (!message->getText().empty())
+                {
+                    expect(group.contains(rect("message_text")) && rect("message_text").mTop < rect("meter").mBottom &&
+                           rect("message_text").getHeight() >= message->getTextPixelHeight(), "wrapped announcement");
+                }
+            };
+            verify();
+            const auto original = card->getRect();
+            const auto label = status->getRect();
+            const auto baseline = rect("meter").getCenterY();
+            status->setValue("The world is taking longer than expected. You can wait, or quit and try again.");
+            message->setValue("Announcement with multiple lines of text that need to wrap in a narrow window.\nSecond line.\nThird line.");
+            layout_card->arrange(size.mX, size.mY);
+            verify();
+            expect(card->getRect().getHeight() > original.getHeight(), "sign-in grows with text");
+            message->setValue("");
+            layout_card->arrange(size.mX, size.mY);
+            verify();
+            expect(!message->isInVisibleChain(), "empty announcement collapses");
+            status->setValue("Requesting region capabilities…");
+            layout_card->arrange(size.mX, size.mY);
+            expect(rect("meter").getCenterY() == baseline, "announcement preserves baseline");
+            message->setValue("Welcome back");
+            layout_card->arrange(size.mX, size.mY);
+            expect(card->getRect() == original && status->getRect() == label, "sign-in restores without drift");
+        }
+    }
+    if (studio)
+    {
+        MainPanel header;
+        if (!header.buildFromFile("panel_status_bar.xml")) return 1;
+        auto* field = header.findChild<LLSearchEditor>("search_menu_edit");
+        if (!field) return 1;
+        for (const S32 width : {164, 110})
+        {
+            field->reshape(width, 22);
+            field->layoutMenuSearch();
+            const auto glass = field->getChild<LLButton>("search button")->getRect();
+            const auto clear = field->getChild<LLButton>("clear button")->getRect();
+            S32 left = 0, right = 0;
+            field->getChild<LLLineEditor>("filter edit box")->getTextPadding(&left, &right);
+            expect(glass.getCenterY() == 11 && clear.getCenterY() == 11 &&
+                   glass.mLeft == width - clear.mRight && left >= glass.mRight + 4 &&
+                   width - right <= clear.mLeft - 4, "menu search alignment");
+        }
+        MainPanel toast;
+        if (!toast.buildFromFile("panel_stream_info_toast.xml")) return 1;
+        auto* badge = toast.findChildView("music_icon");
+        auto* station = toast.findChildView("message");
+        auto* detail = toast.findChildView("stream_details");
+        if (!badge || !station || !detail) return 1;
+        for (auto width : {264, 312, 200})
+        {
+            toast.reshape(width, toast.getRect().getHeight());
+            const auto icon = badge->getRect();
+            const auto title = station->getRect();
+            const auto info = detail->getRect();
+            expect(icon.getWidth() == icon.getHeight() && icon.mLeft == 12 &&
+                   icon.getCenterY() == toast.getLocalRect().getCenterY(), "stream badge alignment");
+            expect(title.mLeft == info.mLeft && title.mLeft == icon.mRight + 12 &&
+                   title.mRight == width - 12 && info.mRight == title.mRight &&
+                   title.mBottom >= info.mTop && title.mTop == icon.mTop &&
+                   std::abs(info.mBottom - icon.mBottom) <= 1, "stream text alignment");
+        }
+    }
+    // A clipped local image uses its source pixels for sampling but
+    // reports the logical icon dimensions to overlay and layout code.
+    ALRetinaIcon glyph(std::string("test"), new TestTexture);
+    glyph.setClipRegion(LLRectf(0.f, .75f, 1.f, 0.f));
+    expect(glyph.getWidth() == 8 && glyph.getHeight() == 6 &&
+           glyph.getImage()->getWidth(0) == 16 && glyph.getImage()->getHeight(0) == 16, "Retina icon size");
+    expect(ALRetinaIcon::matches("file:///skins/studio/textures/chrome/face@2x.png") &&
+           !ALRetinaIcon::matches("file:///skins/studio/textures/chrome/face.png") &&
+           !ALRetinaIcon::matches("file:///icons/face@2x.png") &&
+           !ALRetinaIcon::matches("https://example.invalid/textures/chrome/face@2x.png"), "Retina icon scope");
+    expect(ALPortrait::pixels(32, 1.f) == 32 && ALPortrait::pixels(30, 2.f) == 60 &&
+           ALPortrait::pixels(32, 2.f) == 64 && ALPortrait::pixels(40, 2.f) == 80 &&
+           ALPortrait::pixels(64, 3.f) == 128, "portrait backing pixel budget");
+    ALPortrait::Recent recent;
+    const auto first = LLUUID::generateNewID();
+    const auto second = LLUUID::generateNewID();
+    expect(!recent.keep(first, 80, 80, 31.f, false), "unrequested photo");
+    recent.requested(first);
+    recent.requested(second);
+    for (size_t i = 2; i < ALPortrait::Recent::capacity; ++i)
+    {
+        recent.requested(LLUUID::generateNewID());
+    }
+    recent.requested(first);
+    recent.requested(LLUUID::null);
+    expect(recent.keep(second, 80, 80, 31.f, false), "repeat and null use no extra slot");
+    recent.requested(LLUUID::generateNewID());
+    expect(recent.keep(first, 128, 128, 599.f, false) &&
+           !recent.keep(second, 80, 80, 31.f, false), "least recently requested photo evicted");
+    expect(!recent.keep(first, 80, 80, 600.f, false) &&
+           !recent.keep(first, 80, 80, 31.f, true) &&
+           !recent.keep(first, 0, 80, 31.f, false) &&
+           !recent.keep(first, 80, 129, 31.f, false), "idle, pressure and size limits");
+    recent.clear();
+    expect(!recent.keep(first, 80, 80, 31.f, false), "portrait cache shutdown");
+    // All wedges face the same way, the core covers a disc, and the
+    // antialias fringe ends in transparent vertices at unit radius.
+    const auto& mesh = ALPortrait::triangles();
+    float area = 0.f;
+    for (size_t i = 0; i < mesh.size(); i += 3)
+    {
+        const auto xy = [](const ALPortrait::Point& v)
+        {
+            const float scale = v.outer ? 1.f : .95f;
+            return LLVector2(v.x * scale, v.y * scale);
+        };
+        auto a = xy(mesh[i]), b = xy(mesh[i + 1]), c = xy(mesh[i + 2]);
+        float twice = (b.mV[0] - a.mV[0]) * (c.mV[1] - a.mV[1]) -
+                      (b.mV[1] - a.mV[1]) * (c.mV[0] - a.mV[0]);
+        expect(twice > 0.f, "portrait triangles");
+        area += .5f * twice;
+    }
+    expect(area > 3.11f && area < 3.15f, "portrait coverage");
+    // A long bilingual title and a dynamic name must never be case-folded.
+    expect(ALViewerTheme::heading("PREFERENCES") == "Preferences" &&
+           ALViewerTheme::heading("[NAME]") == "[NAME]" &&
+           ALViewerTheme::heading("ABC 日本語") == "ABC 日本語", "English title casing");
+    if (studio)
+    {
+        expect(gDirUtilp->findSkinnedFilename(LLDir::TEXTURES, "chrome/sender.png") ==
+               gDirUtilp->add(base, theme, "textures", "chrome/sender.png"), "sender badge");
+        // Exercise the same cached label across scale changes. Compare a
+        // different flat capital from the one used to measure the font.
+        ALMenuLabelMetrics menu;
+        for (const F32 scale : {1.f, 1.5f, 2.f, 2.5f, 1.f})
+        {
+            LLFontGL::initClass(96.f, scale, scale, gDirUtilp->getAppRODataDir(),
+                                ALViewerTheme::fontOverrides(LLSD()), false);
+            const auto* font = LLFontGL::getFontSansSerif();
+            const S32 bottom = ll_round(menu.baseline(*font, 30) * scale);
+            const auto* cap = font->getFontFreetype()->getGlyphInfo('M', EFontGlyphType::Unspecified);
+            expect(cap && std::abs(ll_round(30.f * scale) - cap->mYBearing - 2 * bottom) <= 1,
+                   "world menu cap margins");
+        }
+    }
+    return success ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
     // Must init LLError for llerrs to actually cause errors.
@@ -271,7 +549,13 @@ int main(int argc, char** argv)
     // anything this program actually prints.
     LLError::setDefaultLevel(LLError::LEVEL_WARN);
 
-    init_llui();
+    // Widget templates and fonts are cached per process. Exercise each
+    // installed appearance in a fresh process, just as on viewer restart.
+    const bool check = argc == 3 && std::string_view(argv[1]) == "--check-appearance";
+    const std::string theme = check ? argv[2] : ALViewerTheme::classic;
+    if (theme != ALViewerTheme::classic && !ALViewerTheme::isStudio(theme)) return 2;
+    init_llui(theme);
+    if (check) return checkAppearance(theme);
 
     // All of these are off by default so the usual run stays silent.
     //

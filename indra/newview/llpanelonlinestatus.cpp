@@ -27,6 +27,8 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llnotifications.h"
+#include "lliconctrl.h"
+#include "lluicolortable.h"
 #include "llpanelonlinestatus.h"
 #include "llviewercontrol.h" // for gSavedSettings
 
@@ -40,7 +42,24 @@ LLPanelOnlineStatus::LLPanelOnlineStatus(
 
 
     getChild<LLUICtrl>("avatar_icon")->setValue(notification->getPayload()["FROM_ID"]);
-    getChild<LLUICtrl>("message")->setValue(notification->getMessage());
+    auto* message = getChild<LLTextBox>("message");
+    if (auto* status = findChild<LLTextBox>("presence_label"))
+    {
+        // Use the original localized substitutions, including display names
+        // containing punctuation. Never parse the rendered English sentence.
+        const auto& fields = notification->getSubstitutions();
+        message->setValue(fields["NAME"]);
+        status->setValue(fields["STATUS"]);
+        const bool online = notification->getPayload()["respond_on_mousedown"].asBoolean();
+        getChild<LLIconCtrl>("presence")->setColor(LLUIColorTable::instance().getColor(
+            online ? "StudioAccent" : "StudioSecondary"));
+        message->setToolTip(fields["NAME"].asString());
+    }
+    else
+    {
+        message->setValue(notification->getMessage());
+        snapToMessageHeight(message, gSavedSettings.getS32("TipToastMessageLineCount"));
+    }
 
     if (notification->getPayload().has("respond_on_mousedown")
             && notification->getPayload()["respond_on_mousedown"])
@@ -48,8 +67,5 @@ LLPanelOnlineStatus::LLPanelOnlineStatus(
         setMouseDownCallback(boost::bind(&LLNotification::respond,
                 notification, notification->getResponseTemplate()));
     }
-
-    S32 max_line_count =  gSavedSettings.getS32("TipToastMessageLineCount");
-    snapToMessageHeight(getChild<LLTextBox> ("message"), max_line_count);
 
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<strings>
+    <string name="LoginInProgress">接続しています。少々お待ちください。</string>
+    <string name="LoginInProgressNoFrozen">アカウントを確認しています…</string>
+    <string name="LoginPrecaching">ワールドを準備しています…</string>
+    <string name="LoginRequestSeedCapGrant">リージョンへのアクセスをリクエストしています…</string>
+    <string name="LoginWaitingForRegionHandshake">リージョンからの応答を待っています…</string>
+</strings>

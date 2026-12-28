@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<textures version="101">
+  <texture name="Accordion_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Accordion_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Accordion_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Accordion_Selected" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Left_Disabled" file_name="chrome/muted.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Left_Off" file_name="chrome/button.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Left_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Left_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Middle_Disabled" file_name="chrome/muted.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Middle_Off" file_name="chrome/button.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Middle_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Middle_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Right_Disabled" file_name="chrome/muted.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Right_Off" file_name="chrome/button.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Right_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="BreadCrumbBtn_Right_Press" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Checkbox_Slim_On" file_name="chrome/check1.png" preload="true" />
+  <texture name="Checkbox_Slim_Off" file_name="chrome/check0.png" preload="true" />
+  <texture name="Checkbox_Off" file_name="chrome/check0.png" preload="true" />
+  <texture name="Checkbox_Off_Disabled" file_name="chrome/check4.png" preload="true" />
+  <texture name="Checkbox_On" file_name="chrome/check1.png" preload="true" />
+  <texture name="Checkbox_On_Disabled" file_name="chrome/check5.png" preload="true" />
+  <texture name="Checkbox_On_Press" file_name="chrome/check3.png" preload="true" />
+  <texture name="Checkbox_Press" file_name="chrome/check2.png" preload="true" />
+  <texture name="ComboButton_Disabled" file_name="chrome/combo-disabled.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
+  <texture name="ComboButton_Off" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
+  <texture name="ComboButton_On" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
+  <texture name="ComboButton_Selected" file_name="chrome/combo.png" preload="true" scale.left="6" scale.bottom="6" scale.right="16" scale.top="16" />
+  <texture name="DropDown_Disabled" file_name="chrome/drop-disabled.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
+  <texture name="DropDown_Off" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
+  <texture name="DropDown_On" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
+  <texture name="DropDown_Press" file_name="chrome/drop.png" preload="true" scale.left="7" scale.bottom="7" scale.right="33" scale.top="15" />
+  <texture name="Inspector_Background" file_name="chrome/window.png" preload="false" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Volume_Background" file_name="chrome/window.png" preload="false" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="ListItem_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="ListItem_Select" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Off" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login_Pressed" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Login_Over" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Sign_Pressed" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_On" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_On_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Selected_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="PushButton_Selected_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="RadioButton_Disabled" file_name="chrome/radio4.png" preload="true" />
+  <texture name="RadioButton_Off" file_name="chrome/radio0.png" preload="true" />
+  <texture name="RadioButton_On" file_name="chrome/radio1.png" preload="true" />
+  <texture name="RadioButton_On_Disabled" file_name="chrome/radio5.png" preload="true" />
+  <texture name="RadioButton_On_Press" file_name="chrome/radio3.png" preload="true" />
+  <texture name="RadioButton_Press" file_name="chrome/radio2.png" preload="true" />
+  <texture name="SegmentedBtn_Left_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Off" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Selected_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Selected_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Left_Selected_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Middle_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Middle_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Middle_Selected_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Middle_Selected_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Off" file_name="chrome/button.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Over" file_name="chrome/hover.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Selected_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="SegmentedBtn_Right_Selected_Press" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabLeft_Flat_Off" file_name="chrome/separator.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabLeft_Flat_Selected" file_name="chrome/selected.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_First_Flat_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_First_Flat_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TabTop_Last_Flat_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_Last_Flat_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TabTop_Left_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_Left_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TabTop_Middle_Flat_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_Middle_Flat_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TabTop_Middle_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_Middle_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TabTop_Right_Off" file_name="chrome/separator.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TabTop_Right_Selected" file_name="chrome/active-tab.png" preload="false" scale.left="7" scale.bottom="3" scale.right="25" scale.top="20" />
+  <texture name="TaskPanel_Tab_Off" file_name="chrome/button.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TaskPanel_Tab_Selected" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Active" file_name="chrome/focus.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Highlight" file_name="chrome/focus.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Off" file_name="chrome/field.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Search_Active" file_name="chrome/focus.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Search_Disabled" file_name="chrome/muted.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Search_Highlight" file_name="chrome/focus.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="TextField_Search_Off" file_name="chrome/field.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toast_Background" file_name="chrome/inactive.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Toast_Over" file_name="chrome/window.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Toolbar_Left_Off" file_name="chrome/tool.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Left_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Left_Selected" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Middle_Off" file_name="chrome/tool.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Middle_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Middle_Selected" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Right_Off" file_name="chrome/tool.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Right_Over" file_name="chrome/hover.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Toolbar_Right_Selected" file_name="chrome/selected.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="Tooltip" file_name="chrome/window.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Window_Background" file_name="chrome/inactive.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Window_Foreground" file_name="chrome/window.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Window_NoTitle_Background" file_name="chrome/inactive.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="Window_NoTitle_Foreground" file_name="chrome/window.png" preload="true" scale.left="12" scale.bottom="12" scale.right="20" scale.top="20" />
+  <texture name="StudioClose" file_name="chrome/close.png" preload="true" />
+  <texture name="StudioCloseHover" file_name="chrome/close-hover.png" preload="true" />
+  <texture name="StudioCollapse" file_name="chrome/collapse.png" preload="true" />
+  <texture name="StudioCollapseHover" file_name="chrome/collapse-hover.png" preload="true" />
+  <texture name="StudioMinimize" file_name="chrome/minimize.png" preload="true" />
+  <texture name="StudioMinimizeHover" file_name="chrome/minimize-hover.png" preload="true" />
+  <texture name="StudioRestore" file_name="chrome/restore.png" preload="true" />
+  <texture name="StudioRestoreHover" file_name="chrome/restore-hover.png" preload="true" />
+  <texture name="StudioPrimary" file_name="chrome/primary.png" preload="true" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="StudioCapsule" file_name="chrome/capsule.png" preload="true" scale.left="43" scale.bottom="43" scale.right="53" scale.top="53" />
+  <texture name="StudioBearing" file_name="chrome/bearing.png" preload="true" />
+  <texture name="StudioSignInMark" file_name="chrome/rezium-sign-in.png" preload="false" />
+  <texture name="SL_Logo" file_name="chrome/system-hand.png" preload="true" />
+  <texture name="System_Notification" file_name="chrome/system-hand.png" preload="true" />
+  <texture name="StudioScrim" file_name="chrome/horizon.png" preload="true" />
+  <texture name="StudioTrack" file_name="chrome/signin-rail.png" preload="true" scale.left="15" scale.bottom="15" scale.right="17" scale.top="17" />
+  <texture name="StudioSignInQuit" file_name="chrome/signin-quit.png" preload="true" />
+  <texture name="StudioSignInQuitPressed" file_name="chrome/signin-quit-pressed.png" preload="true" />
+  <texture name="StudioPresence" file_name="chrome/presence.png" preload="true" />
+  <texture name="StudioWebSource" file_name="chrome/web_source.png" preload="false" />
+  <texture name="StudioPresenceBadge" file_name="chrome/presence_badge.png" preload="true" />
+  <texture name="Inv_FolderClosed" file_name="chrome/folder.png" preload="false" />
+  <texture name="Inv_FolderOpen" file_name="chrome/folder-open.png" preload="false" />
+  <texture name="Inv_SysClosed" file_name="chrome/system.png" preload="false" />
+  <texture name="Inv_SysOpen" file_name="chrome/system-open.png" preload="false" />
+  <texture name="Inv_TrashClosed" file_name="chrome/trash.png" preload="false" />
+  <texture name="Inv_TrashOpen" file_name="chrome/trash-open.png" preload="false" />
+  <texture name="Inv_LostClosed" file_name="chrome/lost.png" preload="false" />
+  <texture name="Inv_LostOpen" file_name="chrome/lost-open.png" preload="false" />
+  <texture name="Inv_LookFolderClosed" file_name="chrome/look.png" preload="false" />
+  <texture name="Inv_LookFolderOpen" file_name="chrome/look-open.png" preload="false" />
+  <texture name="Inv_StockFolderClosed" file_name="chrome/stock.png" preload="false" />
+  <texture name="Inv_StockFolderOpen" file_name="chrome/stock-open.png" preload="false" />
+  <texture name="Inv_VersionFolderClosed" file_name="chrome/version.png" preload="false" />
+  <texture name="Inv_VersionFolderOpen" file_name="chrome/version-open.png" preload="false" />
+  <texture name="StudioSidebarShow" file_name="chrome/StudioSidebarShow@2x.png" preload="false" />
+  <texture name="StudioSidebarHide" file_name="chrome/StudioSidebarHide@2x.png" preload="false" />
+  <texture name="StudioPaneShow" file_name="chrome/StudioPaneShow@2x.png" preload="false" />
+  <texture name="StudioPaneHide" file_name="chrome/StudioPaneHide@2x.png" preload="false" />
+  <texture name="StudioNearbyChat" file_name="chrome/nearby-disc.png" preload="false" />
+  <texture name="StudioConversationRing" file_name="chrome/conversation-ring.png" preload="true" />
+  <texture name="StudioMenuSearch" file_name="chrome/search@2x.png" preload="true" />
+  <texture name="StudioPortrait" file_name="chrome/portrait.png" preload="true" />
+  <texture name="StudioChatLocation" file_name="chrome/chat-location.png" preload="true" />
+  <texture name="StudioObjectSender" file_name="chrome/sender.png" preload="true" />
+  <!-- Restored chat can lack a sender ID. Keep the same speech badge. -->
+  <texture name="Unknown_Icon" file_name="chrome/sender.png" preload="true" />
+  <texture name="StudioMusic" file_name="chrome/music.png" preload="true" />
+  <!-- Double-density flat icons retain logical button dimensions. -->
+  <texture name="Arrow_Small_Down" file_name="chrome/Arrow_Small_Down@2x.png" preload="false" />
+  <texture name="Command_Chat_Icon" file_name="chrome/Command_Chat_Icon@2x.png" preload="false" />
+  <texture name="Command_Speak_Icon" file_name="chrome/Command_Speak_Icon@2x.png" preload="false" />
+  <texture name="Conv_collapse_to_one_line" file_name="chrome/Conv_collapse_to_one_line@2x.png" preload="false" />
+  <texture name="Conv_expand_one_line" file_name="chrome/Conv_expand_one_line@2x.png" preload="false" />
+  <texture name="Conv_toolbar_add_person" file_name="chrome/Conv_toolbar_add_person@2x.png" preload="false" />
+  <texture name="Conv_toolbar_arrow_ne" file_name="chrome/Conv_toolbar_arrow_ne@2x.png" preload="false" />
+  <texture name="Conv_toolbar_arrow_sw" file_name="chrome/Conv_toolbar_arrow_sw@2x.png" preload="false" />
+  <texture name="Conv_toolbar_close" file_name="chrome/Conv_toolbar_close@2x.png" preload="false" />
+  <texture name="Conv_toolbar_collapse" file_name="chrome/Conv_toolbar_collapse@2x.png" preload="false" />
+  <texture name="Conv_toolbar_expand" file_name="chrome/Conv_toolbar_expand@2x.png" preload="false" />
+  <texture name="Conv_toolbar_hang_up" file_name="chrome/Conv_toolbar_hang_up@2x.png" preload="false" />
+  <texture name="Conv_toolbar_open_call" file_name="chrome/Conv_toolbar_open_call@2x.png" preload="false" />
+  <texture name="Conv_toolbar_pay" file_name="chrome/Conv_toolbar_pay@2x.png" preload="false" />
+  <texture name="Conv_toolbar_plus" file_name="chrome/Conv_toolbar_plus@2x.png" preload="false" />
+  <texture name="Conv_toolbar_snooze" file_name="chrome/Conv_toolbar_snooze@2x.png" preload="false" />
+  <texture name="Conv_toolbar_sort" file_name="chrome/Conv_toolbar_sort@2x.png" preload="false" />
+  <texture name="Conv_toolbar_teleport" file_name="chrome/Conv_toolbar_teleport@2x.png" preload="false" />
+  <texture name="Conv_typing" file_name="chrome/Conv_typing@2x.png" preload="false" />
+  <texture name="Emoji_Picker_Icon" file_name="chrome/Emoji_Picker_Icon@2x.png" preload="false" />
+  <texture name="Nearby_chat_icon" file_name="chrome/Nearby_chat_icon@2x.png" preload="false" />
+  <texture name="Notices_Unread" file_name="chrome/Notices_Unread@2x.png" preload="false" />
+  <texture name="OptionsMenu_Off" file_name="chrome/OptionsMenu_Off@2x.png" preload="false" />
+  <texture name="Web_Profile_Off" file_name="chrome/Web_Profile_Off@2x.png" preload="false" />
+  <texture name="StudioMessage" file_name="chrome/StudioMessage@2x.png" preload="false" />
+  <texture name="StudioInfo" file_name="chrome/StudioInfo@2x.png" preload="false" />
+  <texture name="StudioMap" file_name="chrome/StudioMap@2x.png" preload="false" />
+  <texture name="StudioDetails" file_name="chrome/StudioDetails@2x.png" preload="false" />
+  <texture name="StudioCopy" file_name="chrome/StudioCopy@2x.png" preload="false" />
+  <texture name="StudioPermissions" file_name="chrome/StudioPermissions@2x.png" preload="false" />
+  <texture name="StudioGroup" file_name="chrome/StudioGroup.png" preload="false" />
+  <texture name="StudioTrash" file_name="chrome/StudioTrash@2x.png" preload="false" />
+  <texture name="StudioFly" file_name="chrome/StudioFly@2x.png" preload="false" />
+  <texture name="StudioSegments" file_name="chrome/studio-segments.png" preload="false" scale.left="8" scale.bottom="8" scale.right="16" scale.top="16" />
+  <texture name="StudioFavorite" file_name="chrome/StudioFavorite.png" preload="false" />
+  <texture name="StudioFavoriteVisited" file_name="chrome/StudioFavoriteVisited.png" preload="false" />
+  <texture name="StudioLandmark" file_name="chrome/StudioLandmark.png" preload="false" />
+  <texture name="StudioLandmarkVisited" file_name="chrome/StudioLandmarkVisited.png" preload="false" />
+</textures>

@@ -72,6 +72,8 @@ protected:
     /*virtual*/ void buildContextMenu(class LLMenuGL& menu, U32 flags);
 };
 
+bool canRemoveFriends(const uuid_vec_t& ids);
+
 extern PeopleContextMenu gPeopleContextMenu;
 extern NearbyPeopleContextMenu gNearbyPeopleContextMenu;
 

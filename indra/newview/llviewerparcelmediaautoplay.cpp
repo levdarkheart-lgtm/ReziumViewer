@@ -34,6 +34,7 @@
 #include "llviewermedia.h"
 #include "llviewerparcelaskplay.h"
 #include "llviewerparcelmedia.h"
+#include "llaudioengine.h"
 #include "llviewerparcelmgr.h"
 #include "llviewerregion.h"
 #include "llviewertexturelist.h"         // for texture stats
@@ -44,6 +45,16 @@
 const F32 AUTOPLAY_TIME  = 5;          // how many seconds before we autoplay
 const F32 AUTOPLAY_SIZE  = 24*24;      // how big the texture must be (pixel area) before we autoplay
 const F32 AUTOPLAY_SPEED = 0.1f;        // how slow should the agent be moving to autoplay
+
+// A shared station belongs to music even when Stop is pressed before
+// the timer fires. Video remains available by explicit selection.
+static bool isParcelMusicMirror(std::string_view media_url)
+{
+    LLStringUtil::trim(media_url);
+    return !media_url.empty() && gSavedSettings.getBOOL("AudioStreamingMusic") &&
+           gAudiop && gAudiop->getStreamingAudioImpl() &&
+           media_url == LLViewerMedia::getInstance()->getParcelAudioURL();
+}
 
 LLViewerParcelMediaAutoPlay::LLViewerParcelMediaAutoPlay() :
     LLEventTimer(1),
@@ -125,6 +136,11 @@ bool LLViewerParcelMediaAutoPlay::tick()
                 {
                     if (this_parcel)
                     {
+                        if (isParcelMusicMirror(this_media_url))
+                        {
+                            mPlayed = true;
+                            return false;
+                        }
                         static LLCachedControl<S32> autoplay_mode(gSavedSettings, "ParcelMediaAutoPlayEnable");
 
                         switch (autoplay_mode())

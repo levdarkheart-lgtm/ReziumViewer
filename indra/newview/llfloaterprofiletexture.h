@@ -100,6 +100,15 @@ protected:
 
 private:
     void updateDimensions();
+    void fitPhoto();
+    void updatePhotoInfo(LLViewerFetchedTexture* image);
+    void updateUploader();
+
+    LLPanel* mPhotoFrame = nullptr;
+    LLUUID mUploader;
+    bool mShowUploader = false;
+    S32 mInfoDiscard = -1;
+    boost::signals2::scoped_connection mUploaderConnection;
 
     F32 mContextConeOpacity;
     S32 mLastHeight;

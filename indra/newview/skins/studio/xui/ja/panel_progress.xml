@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<panel name="login_progress_panel">
+    <panel.string name="signing_in">ログイン中</panel.string>
+    <panel.string name="world_preparing">ワールドを準備しています…</panel.string>
+    <panel.string name="world_ready">ワールドに入っています…</panel.string>
+    <panel.string name="world_waiting">ワールドの読み込みに時間がかかっています。そのまま待つか、終了してからもう一度お試しください。</panel.string>
+</panel>

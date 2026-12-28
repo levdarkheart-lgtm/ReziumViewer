@@ -28,6 +28,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llchatitemscontainerctrl.h"
+#include "alstudio.h"
 #include "llchatmsgbox.h"
 #include "lltextbox.h"
 
@@ -151,7 +152,7 @@ void    LLFloaterIMNearbyChatToastPanel::reshape        (S32 width, S32 height, 
 
     // reshape() may be called from LLView::initFromParams() before the children are created.
     // We call findChild() instead of getChild() here to avoid creating dummy controls.
-    LLUICtrl* msg_text = findChild<LLUICtrl>("msg_text", false);
+    auto* msg_text = findChild<LLChatMsgBox>("msg_text", false);
     LLUICtrl* icon = findChild<LLUICtrl>("avatar_icon", false);
 
     if (!msg_text || !icon)
@@ -162,14 +163,23 @@ void    LLFloaterIMNearbyChatToastPanel::reshape        (S32 width, S32 height, 
     LLRect msg_text_rect = msg_text->getRect();
     LLRect avatar_rect = icon->getRect();
 
-    avatar_rect.setLeftTopAndSize(2,height-2,avatar_rect.getWidth(),avatar_rect.getHeight());
+    const bool studio = ALViewerTheme::active();
+    // Keep a short message centered and anchor the portrait at the first
+    // pair of lines when a longer message (or a grouped toast) grows.
+    const S32 inset = studio ? llclamp((height - avatar_rect.getHeight()) / 2, 0, 12) : 2;
+    avatar_rect.setLeftTopAndSize(studio ? 12 : 2, height - inset, avatar_rect.getWidth(), avatar_rect.getHeight());
     icon->setRect(avatar_rect);
 
 
-    msg_text_rect.setLeftTopAndSize( avatar_rect.mRight + msg_left_offset,
-        height - msg_height_pad,
-        width - avatar_rect.mRight  - msg_left_offset - msg_right_offset,
-        height - 2*msg_height_pad);
+    const S32 left = avatar_rect.mRight + (studio ? 12 : msg_left_offset);
+    const S32 right = studio ? 14 : msg_right_offset;
+    S32 pad = msg_height_pad;
+    if (studio)
+    {
+        const S32 text_height = msg_text->getTextPixelHeight() + 2 * msg_text->getVPad();
+        pad = text_height ? llmax(10, (height - text_height) / 2) : 10;
+    }
+    msg_text_rect.setLeftTopAndSize(left, height - pad, llmax(1, width - left - right), llmax(1, height - 2*pad));
     msg_text->reshape( msg_text_rect.getWidth(), msg_text_rect.getHeight(), 1);
     msg_text->setRect(msg_text_rect);
 }
@@ -255,6 +265,9 @@ void LLFloaterIMNearbyChatToastPanel::init(LLSD& notification)
     mMsgText->setContentTrusted(false);
 
     mMsgText->setText(std::string(""));
+    const bool sender_heading = ALViewerTheme::active() && !fromName.empty() &&
+        (mSourceType == CHAT_SOURCE_AGENT || mSourceType == CHAT_SOURCE_OBJECT) &&
+        notification["chat_style"].asInteger() != CHAT_STYLE_IRC;
 
     if ( notification["chat_style"].asInteger() != CHAT_STYLE_IRC )
     {
@@ -284,6 +297,7 @@ void LLFloaterIMNearbyChatToastPanel::init(LLSD& notification)
             }
 // [/RLVa:KB]
 
+            if (sender_heading) style_params_name.font.style = "BOLD";
             mMsgText->appendText(str_sender, false, style_params_name);
 
         }
@@ -350,12 +364,12 @@ void LLFloaterIMNearbyChatToastPanel::init(LLSD& notification)
         {
             const S32 nHighlightMask = mMsgText->getHighlightsMask();
             mMsgText->setHighlightsMask(nHighlightMask | LLHighlightEntry::CAT_NEARBYCHAT);
-            mMsgText->appendText(messageText, false, style_params);
+            mMsgText->appendText(messageText, sender_heading, style_params);
             mMsgText->setHighlightsMask(nHighlightMask);
         }
         else
         {
-            mMsgText->appendText(messageText, false, style_params);
+            mMsgText->appendText(messageText, sender_heading, style_params);
         }
 // [/SL:KB]
     }
@@ -368,7 +382,9 @@ void LLFloaterIMNearbyChatToastPanel::init(LLSD& notification)
 
 void    LLFloaterIMNearbyChatToastPanel::snapToMessageHeight    ()
 {
-    S32 new_height = llmax (mMsgText->getTextPixelHeight() + 2*mMsgText->getVPad() + 2*msg_height_pad, 25);
+    const bool studio = ALViewerTheme::active();
+    const S32 text_height = mMsgText->getTextPixelHeight() + 2 * mMsgText->getVPad();
+    const S32 new_height = studio ? llmax(text_height + 20, 56) : llmax(text_height + 2*msg_height_pad, 25);
 
     LLRect panel_rect = getRect();
 
@@ -454,8 +470,6 @@ bool    LLFloaterIMNearbyChatToastPanel::handleRightMouseDown(S32 x, S32 y, MASK
 }
 void LLFloaterIMNearbyChatToastPanel::draw()
 {
-    LLPanel::draw();
-
     if(mIsDirty)
     {
         LLAvatarIconCtrl* icon = getChild<LLAvatarIconCtrl>("avatar_icon", false);
@@ -466,7 +480,7 @@ void LLFloaterIMNearbyChatToastPanel::draw()
             icon->setDrawTooltip( (mShowIconTooltip) && (mSourceType == CHAT_SOURCE_AGENT) );
 // [/RLVa:KB]
             if(mSourceType == CHAT_SOURCE_OBJECT)
-                icon->setValue(LLSD("OBJECT_Icon"));
+                icon->setValue(LLSD(ALViewerTheme::active() ? "StudioObjectSender" : "OBJECT_Icon"));
             else if(mSourceType == CHAT_SOURCE_SYSTEM)
                 icon->setValue(LLSD("SL_Logo"));
             else if(mSourceType == CHAT_SOURCE_AGENT)
@@ -476,6 +490,7 @@ void LLFloaterIMNearbyChatToastPanel::draw()
         }
         mIsDirty = false;
     }
+    LLPanel::draw();
 }
 
 

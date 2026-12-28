@@ -264,6 +264,10 @@ void LLAvatarListItem::setOnline(bool online)
         return;
 
     mOnlineStatus = (EOnlineStatus) online;
+    if (auto* dot = findChildView("presence"))
+    {
+        dot->setVisible(online && mAvatarIcon->getVisible());
+    }
 
     // Change avatar name font style depending on the new online status.
     setState(online ? IS_ONLINE : IS_OFFLINE);
@@ -417,6 +421,10 @@ void LLAvatarListItem::setAvatarIconVisible(bool visible)
 
     // Show/hide avatar icon.
     mAvatarIcon->setVisible(visible);
+    if (auto* dot = findChildView("presence"))
+    {
+        dot->setVisible(visible && mOnlineStatus == E_ONLINE);
+    }
     updateChildren();
 }
 

@@ -13,14 +13,10 @@
  top="19"
  width="1000">
     <panel.string name="fps_tooltip">Displayed [DISPLAYED] FPS including generated images. Original [ORIGINAL] FPS measures new world frames. Both use the last second.</panel.string>
-    <panel.string
-     name="media_toggle_tooltip">
-        Start/Stop All Media (Music, Video, Web pages)
-    </panel.string>
-    <panel.string
-     name="parcel_music_toggle_tooltip">
-        Start/Stop Parcel Music and All Other Media
-    </panel.string>
+    <panel.string name="nearby_media_tooltip">Choose nearby media and adjust playback</panel.string>
+    <panel.string name="music_play_tooltip">Play parcel music</panel.string>
+    <panel.string name="music_stop_tooltip">Stop parcel music</panel.string>
+    <panel.string name="music_unavailable_tooltip">No parcel music available</panel.string>
     <panel.string
      name="packet_loss_tooltip">
         Packet Loss
@@ -204,19 +200,14 @@
      top="2"
      name="ao_btn"
      width="16" />
-    <button
-     follows="right|top"
-     height="16"
-     image_selected="Play_Off"
-     image_unselected="Pause_Off"
-     image_pressed="Pause_Press"
-     image_pressed_selected="Play_Press"
-     is_toggle="true"
-     left_pad="6"
-     top="2"
-     name="media_toggle_btn"
-     tool_tip="Start/Stop All Media (Music, Video, Web pages)"
-     width="16" />
+    <button name="parcel_music_btn" follows="right|top" top="2" left_pad="6"
+            height="16" width="16" image_unselected="ParcelMusic" image_selected="ParcelMusic"
+            image_pressed="ParcelMusic" image_disabled="ParcelMusic" image_color_disabled="0.55 0.55 0.58 1"
+            tool_tip="Play parcel music" />
+    <button name="media_toggle_btn" is_toggle="true" follows="right|top" top="2" left_pad="6"
+            height="16" width="16" image_unselected="NearbyMedia" image_selected="NearbyMedia"
+            image_pressed="NearbyMedia" image_disabled="NearbyMedia"
+            tool_tip="Choose nearby media and adjust playback" />
     <button
      follows="right|top"
      height="16"

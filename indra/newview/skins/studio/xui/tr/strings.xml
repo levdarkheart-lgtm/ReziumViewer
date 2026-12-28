@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<strings>
+    <string name="LoginInProgress">Bağlanılıyor… Bu biraz zaman alabilir.</string>
+    <string name="LoginInProgressNoFrozen">Hesabınız doğrulanıyor…</string>
+    <string name="LoginPrecaching">Dünyanız hazırlanıyor…</string>
+    <string name="LoginRequestSeedCapGrant">Bölgeye erişim isteniyor…</string>
+    <string name="LoginWaitingForRegionHandshake">Bölgeden yanıt bekleniyor…</string>
+</strings>

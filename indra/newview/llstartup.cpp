@@ -95,6 +95,7 @@
 #include "alcrashreporter.h"
 #include "alfeedback.h"
 #include "llappviewer.h"
+#include "alsigninprogress.h"
 #include "llstartup.h"
 
 #if 0
@@ -500,10 +501,6 @@ bool idle_startup()
     static LLTimer timeout;
 
     static LLTimer login_time;
-
-    // until this is encapsulated, this little hack for the
-    // auth/transform loop will do.
-    static F32 progress = 0.10f;
 
     static std::string auth_desc;
     static std::string auth_message;
@@ -1139,12 +1136,19 @@ bool idle_startup()
         // STATE_LOGIN_SHOW state if we've gone backwards
         mLoginStatePastUI = true;
 
-        // Don't do anything.  Wait for the login view to call the login_callback,
-        // which will push us to the next state.
-
-        // display() function will be the one to run do_startup_frame()
-        // Sleep so we don't spin the CPU
-        ms_sleep(1);
+        // A static login screen can otherwise redraw hundreds of times a
+        // second in the foreground. Budget only the time left after rendering
+        // and event handling. Do not accumulate missed frames or pace login
+        // progress, world rendering or background iterations a second time.
+        using Clock = std::chrono::steady_clock;
+        static auto last_login_frame = Clock::now();
+        constexpr auto interval = std::chrono::microseconds(1'000'000 / 60);
+        const auto remaining = last_login_frame + interval - Clock::now();
+        if (remaining > Clock::duration::zero())
+        {
+            ms_sleep(static_cast<U32>(std::chrono::ceil<std::chrono::milliseconds>(remaining).count()));
+        }
+        last_login_frame = Clock::now();
         return false;
     }
 
@@ -1358,8 +1362,7 @@ bool idle_startup()
 
         // Update progress status and the display loop.
         auth_desc = LLTrans::getString("LoginInProgress");
-        set_startup_status(progress, auth_desc, auth_message);
-        progress += 0.02f;
+        set_startup_status(0.10f, auth_desc, auth_message);
         do_startup_frame();
 
         // Setting initial values...
@@ -1384,7 +1387,7 @@ bool idle_startup()
         // If we get here we have gotten past the potential stall
         // in curl, so take "may appear frozen" out of progress bar. JC
         auth_desc = LLTrans::getString("LoginInProgressNoFrozen");
-        set_startup_status(progress, auth_desc, auth_message);
+        set_startup_status(0.12f, auth_desc, auth_message);
 
         LLStartUp::setStartupState( STATE_LOGIN_PROCESS_RESPONSE );
         return false;
@@ -2612,7 +2615,7 @@ bool idle_startup()
         else
         {
             update_texture_fetch();
-            set_startup_status(0.60f + 0.30f * timeout_frac,
+            set_startup_status(ALLogin::precacheFraction(timeout_frac),
                 LLTrans::getString("LoginPrecaching"),
                     gAgent.mMOTD.c_str());
             do_startup_frame();
@@ -2684,7 +2687,9 @@ bool idle_startup()
     if (STATE_CLEANUP == LLStartUp::getStartupState())
     {
         // Native world readiness completes the remaining percent under the curtain.
-        set_startup_status(0.99f, "", "");
+        // Preserve the last description until the readiness gate supplies
+        // the next one. An empty label here flashes for a startup frame.
+        gViewerWindow->setProgressPercent(99.f);
         do_startup_frame();
 
         if (!mBenefitsSuccessfullyInit)
@@ -2703,9 +2708,8 @@ bool idle_startup()
         gViewerWindow->getWindow()->resetBusyCount();
         gViewerWindow->getWindow()->setCursor(UI_CURSOR_ARROW);
         LL_DEBUGS("AppInit") << "Done releasing bitmap" << LL_ENDL;
-        //gViewerWindow->revealIntroPanel();
-        gViewerWindow->setStartupComplete();
         gViewerWindow->setProgressCancelButtonVisible(false);
+        gViewerWindow->setStartupComplete();
         do_startup_frame();
 
         // We're not away from keyboard, even though login might have taken

@@ -87,7 +87,7 @@ private:
     LLFlatListView* getFlatListViewFromTab(LLAccordionCtrlTab *);
     static void gotSLURLCallback(const std::string& slurl);
     void onGearMenuAction(const LLSD& userdata);
-    bool isActionEnabled(const LLSD& userdata) const;
+    bool isActionEnabled(const LLSD& userdata) const override;
 
     void setAccordionCollapsedByUser(LLUICtrl* acc_tab, bool collapsed);
     bool isAccordionCollapsedByUser(LLUICtrl* acc_tab);
@@ -102,6 +102,9 @@ private:
     LLFlatListView*         mLastSelectedFlatlList;
     S32             mLastSelectedItemIndex;
     bool                mDirty;
+    bool                mByName = false;
+    std::string         mTodayLabel;
+    std::vector<S32>    mNameOrder;
     S32             mCurrentItem;
 
     typedef std::vector<LLAccordionCtrlTab*> item_containers_t;

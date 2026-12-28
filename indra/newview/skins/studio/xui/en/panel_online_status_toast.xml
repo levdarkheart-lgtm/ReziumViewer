@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<panel background_visible="false" height="60" label="friend_online_status"
+       layout="topleft" left="0" name="friend_online_status" top="0" width="264">
+    <avatar_icon name="avatar_icon" follows="top|left" layout="topleft" left="12" top="10"
+                 height="40" width="40" mouse_opaque="false" default_icon_name="Generic_Person" />
+    <text name="message" follows="left|right|top" layout="topleft" left="64" right="-12"
+          height="21" top="10" font="SansSerifMediumBold" text_color="StudioInk"
+          use_ellipses="true" parse_urls="false" mouse_opaque="false" valign="center" />
+    <icon name="presence" image_name="StudioPresenceBadge" layout="topleft" follows="left|top"
+          top="38" left="40" height="12" width="12" mouse_opaque="false" />
+    <text name="presence_label" follows="left|right|top" layout="topleft" left="64" right="-12"
+          top="31" height="18" font="SansSerifSmall" text_color="StudioSecondary"
+          use_ellipses="true" parse_urls="false" mouse_opaque="false" valign="center" />
+</panel>

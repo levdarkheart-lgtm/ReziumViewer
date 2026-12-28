@@ -1021,6 +1021,8 @@ with the same filename but different name
   <texture name="Icon_Color_Palette" file_name="icons/Icon_Color_Palette.png" preload="false"/>
   <texture name="Icon_Font_Size" file_name="icons/Icon_Font_Size.png" preload="false"/>
  
+  <texture name="ParcelMusic" file_name="rezium/parcel_music.png" preload="true" />
+  <texture name="NearbyMedia" file_name="rezium/nearby_media.png" preload="true" />
   <texture name="ReziumViewer128" file_name="rezium/rezium_128.png" preload="false" />
 
   <texture name="Cam_Recall" file_name="icons/Cam_Recall.png"/>
@@ -1070,4 +1072,9 @@ with the same filename but different name
   <texture name="Problem_Error" file_name="studio/Problem_Error.png" preload="false" />
   <texture name="Problem_Warning" file_name="studio/Problem_Warning.png" preload="false" />
   <texture name="Problem_Note" file_name="studio/Problem_Note.png" preload="false" />
+  <!-- These previews are shared with Classic. -->
+  <texture name="ThemeGraphite" file_name="rezium/graphite.png" preload="false" />
+  <texture name="ThemeGraphiteSelected" file_name="rezium/graphite_selected.png" preload="false" />
+  <texture name="ThemeMidnight" file_name="rezium/midnight.png" preload="false" />
+  <texture name="ThemeMidnightSelected" file_name="rezium/midnight_selected.png" preload="false" />
 </textures>
