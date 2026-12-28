@@ -252,3 +252,22 @@ Final tests-mode serial selection on 70537 passed all 34 groups in 203.63 second
 ### 70537 owner session
 
 At 21:56:42 UTC the owner authorized an ordinary normal-profile comparison. Exact review executable, priority zero, normal settings loaded, matching log FD, runtime PNJ2K 0.3.0 at initialization and first decode. No capture, validation layers, timing overlay or diagnostic overrides. Private continuous watcher under combined/live70537. In-world at 21:57:11, effective scaler 2, motion 2592 × 1626, output 3456 × 2168. The missing previous duration is from a new explicit log path. User crash settings are optional in settings_files.xml. LLMediaDataClient::Handler::onSuccess logged a response to an already dead request and returned. The first minute included 12 failed texture GETs with HTTP 403 plus failed material callbacks. Keep PPD-774 separate. No link to GPU execution is established.
+
+### Held foreground views
+
+The first trip reached simulator finish and movement completion at 21:57:59 UTC. The owner signalled Ready, then Turned at the same spot. The independent watcher covered a single log segment throughout. No Xcode or new recording. The owner confirmed unrelated movement or application switching after the holds. Exclude 22:00:56 onward from both views. The next teleport had movement completion at 22:01:27. These successful trips cannot establish that the earlier failed handoff is fixed.
+
+`display_stats` reports **one-second snapshots about ten seconds apart** (ALMetalFrameTiming::window_seconds). The four observations are arithmetic snapshot means, not continuous rates. Size and effective reconstruction agree with the prior recorded view. Foreground, position and direction follow the owner cues. No separate proof of exact pose, population, fullscreen state or environment, so avoid a build-to-build performance claim.
+
+| UTC on 28 December | Original FPS | Displayed FPS | Mean original | Mean displayed |
+| --- | --- | --- | ---: | ---: |
+| 21:59:15, 26, 36, 46 | 11.80, 12.43, 12.34, 11.13 | 16.84, 16.72, 17.74, 16.00 | 11.93 | 16.83 |
+| 22:00:16, 26, 36, 46 | 11.43, 14.48, 11.62, 13.40 | 15.13, 25.42, 15.13, 24.83 | 12.73 | 20.13 |
+
+A separate consistency check followed 400 consecutive world output readiness increments over roughly 32 s vs 30 s at whole-second log resolution. The logical main counter advanced from group 2041 to 2401 and 2761 to 3121. Cumulative older-group waits stayed at 58 and 671.733 ms across these holds. Main failures, cancellations and width denials remained zero in these snapshots. This excludes a continuing wait at that specific admission gate. Other GPU dependencies and CPU waits are still possible.
+
+The reported history-only midpoint state occurred at 21:59:17, 21:59:48 and 22:00:13. A real interval above 98 ms cannot fit a half interval plus the 1 ms lead into the 50 ms real-frame hold limit. The stale epoch text referred to a previous interruption. The current average original interval can be under 98 ms while individual gaps exceed it. The status log is rate-limited and cannot count all skipped opportunities. No hold limits or display behavior were changed for this check.
+
+At entry, two throttled mirror warming lines appeared with a complete update and owner ready, plus the first successful six-face publication at 21:58:00. No native filter error. This does not certify every subsequent mirror refresh. The log also contained HTTP 403 responses on 20 texture GETs, 27 material callback failures and one exhausted material through the second hold. These are counts, not unique assets. Event-poll Core_3 is from the cancellation branch. Individual Easy_28 holds are unproved. No blanket timeout waiver. Watcher still active at 22:02:06 UTC, 1,678 info and 223 warning rows, no errors or fatal/crash indication, no observed segment break. The owner is using the viewer. Quit and final warning review remain pending.
+
+PPD-918 remains reproduced. The next discriminating measurement is a same-build split of ordinary vs mirror refresh work and the individual light and reflection costs on long original-frame intervals. Check actual shader rows for PPD-925 on a separately authorized current frame. The earlier saved capture only identifies 70534 variants. Preserve all quality settings and the display hold limit. No owner acceptance or publication.

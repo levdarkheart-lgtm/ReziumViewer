@@ -22149,7 +22149,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Compare fresh and displayed frame intervals in matched foreground views with PPD-925. Separate the bounded reflection pass from local light costs. Retain the hero-face and ordinary-probe split and check shadow CPU time.
+- Next action: Isolate long original frames on the new code by mirror updates, ordinary probes and light costs with matched foreground timing. Check current spill rows under PPD-925 and preserve the presentation deadlines.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22160,6 +22160,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · The slow held direction had 684,442 capacity evictions across 300 frame IDs. The second trace included active hero faces and 29.58 ms of combined sky and lighting GPU work per main encoder. [70520](work/active/issue-207-frame.md) addresses repeated material and shadow work, light bounds and unusable display copies. Preserve the interrupted recording and recovered retry separately. The final focused checks passed after the fixture correction. No matched post-change FPS measurement yet.
 - 2026-12-28 · Owner returned with 70520. Slow direction and turned snapshot means were 11.07 and 13.15 original FPS. Main post encoder starts were a median 95.09 ms apart with a hero face in the interval versus 66.07 without. Sun shadow generation occurred on 2,208 of 4,109 sampled main stacks. Correlated work and partial intervals prevent causal subtraction. Slowdown persists.
 - 2026-12-28 · The 70534 owner profile separates 385 main draws. Bounded screen-space reflections lead at 18.68% of reported profile samples. Point lights have 10.42%, unshadowed projectors 6.09% and two shadowed projectors 4.76%. This frame includes regular probe work and no hero invocation. Motion has 11.89% across the encoder. See [measurements and limitations](work/active/issue-207-frame.md).
+- 2026-12-28 · Held views on [70537](work/active/issue-207-frame.md) averaged 11.93 original and 16.83 displayed vs 12.73 and 20.13 turned, four one-second snapshots per direction. Excluded post-test movement. Main admission waits stayed flat. History-only intervals appear in both views. The slowdown remains open.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 

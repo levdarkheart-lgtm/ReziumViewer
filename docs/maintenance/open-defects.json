@@ -4188,7 +4188,7 @@
       "id": "PPD-918",
       "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
       "status": "investigating",
-      "next_action": "Compare fresh and displayed frame intervals in matched foreground views with PPD-925. Separate the bounded reflection pass from local light costs. Retain the hero-face and ordinary-probe split and check shadow CPU time."
+      "next_action": "Isolate long original frames on the new code by mirror updates, ordinary probes and light costs with matched foreground timing. Check current spill rows under PPD-925 and preserve the presentation deadlines."
     },
     {
       "id": "PPD-919",
