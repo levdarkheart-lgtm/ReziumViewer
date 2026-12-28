@@ -4253,8 +4253,14 @@
     {
       "id": "PPD-929",
       "title": "Scheduled reflection faces serialize their last sun map with independent scene preparation",
+      "status": "ready_for_owner",
+      "next_action": "Owner review of reflection continuity and pacing on 70545 or its descendant. Preserve all admission and ordering gates."
+    },
+    {
+      "id": "PPD-930",
+      "title": "Repeated allocation-owner searches in source admission and retirement",
       "status": "investigating",
-      "next_action": "Verify a handoff for eligible independent final cascades only. Preserve per-map commits, all draw and quality settings, generation leases, cancellation, and a barrier before G-buffer submission."
+      "next_action": "Measure stable allocation-node reuse against the existing implementation with matching outcomes and reentrant callbacks. Reject a change that weakens ownership or pressure accounting."
     }
   ]
 }

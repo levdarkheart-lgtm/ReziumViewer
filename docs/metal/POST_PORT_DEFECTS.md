@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-930 -->
+<!-- next-defect-id: PPD-931 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22166,6 +22166,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · In the [70541 trace](work/active/issue-207-frame.md), 19 of 22 main post intervals with hero encoders exceeded 98 ms. None of six without did. Median spacing 106.82 vs 82.77 ms. See PPD-928 for the overlapping CPU work.
 - 2026-12-28 · The [70543 slow view](work/active/issue-207-frame.md) averaged 13.64 original and 20.14 displayed FPS over four snapshots. Much less mirror activity than 70541. Hold admission waits stayed flat. No speedup claim.
 - 2026-12-28 · Both [70543 follow-up intervals](work/active/issue-207-frame.md) had slow frames without hero updates. Ordinary face sun shadows account for much of the main-thread difference. See PPD-929.
+- 2026-12-28 · The [70545 route](work/active/issue-207-frame.md) showed lower probe owner time in approximate workload pairs. Ordinary-log means were lower for both views on 70545 with different mirror activation. Keep PPD-918 open. See PPD-929 and PPD-930.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22354,17 +22355,35 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-929 — Scheduled reflection faces serialize their last sun map with independent scene preparation
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: source_confirmed
 - Owner: Metal streamed shadow submission
 - Discovered: 2026-12-28
 - Original reference: Owner requested two more recordings of the PPD-918 view on 70543 after a visitor entered the first interval.
 - Evidence: [Two matching traces](work/active/issue-207-frame.md). Even independently owned ordinary face commands are denied the private encoder. The owner encodes the final cascade before sorting and assembling the same face's G-buffer inputs.
-- Next action: Verify a handoff for eligible independent final cascades only. Preserve per-map commits, all draw and quality settings, generation leases, cancellation, and a barrier before G-buffer submission.
-- Verification: Pending
+- Next action: Owner review of reflection continuity and pacing on 70545 or its descendant. Preserve all admission and ordering gates.
+- Verification: [70545 checks](work/active/issue-207-frame.md) passed 50 focused entries. The live route showed 750 recorded large final probe cascades encoded and submitted on the worker. Overall speedup remains unproved.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from two 70543 exports and source before editing the renderer. Preserve PPD-101, PPD-103 and PPD-855 ordering and admission contracts.
+- 2026-12-28 · 38bd3f4e36 limits deferred joins to the same eligible face and restores full settlement before G-buffer submission. Both test sessions reached the destination and quit normally. No change to rendering or update policy.
+
+## PPD-930 — Repeated allocation-owner searches in source admission and retirement
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Native source residency
+- Discovered: 2026-12-28
+- Original reference: PPD-918 entrance scene and PPD-929 capture costs. Preserve PPD-295 and PPD-857 evidence and all residency limits.
+- Evidence: [70545 timing log](work/active/issue-207-frame.md) shows over two million successful source admissions. ALNativeSourceWorkingSet searches the ordered resource map during validation, incremental charge calculation, revalidation, accounting and retirement.
+- Next action: Measure stable allocation-node reuse against the existing implementation with matching outcomes and reentrant callbacks. Reject a change that weakens ownership or pressure accounting.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from source, live residency counts and prior publication samples before implementation. This investigation changes neither the resident set policy nor its bounds.
