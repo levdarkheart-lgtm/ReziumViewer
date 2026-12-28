@@ -8,6 +8,20 @@
 
 namespace S = ALMetalShadowCPU;
 
+TEST_CASE("Only the last query-free sun slice can overlap probe scene preparation", "[almetal][shadow-handoff]")
+{
+    CHECK_FALSE(S::isProbeTail(true, 0, 0, 0));
+    for (unsigned count : {2u, 4u})
+    {
+        for (unsigned map = 0; map <= count; ++map)
+        {
+            CHECK(S::isProbeTail(true, map, count, 0) == (map == count - 1));
+            CHECK_FALSE(S::isProbeTail(false, map, count, 0));
+            CHECK_FALSE(S::isProbeTail(true, map, count, 1));
+        }
+    }
+}
+
 TEST_CASE("Shadow handoff keeps the record through its final settlement", "[almetal][shadow-handoff]")
 {
     S::Accounting accounting;

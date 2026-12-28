@@ -4249,6 +4249,12 @@
       "title": "Overlapping shadow command buffers allocate one lookup node per recorded resource",
       "status": "investigating",
       "next_action": "Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks."
+    },
+    {
+      "id": "PPD-929",
+      "title": "Scheduled reflection faces serialize their last sun map with independent scene preparation",
+      "status": "investigating",
+      "next_action": "Verify a handoff for eligible independent final cascades only. Preserve per-map commits, all draw and quality settings, generation leases, cancellation, and a barrier before G-buffer submission."
     }
   ]
 }

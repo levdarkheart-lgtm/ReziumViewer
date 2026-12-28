@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-929 -->
+<!-- next-defect-id: PPD-930 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22165,6 +22165,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · [70541 held views](work/active/issue-207-frame.md) averaged 12.15 original and 17.21 displayed FPS in the slow direction, 13.96 and 22.91 turned. Main admission waits stayed flat. The mirror loop advanced much more often than on 70537. No controlled speedup established.
 - 2026-12-28 · In the [70541 trace](work/active/issue-207-frame.md), 19 of 22 main post intervals with hero encoders exceeded 98 ms. None of six without did. Median spacing 106.82 vs 82.77 ms. See PPD-928 for the overlapping CPU work.
 - 2026-12-28 · The [70543 slow view](work/active/issue-207-frame.md) averaged 13.64 original and 20.14 displayed FPS over four snapshots. Much less mirror activity than 70541. Hold admission waits stayed flat. No speedup claim.
+- 2026-12-28 · Both [70543 follow-up intervals](work/active/issue-207-frame.md) had slow frames without hero updates. Ordinary face sun shadows account for much of the main-thread difference. See PPD-929.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22350,3 +22351,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · Registered from source and the 70541 trace before changing the lookup. No change to resource limits or quality authorized.
 - 2026-12-28 · Source 5074e734bb keeps exact backing and generation keys in a flat index and publishes it only after rebuilding all rows. Native lease ownership, retirement and synchronization unchanged. The four-worker test passed 21 standalone runs.
 - 2026-12-28 · The 70543 [review build and held view](work/active/issue-207-frame.md) passed 38 focused test groups. No main command failures in the hold. Live benefit remains unquantified because refresh work differed.
+
+## PPD-929 — Scheduled reflection faces serialize their last sun map with independent scene preparation
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal streamed shadow submission
+- Discovered: 2026-12-28
+- Original reference: Owner requested two more recordings of the PPD-918 view on 70543 after a visitor entered the first interval.
+- Evidence: [Two matching traces](work/active/issue-207-frame.md). Even independently owned ordinary face commands are denied the private encoder. The owner encodes the final cascade before sorting and assembling the same face's G-buffer inputs.
+- Next action: Verify a handoff for eligible independent final cascades only. Preserve per-map commits, all draw and quality settings, generation leases, cancellation, and a barrier before G-buffer submission.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from two 70543 exports and source before editing the renderer. Preserve PPD-101, PPD-103 and PPD-855 ordering and admission contracts.

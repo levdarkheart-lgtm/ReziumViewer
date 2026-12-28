@@ -1396,6 +1396,7 @@ private:
     void skipRenderingShadows();
 #if LL_DARWIN
     bool isMetalWorldCapturePass() const;
+    bool isIndependentMetalProbeFace() const;
     bool ownsMetalWorldPresentation() const;
     bool canPrepareMetalWorldPresentation(std::string* error = nullptr) const;
     struct LensDirtConfig;
