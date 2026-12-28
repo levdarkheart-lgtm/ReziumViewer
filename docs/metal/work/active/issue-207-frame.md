@@ -358,3 +358,66 @@ There were 29 distinct main post commands, 23 hero G-buffer encoders and 46 shad
 The outlier is in the first row. Intervals also vary with ordinary probes and other work, and rows do not isolate a marginal mirror cost. Main base/sky/point/projector GPU activity averaged 17.57 ms per main post command, streamed shadows 12.69, motion 12.01 and interpolation 10.34. Costs overlap. The probe path and presentation deadlines are unchanged. Of 2,647 resolved main stacks, 1,581 include sun shadow generation, 660 shadow scene capture, 386 hero probe rendering and 378 ordinary probe update.
 
 Of 1,463 resolved other-thread samples, 1,141 include renderSpotShadow, 190 prepareDirect, 101 executeDirect and 266 useCached. Grouped reads are present on the expected execution stacks. Scalar bindings still use a shared registry. The 70541 sample catches fallback index construction for existing rows and hash-node insertion beneath that lock. The 70537 and 70541 recordings differ in mirror coverage, work and frame count, so stack totals cannot certify the size of the change.
+
+### Follow-up on the two long trace intervals
+
+The 70541 viewer stopped starting encoders for 317.27 ms at 874.06–1191.33 ms into the trace, between two streamed shadow encoders. In 70537 the 380.67 ms gap at 841.32–1221.99 ms was between post encoders. Resolving the two dominant dispatch worker stacks against the local system shared cache gives the AGXMetalG13X signpost enablement callback on all 317 and 370 samples respectively. The stacks include IOGPU memory annotation enumeration. The main thread has one running sample across the first gap and none across the second. Library-load and thread information were also exported on 70541. Attribution rests on address resolution on the same host, without a recorded wait chain. The gaps coincide with instrumentation startup. Do not assign those gaps to the normal renderer or to an individual pass.
+
+Keep the full table above. Removing only the 429.52 ms interval from that sensitivity check still leaves 18 of 21 hero intervals above 98 ms with median 104.51 ms. The median for the six other intervals remains 82.77 ms. The same effect cannot be assigned to any individual mirror face by these timings alone.
+
+70541 closed normally at 23:05:11 UTC after a second teleport with movement completion. Watcher exit at 23:05:13, one segment, all 804,277 bytes match, 4,029 lines, 2,597 info, 235 warnings, no errors or crash indication. The log shows two mirror warm-up warnings at 22:55:25 and 29. Radiance publication was logged at 22:55:25 and the later trace includes publication commands. Observed 25 HTTP 403 responses in LLTextureFetchWorker::onCompleted, 41 material callbacks, 23 HTTP timeout lines and eight event poll warnings. Other inventory, capability, avatar, UI and teardown warnings are retained separately. The successful teleport and normal exit do not waive those warnings or establish acceptance of the handoff or Studio fixes.
+
+## Overlapping commands, PPD-928
+
+Commit 5074e734bb7031054acfa161089ab30366a6caba keeps the exact last-command and generation fast path. For interleaved commands, the index uses the repository's existing Boost flat map. It stores row numbers keyed by backing identity and generation. No references into the index survive an insertion. The append-only vector owns the leases. Rebuilding constructs the index privately until the last existing row is present. Insertion failure rolls back the new row. The original mutex still protects all mutations and retirement still destroys the index and leases after unlocking. No shader, memory cap, camera policy, mirror cadence or submission order change.
+
+The preliminary three-way screen included an additional exclusive-owner guard. It did not consistently improve the flat index. That guard was omitted. A second private comparison exercised the exact selected implementation and the 70541 baseline. With the viewer running, four workers operating on overlapping commands over 8,192 backing views took median 4.225 vs 2.183 ms for grouped reads, 11.616 vs 5.890 ms for cached reads and reverse-order writes and 8.763 vs 4.811 ms for mixed packet and cached calls. All 12 paired iterations favored the candidate for each shared workload. Single-worker grouped time was 0.150 vs 0.150 ms. Four disjoint workers were 1.111 vs 1.100 ms with five pairs favoring the candidate. Keep this noisy initial screen separate from idle tests.
+
+A private AddressSanitizer and UndefinedBehaviorSanitizer driver forced each operator new call in a 256-entry overlap to fail individually. With no prefix it reached 273 allocation sites in the baseline and 15 in the candidate. With 97 distinct rows recorded before overlap, the respective totals were 260 and 5. Both rejection with cancellation and successful retry with access escalation passed at every site. Counts and surviving owner uses were verified through final retirement. The maintained four-worker test exercises disjoint prefixes followed by full overlap, per-worker write stripes, canceled writer visibility, out-of-order submission, errors and last-reader retirement.
+
+### Idle comparison and review build 70543
+
+After the viewer, recorder and build exited, compared both production plan implementations again with the same compiler and optimization flags. Each block used ten commands per worker. Two warmup pairs and twelve alternating measured pairs per row. Wall milliseconds per iteration include thread synchronization, declaration, submission and retirement. The workload mixes 8,192 distinct 64-byte logical buffer descriptions per worker, with the exact same views across workers unless marked disjoint. The cached workload also upgrades every third resource in reverse order. Mixed visits the first half as a packet before recording the whole set through cached calls. These are isolated synthetic CPU costs.
+
+| Workers and workload | 70541 median | 70543 median | Pairs faster out of 12 |
+| --- | ---: | ---: | ---: |
+| 1 grouped | 0.1437 | 0.1426 | 7 |
+| 1 cached | 0.2394 | 0.2337 | 9 |
+| 4 grouped disjoint | 0.8199 | 0.8432 | 4 |
+| 4 grouped shared | 2.7340 | 1.6006 | 12 |
+| 4 cached shared | 6.2003 | 3.4436 | 12 |
+| 4 mixed shared | 5.3551 | 3.0179 | 11 |
+
+All pairs are preserved locally. The third mixed pair regressed from 3.9242 to 5.0977 ms. Disjoint medians moved in the opposite direction between runs, with no overlapping index required. No claim for serial or independent commands. ThreadSanitizer reported no races in all four concurrent workloads. The four-owner case passed 4,134 assertions on its own and then 20 repeated runs.
+
+The native tests-mode build 26.4.0.70543 at 5074e734bb7031054acfa161089ab30366a6caba passed doctor, configure and canonical alchemy-bin and almetal_tests builds. Duplicate-library linker warnings remain. Local review app in artifacts/metal/issue-207/combined/review-70543. Both verify_app runs checked 12 arm64 slices with no invalid files, recursive app comparison clean. Strict deep local signature and verify_release identity checks passed for the pinned PNJ2K receipt. Executable SHA-256 `537a21b13b717a444a53026c10731d54f49163f199b8ef5adb5834aaa74dff4f`. The built-in metallib is byte-identical to 70541. Strict graphics source audit found 923 informational rows across 3,706 files, zero blocking or scan errors.
+
+The 70543 focused rerun passed all 38 selected CTest entries in 258.29 s. No skips, disabled cases or failures. Both Metal validation environment variables were set. 32 entries explicitly logged API validation. No separate shader validation activation message was present. The two settlement observer messages match the two intentional exceptions in almetal_shadow_extended_test at lines 282 and 289. The full release suite was not run. The first metadata check found the next-defect marker had not advanced after PPD-928. Corrected it to PPD-929 and revalidated all 51 required files.
+
+```sh
+export AL_METAL_MODE=tests AL_METAL_JOBS=8
+tools/metal/doctor.sh
+tools/metal/build.sh configure
+tools/metal/build.sh build --target alchemy-bin almetal_tests
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 tools/metal/build.sh test --parallel 1 -R '^almetal_tests/almetal_(resource_plan.*|avatar_resources|completion|encoder_cache|submission_owner|surface_resource_native|surface_handoff|world_resources|world_source_owner|world_draws|world_material_source|command_timing|frame_admission|main_frame_admission|ui_submission_transaction|gpu|temporal_motion|temporal_history|main_lighting_.*|hero_overwrite|shadow_.*)_test$' --output-on-failure
+```
+
+### 70543 owner session
+
+The owner authorized ordinary logging on the normal profile. The app launched at 23:12:51 UTC and reached login at 23:12:54. Verified executable, FD, version, nice 0, AlchemyNext settings, M1 Max and actual PNJ2K 0.3.0 decoding. The independent watcher covered startup from byte zero. No new capture or diagnostic switches. The same two startup warnings about the previous duration and missing crash settings file recurred.
+
+The teleport reached simulator finish and movement completion at 23:13:41 UTC. The owner signalled Ready at the slow view. Excluded the FPS snapshot in the start second, 23:14:17, because its rolling window starts before confirmation. The four one-second snapshots for 23:14:18–57 were as follows.
+
+| UTC | Original FPS | Displayed FPS |
+| --- | ---: | ---: |
+| 23:14:27 | 13.70 | 21.33 |
+| 23:14:37 | 14.99 | 21.82 |
+| 23:14:47 | 12.89 | 19.08 |
+| 23:14:57 | 12.98 | 18.31 |
+| Mean | 13.64 | 20.14 |
+
+World availability rose from 1,100 at 23:14:22 to 1,500 at 23:14:52. Main groups 1,201 to 1,681 had zero failures and cancellations. Older-group waits held at 60 and 372.441 ms. A later hold-budget warning at 23:15:14 is outside the measurement. Effective Spatial 2 with 2592 × 1626 scene and 3456 × 2168 output matched both earlier builds. The ordinary log does not establish identical content, environment, exact camera or display mode. Only the first mirror update and one radiance warm-up warning appeared at arrival through the end of the hold. There was no tenth update marker or confirmed radiance publication in this interval. Visibility and cause are unverified. The 70541 hold had hundreds of updates. This is a material workload difference. The 70537 hold also had few updates. No controlled net FPS improvement or live spill counter result is established.
+
+At 23:15:41 UTC, the private watcher copy matched all 341,009 bytes in the open log. One segment with 2,056 lines including 1,234 info and 160 warnings, no errors or crash indication. The 20 HTTP 403 texture responses, 26 material callbacks, ten HTTP policy timeouts and four event poll warnings remain distinct from the main command counters. No blanket waiver. The normal-profile session and independent watcher were left running for the owner. Later exit and log tail are pending.
+
+Keep PPD-918 open. The next comparison needs equivalent mirror visibility and actual refresh activity. Separate work within ordinary and hero probe shadow capture from the per-view direct draws and main light pass. Do not reduce refresh rates, samples, lights or quality to establish a comparison. Confirm all four shader rows against a matching world profile and review water, moving glass and reflection edges when the owner authorizes that recording. The generated replays are preserved locally. Xcode's temporary preference was restored and replay stopped. Closing some generated replay windows timed out. No PR, push or release for this work.

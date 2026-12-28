@@ -4188,7 +4188,7 @@
       "id": "PPD-918",
       "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
       "status": "investigating",
-      "next_action": "Verify the remaining command overlap cost in PPD-928. Preserve mirror refresh, full lighting and presentation deadlines."
+      "next_action": "Compare equivalent mirror visibility and refresh activity. Isolate remaining shadow submission, main lighting and probe costs with all rendering and display deadlines unchanged."
     },
     {
       "id": "PPD-919",
@@ -4242,13 +4242,13 @@
       "id": "PPD-927",
       "title": "Static shadow packet declarations acquire the registry lock for each validated buffer",
       "status": "investigating",
-      "next_action": "Separate the PPD-928 lookup cost from packet savings in a paired comparison."
+      "next_action": "Check live shadow submission costs with comparable probe activity. Preserve separate packet and scalar evidence."
     },
     {
       "id": "PPD-928",
       "title": "Overlapping shadow command buffers allocate one lookup node per recorded resource",
       "status": "investigating",
-      "next_action": "Measure an exact compact lookup for overlapping commands. Preserve all generation, ownership, access, failure, retirement and command-cache contracts. Check serial, interleaved and threaded cases."
+      "next_action": "Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks."
     }
   ]
 }

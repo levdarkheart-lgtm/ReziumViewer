@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-928 -->
+<!-- next-defect-id: PPD-929 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22149,7 +22149,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Verify the remaining command overlap cost in PPD-928. Preserve mirror refresh, full lighting and presentation deadlines.
+- Next action: Compare equivalent mirror visibility and refresh activity. Isolate remaining shadow submission, main lighting and probe costs with all rendering and display deadlines unchanged.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22164,6 +22164,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · The [70537 trace](work/active/issue-207-frame.md) has 34 complete intervals with 84.60 ms median spacing, 54.72 ms median viewer GPU activity, 29.36 ms shadow CPU encoding and no hero face. A slow interval does not require a mirror refresh. Tracked packet declaration overhead in PPD-927. Live 70541 comparison pending.
 - 2026-12-28 · [70541 held views](work/active/issue-207-frame.md) averaged 12.15 original and 17.21 displayed FPS in the slow direction, 13.96 and 22.91 turned. Main admission waits stayed flat. The mirror loop advanced much more often than on 70537. No controlled speedup established.
 - 2026-12-28 · In the [70541 trace](work/active/issue-207-frame.md), 19 of 22 main post intervals with hero encoders exceeded 98 ms. None of six without did. Median spacing 106.82 vs 82.77 ms. See PPD-928 for the overlapping CPU work.
+- 2026-12-28 · The [70543 slow view](work/active/issue-207-frame.md) averaged 13.64 original and 20.14 displayed FPS over four snapshots. Much less mirror activity than 70541. Hold admission waits stayed flat. No speedup claim.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22320,7 +22321,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner follow-up on PPD-918 after the 70537 held views.
 - Evidence: [Issue 207](work/active/issue-207-frame.md). In the 70537 trace, worker samples in executeDirect include Command::use and a neighboring declaration path frequently returns from the registry lock. Both packet modes walk already contiguous validated views with separate registry acquisition for every element. Thousands of distinct position and index buffers in captured shadow passes limit the benefit of a last-used cache.
-- Next action: Separate the PPD-928 lookup cost from packet savings in a paired comparison.
+- Next action: Check live shadow submission costs with comparable probe activity. Preserve separate packet and scalar evidence.
 - Verification: Production-plan grouped reads passed 32 assertions and a standalone harness covered 273 allocation failures. The [isolated comparison](work/active/issue-207-frame.md) favored grouping in 12 of 12 pairs with one and four workers. No live speedup established.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22339,11 +22340,13 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner slow-view follow-up to PPD-918 and PPD-927. Prior [issue 139](work/active/issue-139-shadow-cpu.md) improved serial use and explicitly excluded overlap-heavy commands from its timing evidence.
 - Evidence: [70541 trace](work/active/issue-207-frame.md). Worker stacks include allocation in the hash insertion path and reconstruction of the command index during useCached. The first overlap can allocate a node for every recorded use under the registry mutex. Later distinct resources extend that map until retirement.
-- Next action: Measure an exact compact lookup for overlapping commands. Preserve all generation, ownership, access, failure, retirement and command-cache contracts. Check serial, interleaved and threaded cases.
-- Verification: Pending
+- Next action: Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks.
+- Verification: [Local comparison](work/active/issue-207-frame.md) improved all three overlapping four-worker medians. No benefit established for disjoint buffers. All injected allocation faults and four ThreadSanitizer workloads passed.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from source and the 70541 trace before changing the lookup. No change to resource limits or quality authorized.
+- 2026-12-28 · Source 5074e734bb keeps exact backing and generation keys in a flat index and publishes it only after rebuilding all rows. Native lease ownership, retirement and synchronization unchanged. The four-worker test passed 21 standalone runs.
+- 2026-12-28 · The 70543 [review build and held view](work/active/issue-207-frame.md) passed 38 focused test groups. No main command failures in the hold. Live benefit remains unquantified because refresh work differed.
