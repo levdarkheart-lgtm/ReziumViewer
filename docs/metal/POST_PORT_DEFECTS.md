@@ -22019,14 +22019,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-912 — Timed-out CEF surface sends retain a frame and a destination right
 
-- Status: open
-- Confirmation: source_confirmed
+- Status: ready_for_owner
+- Confirmation: reproduced
 - Owner: macOS accelerated browser paint transfer
 - Discovered: 2026-12-28
 - Original reference: Owner reported repeated macOS memory alerts around 47 GB and requested overnight observation of a stationary session. Previous work includes PPD-656 and issue 191.
 - Evidence: [Issue 201](work/active/issue-201-memory.md). The 70486 browser host grew by roughly 2 GB per minute. A local page in the same helper reproduced retained frames on a full queue. The original sender dropped its own surface right on MACH_SEND_TIMED_OUT but left the two returned message rights alive.
-- Next action: Verify bounded rights and footprint on repeated timeouts, resumption and shutdown while retaining callback snapshots, the successful transfer path and the send deadline. Qualify against active and hidden media.
-- Verification: Isolated original sender measured a surface send reference remaining after each timeout and one extra destination reference per failure. Exact live browser or tab identity is unproven.
+- Next action: Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit.
+- Verification: Regression covers both returned references. The 70492 daemon returned to one frame-sized allocation after each of three stalls. Multi-tab resumption and closure, Metal browser tests and isolated login startup passed. The exact original tab remains unknown.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -22036,3 +22036,4 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · The full queue reproduced the owner helper's rising count of frame-sized objects. An isolated timeout cleanup restored the count to one after reception resumed. No installed fix. The issue-only base lacks pending PPD-877 through PPD-911, so this combined tree remains the single register.
 - 2026-12-28 · The macOS kernel identified a low-swap kill of the CEF host at 02:17:58.937 UTC after 222.10 GB peak footprint. The viewer remained alive. Nine tabs scheduled recovery. The prior 70469 low-swap report identifies the byte-identical helper as its largest process. See the issue 201 notes for limits.
 - 2026-12-28 · Owner quit at 08:51. Log retained through stopped with the final file verified. The main process stayed within 17.95–19.47 GB in 2,848 measurements. No active replacement host appeared in 390 subsequent child censuses. PPD remains open for production repair.
+- 2026-12-28 · Local 70492 keeps accelerated paint enabled and releases both returned rights on failed delivery. The original eight-second stall left 68 frame-sized objects after resumption. The repair left one. See issue 201 notes for the longer controlled run, negative controls and separate PPD-847 GPU failures. Owner verification remains open.

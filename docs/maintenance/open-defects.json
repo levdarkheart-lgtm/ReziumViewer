@@ -4151,8 +4151,8 @@
     {
       "id": "PPD-912",
       "title": "Timed-out CEF surface sends retain a frame and a destination right",
-      "status": "open",
-      "next_action": "Verify bounded rights and footprint on repeated timeouts, resumption and shutdown while retaining callback snapshots, the successful transfer path and the send deadline. Qualify against active and hidden media."
+      "status": "ready_for_owner",
+      "next_action": "Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit."
     }
   ]
 }
