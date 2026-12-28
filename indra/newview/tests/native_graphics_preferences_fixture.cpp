@@ -3,6 +3,7 @@
 #include <boost/bind/bind.hpp>
 #include <boost/signals2.hpp>
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <iostream>
 #include <map>
@@ -185,6 +186,24 @@ struct LLTrans
     }
 };
 #endif
+// The extracted draw method reads probe and display status together. Supply
+// the published values here, just as gPipeline supplies the display status.
+// This fixture exercises the UI bindings. It never schedules a probe copy.
+namespace ALProbeMips
+{
+enum class Phase { off, active, paused, recovering };
+enum class Reason { none, system, image, device, unavailable };
+std::atomic<Phase> phase{Phase::off};
+struct { std::atomic<unsigned> ready{}; } stats;
+struct Status
+{
+    Reason reason = Reason::none;
+    unsigned seconds_remaining = 0;
+    bool recently_used = false;
+};
+Status published;
+Status status() noexcept { return published; }
+}
 class LLFloater
 {
 public:
@@ -407,6 +426,30 @@ void checkResolutionStatus()
         floater.draw();
         CHECK(output->second.text == "SDR");
         published = {};
+        if (auto probe = floater.controls.find("probe copy status"); probe != floater.controls.end())
+        {
+            namespace M = ALProbeMips;
+            published.edr = true;
+            published.headroom = 4.f;
+            published.reason = "HDR (EDR) active";
+            M::phase = M::Phase::active;
+            M::stats.ready = 23;
+            M::published.recently_used = true;
+            floater.draw();
+            CHECK(probe->second.text == floater.getString("probe_copies_active", {{"[COUNT]", "23"}}));
+            M::phase = M::Phase::paused;
+            M::published = {M::Reason::device, 7, false};
+            floater.draw();
+            CHECK(probe->second.text == floater.getString("probe_copies_countdown", {{"[SECONDS]", "7"}}));
+            CHECK(output->second.text.starts_with(published.reason + "\n"));
+            CHECK(output->second.text.find("4.00x") != std::string::npos);
+            published = {};
+            M::published = {};
+            M::stats.ready = 0;
+            M::phase = M::Phase::off;
+            floater.draw();
+            CHECK(probe->second.text == floater.getString("probe_copies_off"));
+        }
     }
 }
 #endif
