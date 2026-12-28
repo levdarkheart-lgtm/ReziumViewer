@@ -3039,6 +3039,11 @@ if(AL_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/conference_invitation_test.py")
     set_tests_properties("newview/conference_invitation_contract"
       PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
+    add_test(NAME "newview/teleport_handoff_contract"
+      COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/teleport_handoff_test.py")
+    set_tests_properties("newview/teleport_handoff_contract"
+      PROPERTIES TIMEOUT 60 LABELS "alchemy-bin")
     set(seated_crossing_kill_contract_source "${CMAKE_CURRENT_BINARY_DIR}/seated_crossing_kill_contract_generated.cpp")
     add_custom_command(OUTPUT "${seated_crossing_kill_contract_source}"
       COMMAND "${Python3_EXECUTABLE}"

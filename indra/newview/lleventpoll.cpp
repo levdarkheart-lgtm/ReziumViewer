@@ -40,6 +40,8 @@
 #include "llcorehttputil.h"
 #include "lleventfilter.h"
 
+#include <utility>
+
 namespace LLEventPolling
 {
 namespace Details
@@ -56,8 +58,7 @@ namespace Details
     private:
         void                            eventPollCoro(std::string url);
 
-        void                            handleMessage(const std::string& msg_name, const LLSD& body);
-        void                            handleMessage(const LLSD &content);
+        static void handleMessage(const std::string& sender, const std::string& msg_name, const LLSD& body);
 
         bool                            mDone;
         LLCore::HttpRequest::ptr_t      mHttpRequest;
@@ -96,23 +97,21 @@ namespace Details
         mSenderIp = sender.getIPandPort();
     }
 
-    void LLEventPollImpl::handleMessage(const std::string &msg_name, const LLSD &body)
+    void LLEventPollImpl::handleMessage(const std::string& sender, const std::string& msg_name, const LLSD& body)
     {
         LL_PROFILE_ZONE_SCOPED_CATEGORY_APP;
+        if (msg_name == "TeleportFinish" || msg_name == "TeleportFailed")
+        {
+            LL_INFOS("Teleport") << "Event poll handoff " << msg_name
+                                 << ", disconnecting=" << (gDoDisconnect || gDisconnected) << LL_ENDL;
+        }
+        if (gDoDisconnect || gDisconnected)
+        {
+            return;
+        }
         LLSD message;
-        message["sender"] = mSenderIp;
+        message["sender"] = sender;
         message["body"] = body;
-
-        LLMessageSystem::dispatch(msg_name, message);
-    }
-
-    void LLEventPollImpl::handleMessage(const LLSD& content)
-    {
-        LL_PROFILE_ZONE_SCOPED_CATEGORY_APP;
-        std::string msg_name = content["message"].asString();
-        LLSD message;
-        message["sender"] = mSenderIp;
-        message["body"] = content["body"];
 
         LLMessageSystem::dispatch(msg_name, message);
     }
@@ -189,7 +188,7 @@ namespace Details
 //          LL_DEBUGS("LLEventPollImpl::eventPollCoro") << "<" << counter << "> result = "
 //              << LLSDXMLStreamer(result) << LL_ENDL;
 
-            if (gDisconnected)
+            if (gDoDisconnect || gDisconnected)
             {
                 // Lost connection or disconnected during quit, don't process sim/region update
                 // messages, they might populate some cleaned up classes (LLWorld, region and object list)
@@ -322,6 +321,12 @@ namespace Details
             {
                 if (i->has("message"))
                 {
+                    std::string msg_name = (*i)["message"].asString();
+                    if (msg_name == "TeleportFinish" || msg_name == "TeleportFailed")
+                    {
+                        LL_INFOS("Teleport") << "Event poll received " << msg_name
+                                             << ", poll=" << counter << LL_ENDL;
+                    }
                     if (main_queue)
                     {
                         // Shuttle copy to a sensible spot in the main thread instead
@@ -329,26 +334,23 @@ namespace Details
 
                         LL::WorkQueue::Work work;
                         {
-                            // LLSD is too smart for it's own good and may act like a smart
-                            // pointer for the content of (*i), so instead of passing (*i)
-                            // pass a prepared name and copy the body
-                            std::string msg_name = (*i)["message"].asString();
-
-                            // Create a deep copy using binary serialization
+                            // LLSD may share storage. Serialize before crossing queues.
                             try
                             {
                                 std::stringstream body_stream;
                                 LLSDSerialize::toBinary((*i)["body"], body_stream);
                                 std::string body_str = body_stream.str();
                                 (*i)["body"].clear();
-                                work = [this, msg_name, body_str]()
+                                // The main queue can outlive this poll. An accepted event
+                                // keeps its original sender even after a poll replacement.
+                                work = [sender = mSenderIp, msg_name, body_str = std::move(body_str)]()
                                 {
                                     try
                                     {
                                         LLSD body;
                                         std::istringstream istr(body_str);
                                         LLSDSerialize::fromBinary(body, istr, body_str.size());
-                                        handleMessage(msg_name, body);
+                                        handleMessage(sender, msg_name, body);
                                     }
                                     catch (std::bad_alloc&)
                                     {
@@ -363,13 +365,18 @@ namespace Details
                                 LL_ERRS("LLCoros") << "Bad memory allocation in eventPollCoro for " << msg_name << LL_ENDL;
                             }
                         }
-                        main_queue->post(work);
+                        if (!main_queue->post(std::move(work)))
+                        {
+                            LL_WARNS("LLEventPollImpl") << "Main queue closed during dispatch, poll="
+                                                       << counter << LL_ENDL;
+                            return;
+                        }
                     }
                     else
                     {
                         try
                         {
-                            handleMessage(*i);
+                            handleMessage(mSenderIp, msg_name, (*i)["body"]);
                         }
                         catch (std::bad_alloc&)
                         {
