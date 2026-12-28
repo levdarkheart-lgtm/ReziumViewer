@@ -58,6 +58,11 @@ private:
     void onCommitCancel(LLUICtrl* ctrl);
 
     bool mStudio = false;
+    bool mReduceMotion = false;
+    bool mWaiting = false;
+    S32 mFullWidth = 0;
+    S32 mActionWidth = 0;
+    LLView* mBearing = nullptr;
     F32 mFraction = 0.f;
     std::string mArrival;
     LLProgressBar* mProgressBar = nullptr;

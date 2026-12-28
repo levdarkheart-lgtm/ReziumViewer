@@ -31,7 +31,9 @@
 #include "llviewerprecompiledheaders.h"
 #include "alfloaterprogressview.h"
 
+#include "alloginart.h"
 #include "alstudio.h"
+#include "llframetimer.h"
 #include "llrender2dutils.h"
 #include "llviewerregion.h"
 #include "rlvactions.h"
@@ -41,6 +43,7 @@
 #include "lltrans.h"
 
 #include "llagent.h"
+#include <array>
 
 ALFloaterProgressView::ALFloaterProgressView(const LLSD& key)
 :   LLFloater(key)
@@ -61,6 +64,9 @@ bool ALFloaterProgressView::postBuild()
     if (mStudio)
     {
         setCanDrag(false);
+        mBearing = getChild<LLView>("bearing");
+        mFullWidth = getRect().getWidth();
+        mActionWidth = mCancelBtn->getRect().mRight - mProgressText->getRect().mRight;
         setRegion();
     }
     return LLFloater::postBuild();
@@ -91,9 +97,30 @@ void ALFloaterProgressView::setProgressPercent(const F32 percent)
         return;
     }
 
+    const auto state = gAgent.getTeleportState();
+    // TeleportFinish can disable cancellation before this floater even
+    // exists. Never expose a new Cancel button after the handoff.
+    if ((state == LLAgent::TELEPORT_MOVING || state == LLAgent::TELEPORT_ARRIVING) &&
+        mCancelBtn->getVisible())
+    {
+        setProgressCancelButtonVisible(false);
+    }
+    // Display updates are suppressed while minimized. The first visible
+    // update can be after START, including a restored teleport in transit.
+    if (!getVisible() && (state == LLAgent::TELEPORT_REQUESTED ||
+                          state == LLAgent::TELEPORT_MOVING ||
+                          state == LLAgent::TELEPORT_ARRIVING))
+    {
+        setShowProgress(true);
+    }
+
     mFraction = std::isfinite(percent) ? llclamp(percent * .01f, 0.f, 1.f) : 0.f;
-    // Before arrival the agent can still be in the source region.
-    const std::string& region = gAgent.getTeleportState() == LLAgent::TELEPORT_ARRIVING &&
+    mWaiting = state == LLAgent::TELEPORT_PENDING || state == LLAgent::TELEPORT_REQUESTED;
+    // Before arrival the agent can still be in the source region. The final
+    // 100% update follows the change to NONE. Recheck privacy on that frame.
+    const bool arriving = state == LLAgent::TELEPORT_ARRIVING ||
+        (state == LLAgent::TELEPORT_NONE && mFraction == 1.f && !mArrival.empty());
+    const std::string& region = arriving &&
         gAgent.getRegion() && RlvActions::canShowLocation() ? gAgent.getRegion()->getName() : LLStringUtil::null;
     if (mArrival != region)
     {
@@ -104,6 +131,20 @@ void ALFloaterProgressView::setProgressPercent(const F32 percent)
     if (getParent())
     {
         const auto bounds = getParent()->getSnapRect();
+        const S32 action = mCancelBtn->getVisible() ? mActionWidth : 0;
+        const S32 width = llmin(mFullWidth - mActionWidth + action, llmax(240, bounds.getWidth() - 16));
+        if (width != getRect().getWidth())
+        {
+            reshape(width, getRect().getHeight());
+        }
+        const S32 text_width = width - mLocationText->getRect().mLeft - action - 24;
+        for (auto* text : {mLocationText, mProgressText})
+        {
+            if (text->getRect().getWidth() != text_width)
+            {
+                text->reshape(text_width, text->getRect().getHeight());
+            }
+        }
         const auto& rect = getRect();
         const S32 left = bounds.getCenterX() - rect.getWidth() / 2;
         const S32 bottom = bounds.mBottom + llclamp(bounds.getHeight() - rect.getHeight(), 0, 40);
@@ -133,23 +174,50 @@ void ALFloaterProgressView::draw()
     const LLColor4 rail = track.get() % alpha;
     const LLColor4 fill = accent.get() % alpha;
 
-    // The bearing is a static XUI icon. Only this arc changes during travel.
-    gGL.pushMatrix();
-    gGL.translatef(47.f, getRect().getHeight() * .5f, 0.f);
-    gl_washer_segment_2d(24.f, 21.f, 0.f, F_TWO_PI, 72, rail, rail);
-    if (mFraction > 0.f)
+    // Keep the arc and the bearing in the same logical UI coordinates.
+    // A model translation would move the arc by unscaled device pixels.
+    const auto& bearing = mBearing->getRect();
+    const LLVector2 center(F32(bearing.getCenterX()), F32(bearing.getCenterY()));
+    constexpr size_t steps = 72;
+    static const auto circle = [] {
+        std::array<LLVector2, steps> points;
+        for (size_t i = 0; i < steps; ++i)
+        {
+            const F32 angle = F_TWO_PI * F32(i) / steps;
+            points[i].set(22.f * sinf(angle), 22.f * cosf(angle));
+        }
+        return points;
+    }();
+    // The request percentage is elapsed time capped by the simulator stage.
+    // Indicate activity during that wait, then show actual arrival progress.
+    const bool spin = mWaiting && !mReduceMotion;
+    const size_t start = spin ? size_t(std::fmod(LLFrameTimer::getTotalSeconds(), 1.6) * steps / 1.6) : 0;
+    const size_t extent = spin ? steps / 4 : size_t(ll_round(mFraction * steps));
+    std::array<LLVector2, steps> points;
+    for (size_t i = 0; i < steps; ++i)
     {
-        gl_washer_segment_2d(24.f, 21.f, F_PI_BY_TWO - F_TWO_PI * mFraction,
-                             F_PI_BY_TWO, llmax(1, ll_round(72.f * mFraction)), fill, fill);
+        points[i] = center + circle[(start + i) % steps];
     }
-    gGL.popMatrix();
+    gGL.getTextureSlot(0)->unbind();
+    gGL.begin(LLRender::TRIANGLES);
+    gl_polyline_2d_in_batch(points.data(), steps, extent == steps ? fill : rail, 2.25f, true);
+    if (extent && extent < steps)
+    {
+        gl_polyline_2d_in_batch(points.data(), extent + 1, fill, 2.25f, false);
+    }
+    gGL.end();
 }
 
 void ALFloaterProgressView::setShowProgress(bool visible)
 {
     if(visible)
     {
-        setVisibleAndFrontmost(true);
+        if (mStudio)
+        {
+            if (getVisible()) return;
+            mReduceMotion = ALLogin::reduceMotion();
+        }
+        setVisibleAndFrontmost(!mStudio);
     }
     else
     {

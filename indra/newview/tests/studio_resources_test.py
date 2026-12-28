@@ -490,6 +490,33 @@ class StudioResources(unittest.TestCase):
         self.assertAlmostEqual(steps, round(steps))
         self.assertAlmostEqual(default, round(default, int(row.get("decimal_digits"))))
 
+    def test_teleport_capsule_geometry(self):
+        layout = ET.parse(STUDIO / XUI / "floater_al_progress_view.xml").getroot()
+        controls = {item.get("name"): item for item in layout}
+        def bounds(key):
+            item = controls[key]
+            x, y, w, h = (int(item.get(a)) for a in ("left", "top", "width", "height"))
+            return x, y, x + w, y + h
+        width, height = (int(layout.get(dim)) for dim in ("width", "height"))
+        left, top, right, bottom = bounds("bearing")
+        center = (left + right) / 2
+        self.assertEqual(right - left, bottom - top)
+        self.assertEqual(top + bottom, height)
+        title, status, cancel = (bounds(key) for key in ("location", "progress_text", "cancel_btn"))
+        # Both arcs and their anti-aliasing edge need a clear 48 point square.
+        self.assertGreaterEqual(center - 24, 16)
+        self.assertGreaterEqual(title[0] - center - 24, 12)
+        self.assertEqual(title[::2], status[::2])
+        self.assertLessEqual(title[3], status[1])
+        self.assertLessEqual(abs(title[1] + status[3] - height), 2)
+        self.assertEqual(cancel[1] + cancel[3], height)
+        self.assertGreaterEqual(cancel[0] - title[2], 12)
+        self.assertEqual(width - cancel[2], 24)
+        self.assertEqual(controls["cancel_btn"].get("follows"), "right|top")
+        for key in ("location", "progress_text"):
+            self.assertEqual(controls[key].get("use_ellipses"), "true")
+            self.assertEqual(controls[key].get("word_wrap"), "false")
+
     def test_shared_contracts(self):
         def layout(name):
             return ET.parse(STUDIO / XUI / name).getroot()
