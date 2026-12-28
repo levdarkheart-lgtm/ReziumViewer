@@ -386,11 +386,12 @@ try
     p.consumers = std::move(consumers);
     // A real-only world intervened. Ingest this coherent admitted predecessor
     // pair, but never display its older midpoint after that real world.
-    // Keep FX history coherent, including long frames. Avoid replaying UI
-    // and reserving a second drawable when the deferred copy cannot be
-    // scheduled even with zero service delay. Direct presentation is separate.
+    // Only the deferred replay route still has to turn an unfinished FX
+    // image into a presentable frame. Avoid that extra pass and its drawable
+    // if even zero service delay cannot meet the hold cap. Composited FX
+    // outputs are already complete and remain available to their readers.
     const double half_interval = double(frame.delta_seconds) * .5;
-    const bool fits = !presentation_ticket ||
+    const bool fits = !ui_replay || !presentation_ticket ||
         ALMetalPairedPresentationPolicy::canFitCopyReadyInterval(half_interval);
     p.presentation_ready = p.encoding.interpolation_ready && !p.spatial_real_gap && fits;
     p.minimum_duration = p.presentation_ready ? half_interval : 0.;

@@ -655,11 +655,14 @@ TEST_CASE("Tangent bounds cover projected sphere surfaces and retain uncertified
                 const double x = (cx + r * std::cos(phi)) / -z;
                 const double y = (cy + r * std::sin(phi)) / -z;
                 if (std::abs(x) > 1. || std::abs(y) > 1.) continue;
-                const double u = (x + 1.) * .5 * width, v = (y + 1.) * .5 * height;
-                if (u < rect[0] || u > rect[0] + rect[2] ||
-                    v < rect[1] || v > rect[1] + rect[3])
+                // Cross multiply in NDC. The four integer edge numerators
+                // are exact even with contracted or reciprocal arithmetic.
+                if (x * width < 2. * rect[0] - width ||
+                    x * width > 2. * (rect[0] + rect[2]) - width ||
+                    y * height < 2. * rect[1] - height ||
+                    y * height > 2. * (rect[1] + rect[3]) - height)
                 {
-                    CAPTURE(light, original, rect, u, v);
+                    CAPTURE(light, original, rect, x, y);
                     FAIL("Projected receiver is outside its light scissor");
                 }
                 ++covered;

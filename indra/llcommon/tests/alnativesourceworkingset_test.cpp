@@ -943,6 +943,7 @@ TEST_CASE("Native source eviction callbacks may grow identity lookup without cha
 TEST_CASE("A reused source survives the next scan under entry pressure only",
           "[native-source-working-set][residency-budget]")
 {
+    for (bool overflow : {false, true})
     for (bool byte_pressure : {false, true})
     {
         ALNativeSourceWorkingSet cache(1, byte_pressure ? 16 : 32, 2);
@@ -954,13 +955,19 @@ TEST_CASE("A reused source survives the next scan under entry pressure only",
         REQUIRE(cache.retain(a, 1, a->publication(), ra, before_wrap));
         REQUIRE(cache.touch(a->identity(), 1, before_wrap));
         auto other = publish(b, gb);
-        CHECK(cache.retain(b, 2, b->publication(), rb, 0) == byte_pressure);
-        if (!byte_pressure)
+        if (overflow)
+        {
+            CHECK_FALSE(cache.retain(b, 2, b->publication(), rb, before_wrap));
+            REQUIRE(b->publish(b->revision(), other));
+        }
+        const bool protect = overflow && !byte_pressure;
+        CHECK(cache.retain(b, 3, b->publication(), rb, 0) == !protect);
+        if (protect)
         {
             CHECK(a->publication() == reader);
             CHECK_FALSE(b->publication());
             REQUIRE(b->publish(b->revision(), other));
-            REQUIRE(cache.retain(b, 3, b->publication(), rb, 1));
+            REQUIRE(cache.retain(b, 4, b->publication(), rb, 1));
         }
         CHECK_FALSE(a->publication());
         CHECK(reader->geometry == ga);
@@ -968,5 +975,46 @@ TEST_CASE("A reused source survives the next scan under entry pressure only",
         CHECK(cache.entryCount() == 1);
         CHECK(cache.estimatedRetainedBytes() == 16);
         CHECK(cache.stats().capacity_evictions == 1);
+    }
+}
+
+TEST_CASE("A rotating overflow prefix cannot displace the repeated scene scan",
+          "[native-source-working-set][residency-budget]")
+{
+    ALNativeSourceWorkingSet cache(8, 1024, 2);
+    auto geometry = std::make_shared<int>(17);
+    const std::array<Resource, 1> resources{{{geometry, 100}}};
+    std::array<std::shared_ptr<State>, 16> states;
+    for (auto& owner : states) owner = std::make_shared<State>();
+    std::array<std::uint64_t, 16> serials{};
+    for (unsigned frame = 0; frame < 12; ++frame)
+    {
+        const auto visit = [&](unsigned id)
+        {
+            auto& owner = states[id];
+            if (owner->publication())
+            {
+                REQUIRE(cache.touch(owner->identity(), serials[id], frame));
+                return true;
+            }
+            const auto packet = publish(owner, geometry);
+            cache.retain(owner, ++serials[id], packet, resources, frame);
+            CHECK(packet->geometry == geometry);
+            return false;
+        };
+        if (frame)
+        {
+            const unsigned start = 8 + 2 * (frame % 4);
+            visit(start);
+            visit(start + 1);
+        }
+        for (unsigned sweep = 0; sweep < 2; ++sweep)
+            for (unsigned id = 0; id < 8; ++id)
+            {
+                const bool hit = visit(id);
+                if (frame > 2) CHECK(hit);
+            }
+        CHECK(cache.entryCount() == 8);
+        CHECK(cache.estimatedRetainedBytes() == 100);
     }
 }

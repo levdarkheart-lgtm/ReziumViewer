@@ -9,6 +9,7 @@
 #include <list>
 #include <limits>
 #include <map>
+#include <optional>
 #include <boost/unordered/unordered_flat_map.hpp>
 
 #include <functional>
@@ -74,6 +75,7 @@ struct ALNativeSourceWorkingSet::Impl
     std::uint64_t bytes = 0;
     std::uint64_t referenced_bytes = 0;
     Stats statistics;
+    std::optional<std::uint32_t> last_entry_overflow, last_hit;
 
     unsigned capacityMask(std::uint64_t additional) const noexcept
     {
@@ -272,15 +274,23 @@ bool ALNativeSourceWorkingSet::retain(
             // Preserve the current-frame working subset instead of making a
             // repeated overflow scan reconstruct every source on every view.
             // Cascades and mirror faces visit overlapping sources in different
-            // orders. Under entry-only pressure give a verified reuse one
-            // more traversal to recur. A single-use resident is still cold,
-            // and byte pressure, invalidation and age expiry take precedence.
-            const bool recently_reused = mask == 1 && !mImpl->entries.empty() &&
-                mImpl->entries.front().reused &&
+            // orders. Protect a verified reuse for one more traversal only
+            // after actual entry overflow. A full but stable view must still
+            // admit its replacement immediately on a camera cut. Byte pressure,
+            // invalidation and age expiry take precedence.
+            // Before the first hit in a saturated scan, avoid filling cold
+            // slots with the entire one-off prefix again. After that hit the
+            // previous traversal's single-use entries are eligible as usual.
+            const bool protect_scan = mask == 1 && mImpl->last_entry_overflow &&
+                std::uint32_t(frame - *mImpl->last_entry_overflow) <= 1 &&
+                !mImpl->entries.empty() &&
+                (mImpl->entries.front().reused ||
+                 (mImpl->last_hit && std::uint32_t(frame - *mImpl->last_hit) == 1)) &&
                 std::uint32_t(frame - mImpl->entries.front().frame) == 1;
-            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame || recently_reused)
+            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame || protect_scan)
             {
                 ++mImpl->statistics.capacity_rejections[mask];
+                if (mask == 1) mImpl->last_entry_overflow = frame;
                 return result(reject());
             }
             ++mImpl->statistics.capacity_evictions;
@@ -348,6 +358,7 @@ bool ALNativeSourceWorkingSet::touch(Identity identity, Serial serial, std::uint
     auto at = found->second;
     if (!sameOwner(at->publication, at->state->publication()))
     { ++mImpl->statistics.touch_publication_mismatch; mImpl->remove(at); return false; }
+    mImpl->last_hit = frame;
     at->reused = true;
     at->frame = frame;
     mImpl->entries.splice(mImpl->entries.end(), mImpl->entries, at);
@@ -380,6 +391,8 @@ void ALNativeSourceWorkingSet::clear() noexcept
     Impl::Entries previous;
     previous.splice(previous.end(), mImpl->entries);
     mImpl->lookup.clear();
+    mImpl->last_entry_overflow.reset();
+    mImpl->last_hit.reset();
     mImpl->resources.clear();
     mImpl->bytes = 0;
     mImpl->referenced_bytes = 0;

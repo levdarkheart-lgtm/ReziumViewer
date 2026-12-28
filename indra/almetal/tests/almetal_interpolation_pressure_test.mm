@@ -1220,3 +1220,60 @@ TEST_CASE("Late snapshots retain the actual FX predecessor and ordered copy read
         // timestamps or visible cadence. Their unchanged oracles remain separate.
     }
 }
+
+TEST_CASE("Deferred ordered UI drops an impossible replay without breaking FX continuity",
+          "[surface-resource-platform][interpolation-history-recovery]")
+{
+    @autoreleasepool
+    {
+        using namespace interpolation_pressure;
+        Fixture f(false);
+        Worlds worlds(f, 4);
+        ALMetalFrameInterpolationBridge bridge(*f.device);
+        worlds.seed(bridge);
+        ALMetalInterpolationUIReplay replay;
+        replay.lifetime = std::make_shared<int>(1);
+        for (unsigned source : {3u, 4u})
+        {
+            auto producer = f.device->makeCommandBuffer("Ordered UI late replay history", &f.error);
+            REQUIRE(producer);
+            f.writeUI(*producer, source);
+            ALMetalDeferredPresenter::Ticket ticket;
+            REQUIRE(f.surface->prepareDeferredRealPresentation(*f.device, *producer, *f.ui, ticket, &f.error)
+                == ALMetalDeferredPresenter::Result::queued);
+            auto packet = worlds.packet(source, source, source - 1, source == 3 ? 1.20 : 1.22);
+            packet.disposition = ALMetalFrameInterpolationDisposition::spatial_real_packet;
+            packet.camera.delta_seconds = source == 3 ? .16f : .02f;
+            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &packet, &f.error, true, &ticket, &replay));
+            REQUIRE(bridge.presentationOwner());
+            const auto schedule = bridge.presentationSchedule();
+            CHECK(schedule.previous_encoded_source_frame == source - 1);
+            if (source == 4)
+            {
+                // A short interval after the real-only issue is eligible
+                // immediately. Never submit the unfinished test UI.
+                REQUIRE(bridge.generated());
+                REQUIRE(bridge.generatedOwner());
+                CHECK(std::abs(bridge.halfInterval() - .01) < 1.e-6);
+                bridge.settle(false);
+                break;
+            }
+            CHECK_FALSE(bridge.generated());
+            CHECK_FALSE(bridge.generatedOwner());
+            REQUIRE(f.surface->deferPresentation(*f.device, *producer, *f.ui, {}, 0.,
+                {}, {}, ticket, &f.error, schedule) == ALMetalDeferredPresenter::Result::queued);
+            REQUIRE(producer->commit(&f.error));
+            ticket.submitted();
+            bridge.settle(true, nullptr, true);
+            REQUIRE(producer->waitUntilCompleted(&f.error));
+            CHECK(bridge.status().generated_encoded == 1);
+            CHECK(bridge.status().generated_withheld == 1);
+            CHECK(bridge.status().generated_submitted == 0);
+            REQUIRE(eventually([&] { f.surface->pumpPresentationHandoff();
+                return f.surface->deferredPresentationStats().real_copy_completed == 1; }));
+            CHECK(f.surface->deferredPresentationStats().generated_copy_submitted == 0);
+        }
+        f.surface->cancelPendingPairs("Ordered UI replay verification complete");
+        f.surface->stopDeferredPresentation();
+    }
+}
