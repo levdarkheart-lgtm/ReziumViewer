@@ -220,3 +220,35 @@ Two runs of six alternating-order blocks per path with eight warmups and 50 meas
 | Masked | 0.42100 | 0.36973 | 0.42169 | 0.36988 |
 
 These are synthetic command durations. They do not measure vertex throughput in the mixed scene, register spill traffic, whole-frame time or displayed FPS. The isolated production-shaped masked run also passed with validation.
+
+## 70537 bounded reflection candidate
+
+Source `c3f43e2144f45243ed04de2d26170c3b27dde10d` includes the motion changes above. PPD-926 targets redundant arithmetic in the most heavily sampled individual fragment of the 70534 frame. The existing depth bound eligibility proves infinite reverse-Z, clip W = −Z and the inverse axial rows for the retained history camera. The new path also requires **exactly zero** projection entries 1, 4, 8, 9, 12 and 13. Only the bounded producer can use the new function constant. The renderer prepares the additional optional pipeline for each output format before use. Missing specialization or any XY coupling, translation or jitter retains the original bounded shader. Other projection families retain their existing handling. No sample, iteration, texture format, roughness, ray, lighting, history, interpolation or feature setting changed.
+
+Private frozen replay adapted from the [four-ray study](issue-46-ssr-four-ray-execution.md). All arms use the bounded producer, the same history and the same base entry. The first legacy replay driver lacked the current Metal function constant specialization and failed descriptor validation. Rebuilt the driver with the current constant API and attachment write masks. The private checks include the retained ordinary and prepared 2592 × 1626 inputs, the current stratified selection on copies of both and the older 39-draw lighting workload. They are distinct from the captured 385-draw scene.
+
+- Axial-only math and a second version also simplifying W had small gains in short trials. A uniform projection guard reduced the benefit. The coarse-step simplification was inconsistent. None of these trials shipped as separate branches.
+- Folding the shift into the reduced expression changed 506 HDR pixels even on the first input. Rejected without changing tolerances. An intentional zero-reflection control changed 531,097 and 537,185 pixels and the byte gate rejected both. These negative controls failed as intended and stayed private.
+- The selected specialization uses the exact centered scale, divide, scale and offset order. The production renderer test binds shifted history independently on X and Y, proves the shifted result changes, compares against serial HDR and observes a different native pipeline. Restoring centered history restores both the pipeline and pixels. The isolated run passed 24,690 assertions with Metal API and shader validation.
+- The native private replay compared 70536, the actual new library with certified projection selection, the new library with its general bounded path and restored 70536. HDR, depth and stencil matched exactly on the ordinary full lighting tail and both stratified inputs. All 31 ordered states also matched, including three shifted projections. Sequences covered camera/projection, lighting, reflected geometry, articulated occluders and material boundaries. Depth and stencil also matched the frozen inputs. The shader hash used for these tests was verified against the packaged app.
+
+### Packaged GPU timing
+
+No viewer or Xcode recording. AC power on the same M1 Max, validation off. The prior replay helpers accumulated no measurable CPU time over the interval. Each of six rounds used 70536, 70537, then restored 70536 with the same inputs. Each block included 16 warmups followed by 50 measured commands after 30 initial warmups. The table shows medians of the six block medians for GPU command durations in ms, with 300 samples per column per workload. Timings include depth bound construction. No GPU frequency trace or Maximum state qualification. These are local observations only.
+
+| Stratified workload | 70536 | 70537 | Restored 70536 | Paired reduction range |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary with sky and light tail | 18.3643 | 17.9966 | 18.3728 | 0.89–2.53% |
+| Prepared base and reflections | 13.7411 | 13.3950 | 13.5753 | 1.12–3.42% |
+
+The packaged 70537 motion repeat retained bit-exact output. Solid 0.21179 vs 0.42240 ms and masked 0.36915 vs 0.42154 ms for 70534. Keep the two slower middle solid blocks in the distribution. No extrapolation to owner FPS.
+
+### Local identity and review
+
+The canonical tests-mode configure and build with targets alchemy-bin and almetal_tests passed. The review copy is artifacts/metal/issue-207/combined/review-70537/Rezium Viewer.app. Binary SHA-256 `1a012a866a328d50d81d8d8fa558a0013a2598e9fc7d18f4d7be183c15f25ffc`, packaged metallib `eb1ac473cc3b835eddebf6e5b96bae82c95d2216e5e571ed5b8f8e6a85d24dcb`. Both 12-slice checks, recursive copy comparison, strict deep ad hoc signature and static PNJ2K release verification passed. The tag argument 26.4.0.70537-alpha1 was for local verification only. Strict graphics source audit had zero blocking or scan errors in 3,706 files. Private evidence under combined/profiling/ssr. No distribution or acceptance.
+
+Final tests-mode serial selection on 70537 passed all 34 groups in 203.63 seconds. No skips or disabled cases. Both validation flags were set and 29 groups initialized GPU validation. The selected coverage includes tile quality and parity, SSR, function constants, temporal motion and history, probes, material, water, lighting, lamp depth, GPU and HDR tests. This was a targeted recheck after the reflection change. The first harness pass caught the incorrect next-defect marker. Corrected to 927 and regenerated the index. The 51-file harness, production audit against origin/main and whitespace checks then passed.
+
+### 70537 owner session
+
+At 21:56:42 UTC the owner authorized an ordinary normal-profile comparison. Exact review executable, priority zero, normal settings loaded, matching log FD, runtime PNJ2K 0.3.0 at initialization and first decode. No capture, validation layers, timing overlay or diagnostic overrides. Private continuous watcher under combined/live70537. In-world at 21:57:11, effective scaler 2, motion 2592 × 1626, output 3456 × 2168. The missing previous duration is from a new explicit log path. User crash settings are optional in settings_files.xml. LLMediaDataClient::Handler::onSuccess logged a response to an already dead request and returned. The first minute included 12 failed texture GETs with HTTP 403 plus failed material callbacks. Keep PPD-774 separate. No link to GPU execution is established.

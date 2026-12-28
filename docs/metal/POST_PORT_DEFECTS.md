@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-926 -->
+<!-- next-defect-id: PPD-927 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22297,7 +22297,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: The completed 70534 profile for PPD-918. The bounded producer took the largest individual shader share at 18.68%.
 - Evidence: [Issue 207](work/active/issue-207-frame.md). The bound history already certifies independent axial depth and homogeneous W. The captured projection additionally has zero XY cross terms, offsets and translations. The general arithmetic executes inside both search loops.
-- Next action: Restrict simpler math to the certified centered history. Check exact HDR with moving and shifted projections, depth, stencil, fallback and native timing against 70536. Keep all rays and steps.
+- Next action: Review 70537 reflection edges and movement in the owner scene. Compare slow and turned views with the same settings. Preserve serial and tile parity checks.
 - Verification: Private M1 Max screening on 2592 × 1626 frozen inputs compares the same bounded pass before, during and after a candidate. The centered variant matched both HDR outputs. A variant including projection offsets in the reduced expression changed 506 pixels on one input and is excluded.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22305,3 +22305,4 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered after private experiments and before viewer changes. This is separate from changing the ray pattern or resolution.
+- 2026-12-28 · The [centered projection candidate](work/active/issue-207-frame.md) in c3f43e2144 passed exact rendered checks on 31 ordered states with the captured input families, including three shifted projections using the existing pipeline. The selected renderer test proved actual pipeline selection, restoration and parity with serial lighting. Medians were lower in both private command comparisons. No whole-frame performance conclusion.

@@ -4236,7 +4236,7 @@
       "id": "PPD-926",
       "title": "Bounded screen-space reflection rays repeatedly evaluate known zero projection terms",
       "status": "investigating",
-      "next_action": "Restrict simpler math to the certified centered history. Check exact HDR with moving and shifted projections, depth, stencil, fallback and native timing against 70536. Keep all rays and steps."
+      "next_action": "Review 70537 reflection edges and movement in the owner scene. Compare slow and turned views with the same settings. Preserve serial and tile parity checks."
     }
   ]
 }
