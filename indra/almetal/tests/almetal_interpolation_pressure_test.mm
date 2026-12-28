@@ -642,7 +642,8 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
     {
         using namespace interpolation_pressure;
         const bool camera_cut = GENERATE(false, true);
-        CAPTURE(camera_cut);
+        const bool copy_in_flight = GENERATE(false, true);
+        CAPTURE(camera_cut, copy_in_flight);
         Fixture f;
         Worlds worlds(f, 4);
         ALMetalFrameInterpolationBridge bridge(*f.device);
@@ -662,7 +663,19 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
             }, bridge.presentedHandler(false), ticket, &f.error, bridge.presentationSchedule()) == ALMetalDeferredPresenter::Result::queued);
         marker.reset();
         auto completion = producer->completionToken(); REQUIRE(completion);
-        REQUIRE(producer->commit(&f.error)); ticket.submitted(); bridge.settle(true);
+        REQUIRE(producer->commit(&f.error));
+        // Hold publication until invalidation, or prove that the queued
+        // read was submitted before invalidation. The GPU stays gated in
+        // both cases, so neither result depends on worker timing.
+        if (copy_in_flight)
+        {
+            ticket.submitted();
+            REQUIRE(eventually([&] {
+                f.pump();
+                return f.surface->deferredPresentationStats().real_copy_submitted == 1;
+            }));
+        }
+        bridge.settle(true);
         const auto generation = f.surface->info().generation;
         std::unique_ptr<ALMetalCommandBuffer> cut_producer;
         if (camera_cut)
@@ -680,6 +693,7 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
             REQUIRE(f.surface->resize(Fixture::width + 8, Fixture::height, &f.error));
             REQUIRE(f.surface->info().generation != generation);
         }
+        if (!copy_in_flight) ticket.submitted();
         CHECK_FALSE(retired.expired()); CHECK_FALSE(completion->isComplete());
         CHECK(f.surface->deferredPresentationStats().real_copy_completed == 0);
         CHECK(journal->snapshot().empty());
@@ -691,9 +705,11 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
         f.pump();
         // An already submitted copy can finish after invalidation. The
         // stale frame must never be issued or presented on the new epoch.
-        CHECK(f.surface->deferredPresentationStats().copy_submitted <= 1);
+        const auto final_stats = f.surface->deferredPresentationStats();
+        CHECK(final_stats.copy_submitted == (copy_in_flight ? 1u : 0u));
+        CHECK(final_stats.real_copy_completed == final_stats.copy_submitted);
         const auto events = journal->snapshot();
-        REQUIRE(events.size() <= 1);
+        REQUIRE(events.size() == (copy_in_flight ? 1u : 0u));
         for (const auto& entry : events)
         {
             CHECK(entry.event.kind == ALMetalSurfacePairEventKind::cancelled);
