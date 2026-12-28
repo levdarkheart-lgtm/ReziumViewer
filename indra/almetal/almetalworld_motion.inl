@@ -24,7 +24,8 @@ bool ALMetalWorldGBufferRenderer::prepareTemporalMotion(std::string* error)
 {
     if (!mImpl || !mImpl->device || !mImpl->library)
     { setError(error, "Temporal motion renderer is unavailable"); return false; }
-    if (mImpl->temporal_motion_background && mImpl->temporal_motion_geometry[0] &&
+    if (mImpl->temporal_motion_background && mImpl->temporal_motion_solid &&
+        mImpl->temporal_motion_geometry[0] &&
         mImpl->temporal_motion_geometry[1] && mImpl->temporal_motion_legacy_geometry[0] &&
         mImpl->temporal_motion_legacy_geometry[1] &&
         mImpl->temporal_motion_reactive_background &&
@@ -42,6 +43,11 @@ bool ALMetalWorldGBufferRenderer::prepareTemporalMotion(std::string* error)
     descriptor.label = "Alchemy Temporal camera/background motion";
     auto background = ALMetalRenderPipeline::create(*mImpl->device, descriptor, error);
     if (!background) return false;
+    descriptor.vertex_function = "almetal_temporal_solid_motion_vertex";
+    descriptor.fragment_function = "almetal_temporal_solid_motion_fragment";
+    descriptor.label = "Alchemy Temporal solid opaque motion";
+    auto solid = ALMetalRenderPipeline::create(*mImpl->device, descriptor, error);
+    if (!solid) return false;
     std::array<std::shared_ptr<ALMetalRenderPipeline>, 2> geometry;
     descriptor.vertex_function = "almetal_temporal_motion_vertex";
     descriptor.fragment_function = "almetal_temporal_motion_fragment";
@@ -102,6 +108,7 @@ bool ALMetalWorldGBufferRenderer::prepareTemporalMotion(std::string* error)
     mImpl->temporal_motion_impostor = std::move(impostor);
     mImpl->temporal_motion_reactive_background = std::move(reactive_background);
     mImpl->temporal_motion_background = std::move(background);
+    mImpl->temporal_motion_solid = std::move(solid);
     mImpl->temporal_motion_geometry = std::move(geometry);
     mImpl->temporal_motion_legacy_geometry = std::move(legacy_geometry);
     mImpl->temporal_motion_seed_depth = std::move(seed_depth);
@@ -462,7 +469,10 @@ try
             constants.coverage[3] |= 4096u;
             if (scene.animated_alpha_parallax_history) constants.coverage[3] |= 8192u;
         }
-        for (unsigned i = 0; i < 8; ++i)
+        // Opaque surfaces without a coverage test never consume alpha. Legacy
+        // material masks use their own mode even when alpha_mask is false.
+        const bool solid = !forward && !batch.alpha_mask && !(family == 1 && batch.material_alpha_mode == 2);
+        for (unsigned i = 0; !solid && i < 8; ++i)
         {
             constants.thresholds[i][0] = batch.alpha_cutoff;
             constants.thresholds[i][1] = 1.f;
@@ -492,8 +502,9 @@ try
             (validPBRReflectionProbes(scene.forward_scene->reflection_probes) ==
              validLegacyEnvironment(scene.forward_scene->legacy_environment))))
         { setError(error, "Temporal legacy coverage requires the actual forward material/environment inputs"); return false; }
-        auto* pipeline = (legacy_alpha ? mImpl->temporal_motion_legacy_geometry[motion_pipeline] :
-            mImpl->temporal_motion_geometry[motion_pipeline]).get();
+        auto* pipeline = solid ? mImpl->temporal_motion_solid.get() :
+            (legacy_alpha ? mImpl->temporal_motion_legacy_geometry[motion_pipeline] :
+                mImpl->temporal_motion_geometry[motion_pipeline]).get();
         if (forward && alpha_family && batch.source_water_clip && contact_depth_plane[3] != 0.f)
         {
             pipeline = mImpl->waterContactPipeline(*pipeline, error);
@@ -505,8 +516,8 @@ try
                 (body || batch.avatar_rigid) ? batch.avatar_cull_mode : ALMetalCullMode::back, error) &&
             encoder->setVertexBuffer(0, *batch.vertices, batch.position_offset, error) &&
             encoder->setVertexBuffer(1, *batch.vertices, batch.normal_offset, error) &&
-            encoder->setVertexBuffer(2, *batch.vertices, batch.texcoord_offset, error) &&
-            encoder->setVertexBuffer(3, *batch.vertices, batch.color_offset, error) &&
+            (solid || (encoder->setVertexBuffer(2, *batch.vertices, batch.texcoord_offset, error) &&
+                       encoder->setVertexBuffer(3, *batch.vertices, batch.color_offset, error))) &&
             encoder->setVertexBuffer(6, *batch.vertices, batch.weight_offset, error) &&
             encoder->setVertexBuffer(8, *batch.vertices, batch.cloth_offset, error) &&
             encoder->setVertexBuffer(9, *batch.vertices, batch.weight_offset, error) &&
@@ -515,18 +526,21 @@ try
                 valid && !previous->skin_palette.empty() ? previous->skin_palette.size() : palette_count, *batch.vertices) &&
             mImpl->setVertexAndFragmentData(*encoder, *command, 4, legacy_alpha ? 13u : 1u, &constants, sizeof(constants), error) &&
             mImpl->setFragmentData(*encoder, *command, legacy_alpha ? 12u : 0u, &reprojection, sizeof(reprojection), error) &&
-            encoder->setFragmentTextureLinear(32, scene.depth, error) &&
             encoder->setFragmentTextureLinear(33, scene.opaque_depth ? scene.opaque_depth : scene.depth, error) &&
             encoder->setFragmentTextureLinear(42, water_depth, error) &&
-            encoder->setFragmentTextureLinear(43, water_coverage, error) &&
-            encoder->setFragmentSampler(0, mImpl->diffuse_sampler.get(), error);
-        WorldPBRConstants pbr{};
-        if (family == 2) pbr = buildWorldPBRConstants(opaque, batch);
-        encoded = encoded && mImpl->setVertexData(*encoder, *command, 11, &pbr, sizeof(pbr), error);
-        for (unsigned t = 0; encoded && !legacy_alpha && t < 32; ++t)
+            encoder->setFragmentTextureLinear(43, water_coverage, error);
+        if (encoded && !solid)
         {
-            const auto* texture = t < batch.texture_count ? batch.diffuse_textures[t] : batch.diffuse_textures[0];
-            encoded = encoder->setFragmentTexture(t, texture, error);
+            WorldPBRConstants pbr{};
+            if (family == 2) pbr = buildWorldPBRConstants(opaque, batch);
+            encoded = encoder->setFragmentTextureLinear(32, scene.depth, error) &&
+                encoder->setFragmentSampler(0, mImpl->diffuse_sampler.get(), error) &&
+                mImpl->setVertexData(*encoder, *command, 11, &pbr, sizeof(pbr), error);
+            for (unsigned t = 0; encoded && !legacy_alpha && t < 32; ++t)
+            {
+                const auto* texture = t < batch.texture_count ? batch.diffuse_textures[t] : batch.diffuse_textures[0];
+                encoded = encoder->setFragmentTexture(t, texture, error);
+            }
         }
         if (encoded && legacy_alpha)
         {

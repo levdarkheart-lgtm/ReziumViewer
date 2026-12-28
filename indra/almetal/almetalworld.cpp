@@ -3214,6 +3214,7 @@ struct ALMetalWorldGBufferRenderer::Impl
     std::unique_ptr<ALMetalRenderPipeline> temporal_detail_pipeline;
     std::shared_ptr<ALMetalRenderPipeline> temporal_motion_background, temporal_motion_reactive_background, temporal_motion_impostor;
     std::shared_ptr<ALMetalRenderPipeline> temporal_opaque_depth_copy;
+    std::shared_ptr<ALMetalRenderPipeline> temporal_motion_solid;
     std::array<std::shared_ptr<ALMetalRenderPipeline>, 2> temporal_motion_geometry, temporal_motion_legacy_geometry;
     std::unique_ptr<ALMetalDepthStencilState> temporal_motion_seed_depth, temporal_motion_overlay_depth;
     ALMetalWorldAnimatedStats animated_stats;
