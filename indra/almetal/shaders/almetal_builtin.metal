@@ -7247,10 +7247,21 @@ static float almetal_ssr_random(float2 uv)
     return fract(sin(dot(uv, float2(12.9898, 78.233))) * 43758.5453123);
 }
 
+// Only the bounded tile producer can receive this specialization. Its
+// history certificate proves clip W = -Z and independent reverse-Z depth.
+// Centered XY rows must additionally have no cross terms or offsets.
+constant bool almetal_ssr_centered_projection [[function_constant(12)]];
+
+template<bool Centered>
 static float2 almetal_ssr_project(
     float3 position,
     constant ALMetalWorldScreenSpaceReflectionConstants& ssr)
 {
+    if (Centered)
+    {
+        const float2 scale(ssr.projection[0].x, ssr.projection[1].y);
+        return (scale * position.xy) / (-position.z) * 0.5 + 0.5;
+    }
     const float4 projected = ssr.projection * float4(position, 1.0);
     return projected.xy / projected.w * 0.5 + 0.5;
 }
@@ -7262,10 +7273,15 @@ static float2 almetal_ssr_source_uv(float2 gl_uv)
     return gl_uv;
 }
 
+template<bool Centered = false>
 static float almetal_ssr_linear_depth(
     float2 gl_uv, float depth,
     constant ALMetalWorldScreenSpaceReflectionConstants& ssr)
 {
+    if (Centered)
+    {
+        return 1.0 / max(ssr.inverse_projection[2].w * depth, 0.000001);
+    }
     const float ndc_z = ssr.config.x != 0u ? depth : 2.0 * depth - 1.0;
     const float4 position = ssr.inverse_projection *
         float4(gl_uv * 2.0 - 1.0, ndc_z, 1.0);
@@ -7404,7 +7420,7 @@ static bool almetal_ssr_coarse_sample_behind_bound(
     return cutoff + guard < nearest;
 }
 
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static bool almetal_ssr_trace(
     float3 position, float3 reflection,
     float3 source_position_in_history,
@@ -7453,7 +7469,7 @@ static bool almetal_ssr_trace(
                 break;
             }
             const float2 screen_position =
-                almetal_ssr_project(marching_position, ssr);
+                almetal_ssr_project<Centered>(marching_position, ssr);
             if (any(screen_position > 1.0) || any(screen_position < 0.0))
             {
                 break;
@@ -7471,7 +7487,7 @@ static bool almetal_ssr_trace(
             }
             const float raw_depth = scene_depth.sample(
                 depth_sampler, almetal_ssr_source_uv(screen_position)).r;
-            const float depth_from_screen = almetal_ssr_linear_depth(
+            const float depth_from_screen = almetal_ssr_linear_depth<Centered>(
                 screen_position, raw_depth, ssr);
             delta = abs(marching_position.z) - depth_from_screen;
             if (almetal_ssr_sample_matches_receiver_band(
@@ -7519,7 +7535,7 @@ static bool almetal_ssr_trace(
                     break;
                 }
                 const float2 screen_position =
-                    almetal_ssr_project(marching_position, ssr);
+                    almetal_ssr_project<Centered>(marching_position, ssr);
                 if (any(screen_position > 1.0) ||
                     any(screen_position < 0.0))
                 {
@@ -7527,7 +7543,7 @@ static bool almetal_ssr_trace(
                 }
                 const float raw_depth = scene_depth.sample(
                     depth_sampler, almetal_ssr_source_uv(screen_position)).r;
-                const float depth_from_screen = almetal_ssr_linear_depth(
+                const float depth_from_screen = almetal_ssr_linear_depth<Centered>(
                     screen_position, raw_depth, ssr);
                 delta = abs(marching_position.z) - depth_from_screen;
                 if (almetal_ssr_sample_matches_receiver_band(
@@ -7559,7 +7575,7 @@ static bool almetal_ssr_trace(
     return hit;
 }
 
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_sample_ssr_pattern(
     float2 gl_screen_position, float2 rough_sample_seed,
     float3 position, float3 normal,
@@ -7665,7 +7681,7 @@ static float4 almetal_sample_ssr_pattern(
         }
         float4 hit_color = 0.0;
         float hit_depth = 0.0;
-        if (almetal_ssr_trace<UseNearestBound>(
+        if (almetal_ssr_trace<UseNearestBound, Centered>(
                 position, normalize(randomized), source_position_in_history,
                 hit_color, hit_depth,
                 scene_color, scene_depth, color_sampler, depth_sampler,
@@ -7691,7 +7707,7 @@ static float4 almetal_sample_ssr_pattern(
 }
 
 // Ordinary material SSR retains its existing spatially randomized pattern.
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_sample_ssr(
     float2 gl_screen_position, float3 position, float3 normal,
     float3 ray_direction, float glossiness, bool transparent,
@@ -7702,7 +7718,7 @@ static float4 almetal_sample_ssr(
     texture2d<float, access::read> nearest_bounds = {},
     uint2 bound_dimensions = 0u)
 {
-    return almetal_sample_ssr_pattern<UseNearestBound>(
+    return almetal_sample_ssr_pattern<UseNearestBound, Centered>(
         gl_screen_position, gl_screen_position, position, normal,
         ray_direction, glossiness, transparent, scene_color, scene_depth,
         color_sampler, depth_sampler, ssr, float3(0.0), opaque_pbr,
@@ -15180,7 +15196,7 @@ static float4 almetal_world_base_light_geometry(
 }
 
 // Trace and resolve use the same pixel and depth class in one render pass.
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_world_ssr_tile_reflection(
     ALMetalWorldLocalLightVaryings input,
     constant ALMetalWorldBaseLightingConstants& constants,
@@ -15228,7 +15244,7 @@ static float4 almetal_world_ssr_tile_reflection(
     // Only the opaque PBR tile producer accelerates individual depth tests.
     const uint2 bound_dimensions = UseNearestBound && pbr
         ? almetal_ssr_nearest_bound_dimensions(ssr_scene_depth, nearest_bounds, ssr) : uint2(0u);
-    return almetal_sample_ssr<UseNearestBound>(
+    return almetal_sample_ssr<UseNearestBound, Centered>(
         gl_fragment_position / ssr.screen.xy,
         position.xyz, normal, gloss_direction, glossiness, false,
         ssr_scene_color, ssr_scene_depth,
@@ -15269,6 +15285,11 @@ fragment ALMetalWorldSSRReflection almetal_world_ssr_tile_bounded_producer_fragm
     sampler brdf_sampler [[sampler(2)]],
     texture2d<float, access::read> nearest_bounds [[texture(13)]])
 {
+    if (is_function_constant_defined(almetal_ssr_centered_projection) && almetal_ssr_centered_projection)
+    {
+        return { almetal_world_ssr_tile_reflection<true, true>(input, constants, ssr, specular_texture, normal_texture,
+            depth_texture, ssr_scene_color, ssr_scene_depth, point_sampler, brdf_sampler, nearest_bounds) };
+    }
     return { almetal_world_ssr_tile_reflection<true>(input, constants, ssr, specular_texture, normal_texture, depth_texture,
         ssr_scene_color, ssr_scene_depth, point_sampler, brdf_sampler, nearest_bounds) };
 }

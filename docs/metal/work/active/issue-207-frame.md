@@ -182,3 +182,41 @@ Of 125 exposed shader rows Xcode reports positive Spilled Bytes on four. Blank e
 The replay command list on cb11/re15 has 1,567 draws. Joined all 1,565 indexed draws with the actual frame data by tracking fragment buffer and offset changes at slots 1 and 13 and reading coverage at byte 448. Of 1,505 general motion draws, 915 are solid unmasked (2,096,284 submitted triangles), 193 masked opaque and 397 forward. 60 additional legacy draws retain lighting-dependent alpha. Two fullscreen draws are separate. Texture alpha is unnecessary on solid surfaces. Retain the original explicit 2e-6 depth test and draw order including near-depth ties. An integrated depth-winner shortcut cannot meet that requirement. Preserve water occlusion, masks and alpha composition. Scope changes to the existing native motion owner, shader and tests.
 
 The combined Python suite ran 322 tests, one opt-in retained-stream skip. Live FPS validation, error-free spill results and owner acceptance remain open. No publication.
+
+## 70536 motion candidate
+
+Source `f6a9561859e92b3f40005e89b513577c7079429c` preserves the 70534 combined lineage. No new controls. The material-independent path handles opaque surfaces without an alpha mask, excluding legacy material mode 2. It shares the transform, previous-pose, depth-match and water-visibility code with the full path. The smaller instance needs no material UV, color, lookup table, diffuse textures, sampler or blend input. In the retained frame the classification removes 29,280 host diffuse setter calls from 915 indexed draws. This counts host calls before any encoder deduplication. No geometry, light, reflection, coverage or sample count changed.
+
+The remaining coverage shaders select a texture handle using constant subscripts in a balanced tree before the original sample. The 8-slot diffuse, normal and specular tables in the shared legacy color and motion helper and both pre-water fullbright owners use the same pattern. Slot limits, derivatives, bias and lighting-dependent alpha remain in the original owners. The tiny above-water probe row is unchanged. Motion is just one part of PPD-918.
+
+### Compiler and device checks
+
+Private generated-input workload on the same M1 Max. Dynamic indexing in the 70534 general motion fragment produced 82 allocated registers and 32 spilled bytes. A forced slot zero gave 79 and 0 but cannot represent the viewer. A two-entry direct prefix retained 82 and 32. The unrolled scan grew to 142 and 304. The balanced selector gave 79 and 0. The final shader source and private fixture source matched byte for byte. Compiled AIR text matched after normalizing source paths, file name and the derived global constructor name. The actual packaged library is verified separately.
+
+| Isolated pipeline | Vertex registers | Vertex spilled bytes | Fragment registers | Fragment spilled bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 70534 general | 188 | 0 | 82 | 32 |
+| Solid only prototype | 200 | 0 | 34 | 0 |
+| Candidate solid | 200 | 0 | 34 | 0 |
+| Candidate general | 196 | 0 | 79 | 0 |
+
+Xcode reported these rows on synthetic draws. Actual 70536 world variants, including legacy glass, fullbright and probe shading, have no post-change spill reading. The attempt to open shader details during collection on the synthetic workload crashed Xcode itself on 27.3 at 21:31 UTC. The IPS reports SIGSEGV in the GTAGX2ShaderProfilerResult MCA binary lookup. The viewer had exited at 21:04. The synthetic retry completed after waiting in Summary. The restored world replay again stayed at 85%. The owner authorized Stop GPU workload. Xcode confirmed Finished and offered Replay on the intact capture. The owner closed Xcode. Its stalled service exited before any process signal. The prior successful world readings above remain the baseline.
+
+The first new all-slot test used the wrong C++ fill idiom for the fixed array. Rebuilt with its member fill. With Metal API and shader validation the three new tests passed 647 assertions covering motion, reactive output, depth, animated transforms, both depth conventions, adjacent layers just inside and outside 2e-6 and unique coverage through all 32 texture indices. A private compute cross-check used the production selector with 56 distinct handles and 32 lanes. All 128 channel values matched across the three 8-slot tables and the 32-slot table. The first ten temporal groups passed on the earlier solid-only prototype. Separate final checks follow.
+
+The M1 Max doctor and tests-mode configure, build --target almetal_tests and build --target alchemy-bin passed. The duplicate library linker warning remains. Receipt and review copy under artifacts/metal/issue-207/combined/profiling and combined/review-70536 respectively. tools/metal/verify_app.sh checked 12 arm64 slices on both copies. Recursive diff, deep strict ad hoc signature and static verify_release.py using the pinned PNJ2K receipt and verifier-only 26.4.0.70536-alpha1 passed. Executable SHA-256 `adf06a604a060c6a6816b30b15530cc5e9a4823899b4835e2858854369ec2630`, packaged library `84e0f93f09325a2043cd6e1e89b844fd13da8ee12cddbebe13106378bcf70b5a`. Strict graphics audit scanned 3,706 files with zero blocking findings or scan errors.
+
+`tools/metal/build.sh test` with MTL_DEBUG_LAYER=1 and MTL_SHADER_VALIDATION=1 passed all 39 selected groups serially in 516.44 s with no skips. Both layers reported active in 34 groups. Five CPU groups did not initialize Metal. Motion alone passed 54,397 assertions in 21 cases. The run covered temporal water, glass, motion, history, foliage, presentation and orchestration, HDR, lighting, probes, material, water and GPU regressions. This is a focused run.
+
+### Isolated motion costs
+
+The first timings are excluded from conclusions. In particular one early general-selector run was slower (0.47937 vs 0.42015 ms), another was faster and the initial packaged run overlapped the stalled replay service. After the owner closed Xcode and the validation jobs completed, checked the process table before and after the repeats. No active replay or test process. AC power. Five older helpers remained idle. No capture, validation or Instruments during the timings.
+
+Two runs of six alternating-order blocks per path with eight warmups and 50 measured commands per block. Each command drew ten fullscreen triangles at 1280 × 800. Kept all 300 samples per path per run including the slower first block of the first run. The separate masked workload bound a covered texture at index 31 and transparent at all other indices. Command buffer GPU start/end medians in ms on M1 Max follow. All three outputs matched the control across 9,216,000 bytes per readback with positive motion and depth checks.
+
+| Workload | 70534 run 1 | 70536 run 1 | 70534 run 2 | 70536 run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Solid | 0.42304 | 0.21158 | 0.42165 | 0.21058 |
+| Masked | 0.42100 | 0.36973 | 0.42169 | 0.36988 |
+
+These are synthetic command durations. They do not measure vertex throughput in the mixed scene, register spill traffic, whole-frame time or displayed FPS. The isolated production-shaped masked run also passed with validation.

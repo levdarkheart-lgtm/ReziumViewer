@@ -4188,7 +4188,7 @@
       "id": "PPD-918",
       "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
       "status": "investigating",
-      "next_action": "Isolate redundant shadow registry work (PPD-920). Keep profiling the combined lighting and shadow dependencies in a complete frame before choosing GPU changes. Compare matching foreground views, cache churn and presentation with telemetry."
+      "next_action": "Compare fresh and displayed frame intervals in matched foreground views with PPD-925. Separate the bounded reflection pass from local light costs. Retain the hero-face and ordinary-probe split and check shadow CPU time."
     },
     {
       "id": "PPD-919",
@@ -4230,7 +4230,13 @@
       "id": "PPD-925",
       "title": "Motion replay spends material work on unmasked opaque draws and ships spilling variants",
       "status": "investigating",
-      "next_action": "Preserve motion order, visibility tolerance, exact blended coverage, depth and water. Exclude unused alpha work only where proven. Compare output and inspect actual device code generation. Track the smaller above-water and fullbright spill rows as well."
+      "next_action": "Check the same world view on the candidate. Verify actual motion, legacy glass, pre-water fullbright and above-water probe spill rows with the same variant identities. Inspect water and animated disocclusion edges. Keep the near-depth and full coverage tests."
+    },
+    {
+      "id": "PPD-926",
+      "title": "Bounded screen-space reflection rays repeatedly evaluate known zero projection terms",
+      "status": "investigating",
+      "next_action": "Restrict simpler math to the certified centered history. Check exact HDR with moving and shifted projections, depth, stencil, fallback and native timing against 70536. Keep all rays and steps."
     }
   ]
 }

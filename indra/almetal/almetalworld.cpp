@@ -253,6 +253,7 @@ namespace
     // Matches almetal_directional_shadow_high in the same module. Other
     // qualities retain the generic shader and its runtime filter selection.
     constexpr std::uint32_t high_shadow_function_constant = 3;
+    constexpr std::uint32_t centered_ssr_projection_constant = 12;
     constexpr std::uint32_t automatic_probe_spheres_constant = 9;
     constexpr const char* automatic_probe_spheres_constant_name =
         "almetal_automatic_probe_spheres";
@@ -1625,6 +1626,15 @@ namespace
             inverse[6] == 0.f && inverse[7] == 0.f &&
             inverse[10] == 0.f && inverse[11] > 0.f &&
             inverse[14] == -1.f && inverse[15] == 0.f;
+    }
+
+    // Called only for a history admitted by supportsSSRDepthBounds. The
+    // stored projection, not the current camera, determines the march.
+    bool hasCenteredSSRProjection(const ALMetalWorldScreenSpaceReflectionConstants& history)
+    {
+        const auto* p = history.projection;
+        return p[1] == 0.f && p[4] == 0.f && p[8] == 0.f && p[9] == 0.f &&
+            p[12] == 0.f && p[13] == 0.f;
     }
 
     const char* invalidDirectionalShadowsReason(
@@ -3513,7 +3523,8 @@ struct ALMetalWorldGBufferRenderer::Impl
         automatic_traversal_candidate_base_pipelines;
     struct SSRTileLightingPipelines
     {
-        std::unique_ptr<ALMetalRenderPipeline> trace, bounded_trace, base, prepared, sky, points, projectors, high_projectors;
+        std::unique_ptr<ALMetalRenderPipeline> trace, bounded_trace, centered_trace;
+        std::unique_ptr<ALMetalRenderPipeline> base, prepared, sky, points, projectors, high_projectors;
         std::unique_ptr<ALMetalRenderPipeline> unshadowed_projectors, high_unshadowed_projectors;
         std::unique_ptr<ALMetalRenderPipeline> automatic_base, automatic_prepared;
         std::unique_ptr<ALMetalRenderPipeline> direct_prepared, automatic_direct_prepared;
@@ -8984,6 +8995,16 @@ ALMetalWorldGBufferRenderer::create(const ALMetalDevice& device,
             if (impl->ssr_depth_bounds)
                 tile.bounded_trace = tile_pipeline(*impl->base_light_pipelines[hdr],
                     "almetal_world_ssr_tile_bounded_producer_fragment", true);
+            if (tile.bounded_trace && impl->library->hasBoolFunctionConstant(
+                    tile.bounded_trace->descriptor().fragment_function,
+                    centered_ssr_projection_constant, "almetal_ssr_centered_projection"))
+            {
+                auto descriptor = tile.bounded_trace->descriptor();
+                descriptor.library = impl->library.get();
+                descriptor.fragment_bool_constants.push_back({centered_ssr_projection_constant, true});
+                descriptor.label += " (centered history)";
+                tile.centered_trace = ALMetalRenderPipeline::create(device, descriptor, &optional_error);
+            }
             tile.base = tile_pipeline(*impl->base_light_pipelines[hdr],
                 "almetal_world_ssr_tile_base_fragment");
             tile.automatic_base = tile_pipeline(*impl->base_light_pipelines[hdr],
@@ -27287,6 +27308,12 @@ ALMetalWorldGBufferRenderer::renderBaseLightingInternal(
         scene.screen_space_reflections
             ? scene.screen_space_reflections->constants
             : mImpl->inactive_ssr_constants;
+    const auto* trace_pipeline = ssr_tile.trace.get();
+    if (depth_bounds)
+    {
+        trace_pipeline = ssr_tile.centered_trace && hasCenteredSSRProjection(ssr_constants)
+            ? ssr_tile.centered_trace.get() : ssr_tile.bounded_trace.get();
+    }
     const bool reverse_z = scene.constants.config[0] != 0;
     const ALMetalDepthStencilState* geometry_depth = reverse_z
         ? mImpl->reverse_coverage_depth.get()
@@ -27327,7 +27354,7 @@ ALMetalWorldGBufferRenderer::renderBaseLightingInternal(
         encoder->setDepthStencilState(geometry_depth, error) &&
         encoder->setVertexBytes(
             0, &scene.constants, sizeof(scene.constants), error) &&
-        encoder->setPipeline(*(use_ssr_tile ? (depth_bounds ? ssr_tile.bounded_trace.get() : ssr_tile.trace.get())
+        encoder->setPipeline(*(use_ssr_tile ? trace_pipeline
             : (candidate_binding.masks ? candidate_pipeline : base_pipeline)), error) &&
         encoder->setFragmentBytes(
             0, &scene.constants, sizeof(scene.constants), error) &&

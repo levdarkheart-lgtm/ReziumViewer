@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-925 -->
+<!-- next-defect-id: PPD-926 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -18214,6 +18214,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 - 2026-12-12: Owner completes full-frame performance in Xcode35892/replay36237 on the same saved capture. Direct inspection reads55.86ms shader total,100shader/76encoder rows, all45main draw weights, source call tree and registers; current controls showMaximum/Overlapping. Base shader14.37ms and probe helper69.74% are established. Earlier bounded85% waits did not prove that the full frame could never finish; no Apple-tool cause/fix or matched configuration comparison follows. Optional all-workload Draw Counters continues separately; Save stays disabled in two export paths. UI readings are retained locally and user session remains open. Missing attribution is superseded, historical failures retained; hot spill cells remain unknown. [Completed profile report](work/active/main-69883-profile-20261212.md).
 
 - 2026-12-12: Owner reports Draw Counters finished; direct UI inspection confirms populated GPU Commands rows with no pending progress label. All45 main lighting rows are retained; their three-decimal costs sum46.330% and agree with earlier weights. Four of33 PBR alpha draws hold8.849% of total shader allocation, about98.3% of that pipeline's rounded9.00%; exact alpha API/material joins remain missing. Hardware rows have zero-invocation/nonzero-ALU and other inconsistencies, so no exact aggregate counter budget is claimed. CSV/embedded Save stays disabled after valid names and alternate directories; scoped read-only backing-file search finds no completed payload to copy. Private readings/audits preserve useful results, original capture remains intact and owner session stays open.
+- 2026-12-28 · Xcode 27.3 on macOS 27.3.1 reached 85% again on the saved [70534 frame](work/active/issue-207-frame.md). The owner had completed a successful profile of this same frame between stalled attempts. Stop GPU workload returned to Replay, the restored session ended and the active helper exited. The successful readings were retained. No renderer change is attributed to the tooling stall.
 
 ## PPD-741 — Home HUD-report retry session crashes while binding a shadow pipeline
 
@@ -18307,6 +18308,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 ### History
 
 - 2026-12-02: Retain the confirmed saved-data Xcode crash separately before any proposed repair. A bounded primary release-note/forum search finds no exact acknowledged match or advertised fix. Offline embedded-data viewing is Apple-supported; its saved line-data warning is not evidence this workflow is unsupported. Fresh live retry succeeds with unchanged tool/OS/26.0source-recording library. No Feedback/raw trace upload, renderer fix or global profiler-reliability claim.
+- 2026-12-28 · Separate Xcode failure during live synthetic shader analysis, same M1 Max on macOS 27.3.1 and Xcode 27.3. Opening shader details during collection coincided with SIGSEGV in GTAGX2ShaderProfilerResult MCA binary lookup. The private IPS is distinct from the original saved import signature. Waiting in Summary until completion allowed the retry to display shader rows. [70536](work/active/issue-207-frame.md).
 
 ## PPD-745 — Viewer exits during scene-ready selected capture after ordinary CLI frame
 
@@ -22147,7 +22149,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Isolate redundant shadow registry work (PPD-920). Keep profiling the combined lighting and shadow dependencies in a complete frame before choosing GPU changes. Compare matching foreground views, cache churn and presentation with telemetry.
+- Next action: Compare fresh and displayed frame intervals in matched foreground views with PPD-925. Separate the bounded reflection pass from local light costs. Retain the hero-face and ordinary-probe split and check shadow CPU time.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22157,6 +22159,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · Registered from the owner comparison before implementation. This is separate from the teleport freeze.
 - 2026-12-28 · The slow held direction had 684,442 capacity evictions across 300 frame IDs. The second trace included active hero faces and 29.58 ms of combined sky and lighting GPU work per main encoder. [70520](work/active/issue-207-frame.md) addresses repeated material and shadow work, light bounds and unusable display copies. Preserve the interrupted recording and recovered retry separately. The final focused checks passed after the fixture correction. No matched post-change FPS measurement yet.
 - 2026-12-28 · Owner returned with 70520. Slow direction and turned snapshot means were 11.07 and 13.15 original FPS. Main post encoder starts were a median 95.09 ms apart with a hero face in the interval versus 66.07 without. Sun shadow generation occurred on 2,208 of 4,109 sampled main stacks. Correlated work and partial intervals prevent causal subtraction. Slowdown persists.
+- 2026-12-28 · The 70534 owner profile separates 385 main draws. Bounded screen-space reflections lead at 18.68% of reported profile samples. Point lights have 10.42%, unshadowed projectors 6.09% and two shadowed projectors 4.76%. This frame includes regular probe work and no hero invocation. Motion has 11.89% across the encoder. See [measurements and limitations](work/active/issue-207-frame.md).
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22276,7 +22279,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner inspection of the completed 70534 profile in the PPD-918 scene.
 - Evidence: [Issue 207](work/active/issue-207-frame.md). Xcode reports 32 bytes spilled on each of the generic and legacy motion fragments. 915 of 1,565 indexed motion draws are unmasked opaque surfaces drawn through the general path. This includes diffuse binds, alpha sampling code and the forward blend resolver. The motion encoder has 44,226,944 reported fragment invocations. Spill traffic and the cost of each branch are not isolated.
-- Next action: Preserve motion order, visibility tolerance, exact blended coverage, depth and water. Exclude unused alpha work only where proven. Compare output and inspect actual device code generation. Track the smaller above-water and fullbright spill rows as well.
+- Next action: Check the same world view on the candidate. Verify actual motion, legacy glass, pre-water fullbright and above-water probe spill rows with the same variant identities. Inspect water and animated disocclusion edges. Keep the near-depth and full coverage tests.
 - Verification: Owner profile and saved command constants agree. PPD-343 still applies to missing values.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22284,3 +22287,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered from actual captured shader variants and buffer offsets before renderer changes. The #180 winner-only proposal fails the near-equal depth requirement and is excluded here.
+- 2026-12-28 · Source f6a9561859 moves solid geometry to material-independent motion. A balanced constant-index texture selection replaces dynamic indexing in remaining coverage and shared color helpers. Synthetic profile shows 34 registers and 0 spilled bytes for solid and 79 and 0 for general versus 82 and 32 previously. All three added tests passed 647 assertions with validation. The viewer variants and the other three positive shader rows still require a matching frame.
+
+## PPD-926 — Bounded screen-space reflection rays repeatedly evaluate known zero projection terms
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal main lighting and history projection
+- Discovered: 2026-12-28
+- Original reference: The completed 70534 profile for PPD-918. The bounded producer took the largest individual shader share at 18.68%.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). The bound history already certifies independent axial depth and homogeneous W. The captured projection additionally has zero XY cross terms, offsets and translations. The general arithmetic executes inside both search loops.
+- Next action: Restrict simpler math to the certified centered history. Check exact HDR with moving and shifted projections, depth, stencil, fallback and native timing against 70536. Keep all rays and steps.
+- Verification: Private M1 Max screening on 2592 × 1626 frozen inputs compares the same bounded pass before, during and after a candidate. The centered variant matched both HDR outputs. A variant including projection offsets in the reduced expression changed 506 pixels on one input and is excluded.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered after private experiments and before viewer changes. This is separate from changing the ray pattern or resolution.
