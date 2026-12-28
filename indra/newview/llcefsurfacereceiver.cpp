@@ -25,6 +25,7 @@
 #include "llviewerprecompiledheaders.h"
 
 #include "llcefsurfacereceiver.h"
+#include "llcefsurfacemessage.h"
 
 // static
 LLCEFSurfaceReceiver& LLCEFSurfaceReceiver::instance()
@@ -42,24 +43,11 @@ LLCEFSurfaceReceiver& LLCEFSurfaceReceiver::instance()
 #include <utility>
 #include <unistd.h>
 
-// Shared wire format with the producer (media_plugin_cef.cpp). MUST stay in sync.
-// A complex message carrying one IOSurface mach port plus inline frame metadata.
-typedef struct
-{
-    mach_msg_header_t          header;
-    mach_msg_body_t            body;       // descriptor count = 1
-    mach_msg_port_descriptor_t surface;    // the IOSurfaceCreateMachPort() right
-    int32_t                    accel_id;
-    int32_t                    width;
-    int32_t                    height;
-    int32_t                    format;
-} CefSurfaceSendMsg;
-
 // Receive needs room for the kernel-appended trailer.
 typedef struct
 {
-    CefSurfaceSendMsg     msg;
-    mach_msg_trailer_t    trailer;
+    LLCEFSurfaceMessage msg;
+    mach_msg_trailer_t  trailer;
 } CefSurfaceRecvMsg;
 
 namespace
@@ -134,7 +122,7 @@ namespace
                 {
                     break;   // MACH_RCV_TIMED_OUT (empty) or error - stop
                 }
-                if (rcv.msg.header.msgh_size != sizeof(CefSurfaceSendMsg) ||
+                if (rcv.msg.header.msgh_size != sizeof(LLCEFSurfaceMessage) ||
                     !(rcv.msg.header.msgh_bits & MACH_MSGH_BITS_COMPLEX) ||
                     rcv.msg.body.msgh_descriptor_count != 1 ||
                     rcv.msg.surface.type != MACH_MSG_PORT_DESCRIPTOR ||
