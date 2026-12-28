@@ -5,6 +5,7 @@
  */
 #include "linden_common.h"
 #include "../alrendercapabilities.h"
+#include "../../alrender/alwaternormalpair.h"
 #include "../llgl.h"
 #include "../llimagegl.h"
 #include "../../almetal/almetaldevice.h"
@@ -121,4 +122,67 @@ TEST_CASE("Native resize publishes a complete typed tuple while cancelled resize
     std::vector<U8> retained(rgba.size());
     REQUIRE(old->readback(*f.device, 0, 0, {}, retained.data(), 4 * 4, &f.error));
     CHECK(retained == rgba);
+}
+
+TEST_CASE("A cancelled destination upload leaves the live water normals intact until publication",
+          "[almetal][native-publication][water]")
+{
+    TextureFixture f;
+    using Image = LLPointer<LLImageGL>;
+    const auto normal = []()
+    {
+        Image image = new LLImageGL(4, 4, 4, false);
+        image->setNeedsAlphaAndPickMask(false);
+        image->setExplicitFormat(GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE);
+        return image;
+    };
+    const auto ready = [](const Image& image) { return image && image->getMetalTexture(); };
+    std::vector<U8> first(4 * 4 * 4, 127);
+    std::vector<U8> second(4 * 4 * 4, 151);
+    Image home = normal(), destination = normal();
+    REQUIRE(home->createMetalTexture(0, first.data()));
+    const auto original = home->getMetalTextureLease();
+    REQUIRE(original);
+    ALWaterNormalPair<Image> maps;
+    maps.update(home, home, 0.f, ready);
+    for (bool cancel : {true, false})
+    {
+        destination->beginUpload();
+        REQUIRE(destination->createMetalTexture(0, second.data()));
+        REQUIRE_FALSE(destination->getMetalTexture());
+        maps.update(destination, destination, 0.f, ready);
+        REQUIRE(maps.current == home);
+        REQUIRE(maps.next == home);
+        CHECK(maps.current->getMetalTextureLease() == original);
+        if (cancel)
+        {
+            destination->cancelUpload();
+            CHECK_FALSE(destination->getMetalTexture());
+            maps.update(destination, destination, 0.f, ready);
+            CHECK(maps.current == home);
+            CHECK(maps.next == home);
+        }
+        else
+        {
+            destination->publishMetalTextureAuthoritative();
+            REQUIRE(destination->getMetalTexture());
+            // A publication between views must not change this field's maps.
+            CHECK(maps.current == home);
+            CHECK(maps.next == home);
+        }
+    }
+
+    maps.update(destination, destination, 0.f, ready);
+    REQUIRE(maps.current == destination);
+    REQUIRE(maps.next == destination);
+    std::vector<U8> bytes(second.size());
+    REQUIRE(maps.current->getMetalTexture()->readback(*f.device, 0, 0, {}, bytes.data(), 16, &f.error));
+    CHECK(bytes == second);
+    home->discardMetalTexture();
+    REQUIRE(original->readback(*f.device, 0, 0, {}, bytes.data(), 16, &f.error));
+    CHECK(bytes == first);
+    destination->discardMetalTexture();
+    maps.update(destination, destination, 0.f, ready);
+    CHECK_FALSE(maps.current);
+    CHECK_FALSE(maps.next);
 }

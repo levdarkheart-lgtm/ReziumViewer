@@ -64,6 +64,8 @@ public:
 private:
     LLPointer<LLViewerTexture> mRequestedNormals[2];
     ALWaterNormalPair<LLPointer<LLViewerTexture>> mNormals;
+    U32 mNormalWaitUpdates = 0;
+    U32 mNormalWaitWithoutMap = 0;
 
     bool captureMetalWaterSurface(bool direct_probe);
 };

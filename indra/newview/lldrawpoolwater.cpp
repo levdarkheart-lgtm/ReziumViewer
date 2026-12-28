@@ -111,6 +111,28 @@ const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNor
             mNormals = {standard, standard, 0.f};
         }
     }
+
+    // A cold transition and a cache hit can look identical. Summarize a
+    // sustained wait once on recovery, without recording location or asset IDs.
+    if (mRequestedNormals[0] &&
+        (mNormals.current != mRequestedNormals[0] || mNormals.next != mRequestedNormals[1]))
+    {
+        ++mNormalWaitUpdates;
+        if (!mNormals.current)
+        {
+            ++mNormalWaitWithoutMap;
+        }
+    }
+    else if (mNormalWaitUpdates)
+    {
+        if (mNormalWaitUpdates > 1)
+        {
+            LL_INFOS("Water") << "Water normals ready after " << mNormalWaitUpdates
+                              << " field updates with pending textures, "
+                              << mNormalWaitWithoutMap << " without a usable map" << LL_ENDL;
+        }
+        mNormalWaitUpdates = mNormalWaitWithoutMap = 0;
+    }
     return mNormals;
 }
 
