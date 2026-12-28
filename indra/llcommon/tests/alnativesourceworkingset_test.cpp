@@ -211,6 +211,92 @@ TEST_CASE("Eviction callbacks can promote an already referenced image before out
     CHECK(*static_cast<const int*>(incoming_packet->geometry.get()) == 29);
 }
 
+TEST_CASE("Withdrawal can replace the resource map while the incoming union is staged",
+          "[native-source-working-set][publication-reentrancy]")
+{
+    ALNativeSourceWorkingSet cache(2, 128, 10);
+    auto victim = std::make_shared<State>(), resident = std::make_shared<State>();
+    auto nested = std::make_shared<State>(), incoming = std::make_shared<State>();
+    auto a = std::make_shared<int>(1), b = std::make_shared<int>(2), c = std::make_shared<int>(3);
+    const auto first = publish(victim, a), second = publish(resident, b);
+    const auto inner = publish(nested, c), outer = publish(incoming, b, c);
+    const std::array<Resource, 1> ra{{{a, 8}}}, rb{{{b, 16}}};
+    const std::array<Resource, 2> request{{{b, 16}, {c, 32, Charge::authoritative_image}}};
+    REQUIRE(cache.retain(victim, 1, first, ra, 1));
+    REQUIRE(cache.retain(resident, 2, second, rb, 1));
+    const auto observer = std::make_shared<OnWithdrawal>();
+    bool conflict = false;
+    observer->action = [&]
+    {
+        // The previously present allocation disappears. The one absent on
+        // the first pass now has a full charge under a different producer.
+        cache.clear();
+        const std::array<Resource, 1> rc{{{c, conflict ? 64u : 32u}}};
+        REQUIRE(cache.retain(nested, 3, inner, rc, 2));
+    };
+    victim->observe(observer);
+    SECTION("same capacity")
+    {
+        REQUIRE(cache.retain(incoming, 4, outer, request, 2));
+        CHECK(cache.stats().unique_resources == 2);
+        CHECK(cache.estimatedRetainedBytes() == 48);
+        CHECK(cache.stats().referenced_estimated_bytes == 48);
+        REQUIRE(cache.erase(nested->identity(), 3));
+        CHECK(cache.estimatedRetainedBytes() == 16);
+        CHECK(cache.stats().referenced_estimated_bytes == 48);
+        REQUIRE(cache.erase(incoming->identity(), 4));
+    }
+    SECTION("conflicting capacity")
+    {
+        conflict = true;
+        CHECK_FALSE(cache.retain(incoming, 4, outer, request, 2));
+        CHECK(cache.stats().resource_size_conflicts == 1);
+        CHECK(cache.stats().unique_resources == 1);
+        CHECK(cache.estimatedRetainedBytes() == 64);
+        REQUIRE(cache.erase(nested->identity(), 3));
+    }
+    REQUIRE(observer->called);
+    REQUIRE_FALSE(observer->error);
+    CHECK_FALSE(resident->publication());
+    CHECK(cache.entryCount() == 0);
+    CHECK(cache.stats().unique_resources == 0);
+    CHECK(cache.estimatedRetainedBytes() == 0);
+    CHECK(cache.stats().referenced_estimated_bytes == 0);
+    CHECK(outer->geometry == b);
+    CHECK(outer->image == c);
+}
+
+TEST_CASE("Native source retirement survives resource tree growth, aliases and interleaved removals",
+          "[native-source-working-set][publication-identity]")
+{
+    constexpr unsigned count = 1024;
+    ALNativeSourceWorkingSet cache(count, count * 8 + 16, 2);
+    auto common = std::make_shared<std::array<int, 2>>();
+    std::shared_ptr<const void> alias(common, &(*common)[1]);
+    std::array<std::shared_ptr<State>, count> states;
+    for (unsigned i = 0; i < count; ++i)
+    {
+        states[i] = std::make_shared<State>();
+        auto geometry = std::make_shared<int>(i);
+        const auto packet = publish(states[i], geometry, alias);
+        const std::array<Resource, 3> refs{{
+            {common, 16, Charge::authoritative_image}, {geometry, 8},
+            {alias, 16, i % 2 ? Charge::authoritative_image : Charge::full}}};
+        REQUIRE(cache.retain(states[i], i + 1, packet, refs, 1));
+    }
+    CHECK(cache.stats().unique_resources == count + 1);
+    CHECK(cache.estimatedRetainedBytes() == count * 8 + 16);
+    for (unsigned i = 0; i < count; i += 2)
+        REQUIRE(cache.erase(states[i]->identity(), i + 1));
+    CHECK(cache.stats().unique_resources == count / 2 + 1);
+    CHECK(cache.estimatedRetainedBytes() == count * 4);
+    CHECK(cache.stats().referenced_estimated_bytes == count * 4 + 16);
+    cache.trim(4);
+    CHECK(cache.stats().unique_resources == 0);
+    CHECK(cache.estimatedRetainedBytes() == 0);
+    CHECK(cache.stats().referenced_estimated_bytes == 0);
+}
+
 TEST_CASE("Reentrant image capacity growth cannot overflow the outer retained union",
           "[native-source-working-set][authoritative-image-accounting][publication-reentrancy]")
 {
