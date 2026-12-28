@@ -449,7 +449,8 @@ struct Worlds
         auto result = backing.find(changed); REQUIRE(result); return result;
     }
     void seed(ALMetalFrameInterpolationBridge& bridge,
-              ALMetalFrameInterpolationDisposition disposition = ALMetalFrameInterpolationDisposition::real_packet)
+              ALMetalFrameInterpolationDisposition disposition = ALMetalFrameInterpolationDisposition::real_packet,
+              const ALMetalInterpolationUIReplay* replay = nullptr)
     {
         for (unsigned source = 1; source <= 2; ++source)
         {
@@ -457,7 +458,7 @@ struct Worlds
             REQUIRE(producer); f.writeUI(*producer, source);
             auto real = packet(source, source, source - 1, 1. + source * .02, source == 1);
             real.disposition = disposition;
-            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &real, &f.error));
+            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &real, &f.error, true, nullptr, replay));
             CHECK(bridge.generated() == nullptr);
             REQUIRE(producer->commit(&f.error)); bridge.settle(true);
             REQUIRE(producer->waitUntilCompleted(&f.error));
@@ -1230,9 +1231,11 @@ TEST_CASE("Deferred ordered UI drops an impossible replay without breaking FX co
         Fixture f(false);
         Worlds worlds(f, 4);
         ALMetalFrameInterpolationBridge bridge(*f.device);
-        worlds.seed(bridge);
         ALMetalInterpolationUIReplay replay;
         replay.lifetime = std::make_shared<int>(1);
+        // Keep composited_ui false from the first seed. Changing the native
+        // FX descriptor would start a fresh history at the long frame.
+        worlds.seed(bridge, ALMetalFrameInterpolationDisposition::spatial_real_packet, &replay);
         for (unsigned source : {3u, 4u})
         {
             auto producer = f.device->makeCommandBuffer("Ordered UI late replay history", &f.error);
