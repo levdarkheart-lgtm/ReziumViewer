@@ -17122,6 +17122,10 @@ TEST_CASE("almetal: world simple pass writes the native four-attachment G-buffer
                 CHECK(observed.source_view_index == local_scene.diagnostic_view_index);
                 CHECK(observed.mirror_clip == local_scene.mirror_clip);
                 CHECK(observed.underwater == local_water.underwater);
+                const bool probe_only = expected_probe &&
+                    !local_scene.hero_probe && !local_scene.screen_space_reflections;
+                const auto draws = local_water.field.draw_count + (local_water.waves ? 1u : 0u);
+                CHECK(observed.probe_only_draws == (probe_only ? draws : 0u));
                 const std::size_t state = expected_probe ? 2u : 0u;
                 for (std::size_t bucket = 0; bucket < observed.draws.size(); ++bucket)
                 {
@@ -17167,6 +17171,20 @@ TEST_CASE("almetal: world simple pass writes the native four-attachment G-buffer
                     local_shadows.constants.config[3] = 3u |
                         ALMetalWorldDirectionalShadowConstants::probe_single_tap;
                     const auto cube = compare_water(true);
+                    if (!reverse && !mirror)
+                    {
+                        // Alternate between otherwise identical single-tap
+                        // water draws to catch either cache key aliasing.
+                        REQUIRE_FALSE(local_scene.hero_probe);
+                        REQUIRE_FALSE(local_scene.screen_space_reflections);
+                        local_scene.hero_probe = &hero_probe;
+                        compare_water(true);
+                        local_scene.screen_space_reflections = &screen_space_reflections;
+                        compare_water(true);
+                        local_scene.hero_probe = nullptr;
+                        compare_water(true);
+                        local_scene.screen_space_reflections = nullptr;
+                    }
                     CHECK(render_water(false, false) == cube);
                     CHECK(render_water(true, true) == cube);
                     if (!mirror) unclipped = cube;

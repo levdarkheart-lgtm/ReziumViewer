@@ -254,6 +254,7 @@ namespace
     // qualities retain the generic shader and its runtime filter selection.
     constexpr std::uint32_t high_shadow_function_constant = 3;
     constexpr std::uint32_t centered_ssr_projection_constant = 12;
+    constexpr std::uint32_t water_probe_only_constant = 13;
     constexpr std::uint32_t automatic_probe_spheres_constant = 9;
     constexpr const char* automatic_probe_spheres_constant_name =
         "almetal_automatic_probe_spheres";
@@ -3439,10 +3440,12 @@ struct ALMetalWorldGBufferRenderer::Impl
         underwater_wave_water_pipelines;
     std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
         above_water_wave_water_pipelines;
-    std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
-        probe_above_water_flat_pipelines;
-    std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
-        probe_above_water_wave_pipelines;
+    // HDR x absence of both optional reflection sources. The nested arrays
+    // are traversed by the same transactional shader reload as other PSOs.
+    using ProbeWaterPipelines =
+        std::array<std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>, 2>;
+    ProbeWaterPipelines probe_above_water_flat_pipelines;
+    ProbeWaterPipelines probe_above_water_wave_pipelines;
     std::array<std::array<OpaqueForwardRiggedPipelines, 2>, 2>
         pre_water_fullbright_pipelines;
     std::array<std::array<
@@ -3645,10 +3648,10 @@ struct ALMetalWorldGBufferRenderer::Impl
     }
 
     ALMetalRenderPipeline* probeAboveWaterPipeline(
-        bool hdr, bool waves, std::string* error)
+        bool hdr, bool waves, bool probe_only, std::string* error)
     {
         auto& cached = (waves ? probe_above_water_wave_pipelines
-                              : probe_above_water_flat_pipelines)[hdr ? 1u : 0u];
+                              : probe_above_water_flat_pipelines)[hdr ? 1u : 0u][probe_only ? 1u : 0u];
         if (!cached)
         {
             const auto* runtime = (waves ? above_water_wave_water_pipelines
@@ -3659,7 +3662,6 @@ struct ALMetalWorldGBufferRenderer::Impl
                 return nullptr;
             }
             // Copy every actual format/blend/tessellation/entry-point field.
-            // Only immutable shadow filtering mode differs from the runtime PSO.
             auto descriptor = runtime->descriptor();
             // Stored pipeline metadata deliberately omits its library pointer.
             descriptor.library = library.get();
@@ -3667,6 +3669,13 @@ struct ALMetalWorldGBufferRenderer::Impl
             descriptor.label = waves
                 ? "Alchemy world probe single-tap wave above-water pipeline"
                 : "Alchemy world probe single-tap flat above-water pipeline";
+            if (probe_only && library->hasBoolFunctionConstant(
+                    descriptor.fragment_function, water_probe_only_constant,
+                    "almetal_water_probe_only"))
+            {
+                descriptor.fragment_bool_constants.push_back({water_probe_only_constant, true});
+                descriptor.label += " (probe radiance only)";
+            }
             cached = ALMetalRenderPipeline::create(*device, descriptor, error);
         }
         return cached.get();
@@ -22296,9 +22305,12 @@ ALMetalWorldGBufferRenderer::renderOpaquePostDeferred(
                  ALMetalWorldDirectionalShadowConstants::probe_single_tap) != 0u;
             if (probe_water_shadow)
             {
-                flat_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, false, error);
+                // Match the exact inactive constants bound below. A shadow flag
+                // alone proves nothing about hero radiance or scene history.
+                const bool probe_only = !scene.hero_probe && !scene.screen_space_reflections;
+                flat_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, false, probe_only, error);
                 if (water.waves)
-                    wave_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, true, error);
+                    wave_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, true, probe_only, error);
                 if (!flat_water_pipeline || (water.waves && !wave_water_pipeline))
                     return fail_command();
             }
@@ -22423,8 +22435,12 @@ ALMetalWorldGBufferRenderer::renderOpaquePostDeferred(
                 if (!selected_water_shadow_pso) return;
                 std::size_t constant_state = 0;
                 for (const auto& value : pipeline.descriptor().fragment_bool_constants)
+                {
                     if (value.index == probe_shadow_function_constant)
                         constant_state = value.value ? 2u : 1u;
+                    if (value.index == water_probe_only_constant && value.value)
+                        ++selected_water_shadow_pso->probe_only_draws;
+                }
                 ++selected_water_shadow_pso->draws[(waves ? 3u : 0u) + constant_state];
             };
             const auto draw_water_field = [&]()

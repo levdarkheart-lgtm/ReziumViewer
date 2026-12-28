@@ -8776,6 +8776,7 @@ static float almetal_shadow_map_filter(
         screen_position, constant_bias, shadows);
 }
 
+template<bool Compact = false>
 static float almetal_directional_shadow(
     texture2d_array<float> shadow_maps,
     constant ALMetalWorldDirectionalShadowConstants& shadows,
@@ -8806,12 +8807,39 @@ static float almetal_directional_shadow(
     float shadow = 0.0;
     float weight_sum = 0.0;
 
-    if (!two_cascades && source.z < near_split.z)
+    // Keep the split and accumulation expressions shared. Legacy glass
+    // motion keeps reprojection inputs live here, so reuse one filter body
+    // across active cascades instead of carrying four expanded filters.
+    // In the loop variant explicitly fuse each later weighted addition,
+    // preserving the unrolled shader's rounding in transition regions.
+    const bool use3 = !two_cascades && source.z < near_split.z;
+    const bool use2 = !two_cascades && source.z < near_split.y &&
+        source.z > far_split.z;
+    const bool use1 = source.z < near_split.x && source.z > far_split.y;
+    const bool use0 = source.z > far_split.x;
+    float4 visibility = 1.0;
+    if (Compact)
+    {
+        const bool4 active(use0, use1, use2, use3);
+        #pragma clang loop unroll(disable)
+        for (int level = 3; level >= 0; --level)
+        {
+            const uint cascade = uint(level);
+            if (active[cascade] && almetal_shadow_map_built(cascade, shadows))
+                visibility[cascade] = almetal_shadow_map_filter(
+                    shadow_maps, cascade, shadow_position, normal,
+                    position_dx, position_dy,
+                    screen_position, constant_bias, shadows);
+        }
+    }
+
+    if (use3)
     {
         const uint cascade = 3u;
         float weight = 1.0 -
             max(source.z - far_split.z, 0.0) / transition.z;
-        float filtered = almetal_shadow_map_built(cascade, shadows)
+        float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
@@ -8820,50 +8848,55 @@ static float almetal_directional_shadow(
         shadow += mix(filtered, 1.0, to_lit) * weight;
         weight_sum += weight;
     }
-    if (!two_cascades && source.z < near_split.y &&
-        source.z > far_split.z)
+    if (use2)
     {
         const uint cascade = 2u;
         float weight = 1.0;
         weight -= max(source.z - far_split.y, 0.0) / transition.y;
         weight -= max(near_split.z - source.z, 0.0) / transition.z;
-        const float filtered = almetal_shadow_map_built(cascade, shadows)
+        const float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
-    if (source.z < near_split.x && source.z > far_split.y)
+    if (use1)
     {
         const uint cascade = 1u;
         float weight = 1.0;
         weight -= max(source.z - far_split.x, 0.0) / transition.x;
         weight -= max(near_split.y - source.z, 0.0) / transition.y;
-        float filtered = almetal_shadow_map_built(cascade, shadows)
+        float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
         filtered = two_cascades ? mix(filtered, 1.0, to_lit) : filtered;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
-    if (source.z > far_split.x)
+    if (use0)
     {
         const uint cascade = 0u;
         const float weight = 1.0 -
             max(near_split.x - source.z, 0.0) / transition.x;
-        const float filtered = almetal_shadow_map_built(cascade, shadows)
+        const float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
     return shadow / weight_sum;
@@ -9020,6 +9053,10 @@ static float3 almetal_world_water_depth_position(
     return position.xyz / max(position.w, 0.000001);
 }
 
+// Only when the host binds both inactive packs. SSR then returns zero
+// weight and hero finishing returns its input, including at the far rim.
+constant bool almetal_water_probe_only [[function_constant(13)]];
+
 fragment float4 almetal_world_above_water_fragment(
     ALMetalWorldWaterSurfaceVaryings input [[stage_in]],
     constant ALMetalWorldWaterHazeConstants& field [[buffer(0)]],
@@ -9045,6 +9082,8 @@ fragment float4 almetal_world_above_water_fragment(
     sampler probe_sampler [[sampler(2)]],
     sampler depth_sampler [[sampler(3)]])
 {
+    const bool probe_only = is_function_constant_defined(almetal_water_probe_only)
+        ? almetal_water_probe_only : false;
     const bool mirror_clipped =
         water.environment_config.y != 0u &&
         dot(float4(input.eye_position, 1.0),
@@ -9160,7 +9199,7 @@ fragment float4 almetal_world_above_water_fragment(
         reflect(input.eye_position, wave_ibl));
     const float3 dominant = almetal_base_dominant_direction(
         wave_ibl, reflection, water.optics.z);
-    if (water.environment_config.x == 0u)
+    if (!probe_only && water.environment_config.x == 0u)
     {
         // Refraction affects edge fading, not the rough-ray sample pattern.
         // Its moving UV scrambled the hash even for stationary water. Seed from
@@ -9214,7 +9253,7 @@ fragment float4 almetal_world_above_water_fragment(
                 input.eye_position, up, 1.0,
                 reflection_radiance, legacy_environment, probe_sampler,
                 probes, water);
-            if (water.environment_config.x == 0u)
+            if (!probe_only && water.environment_config.x == 0u)
             {
                 const float3 sky_reflection = normalize(
                     reflect(input.eye_position, up));
@@ -9750,6 +9789,7 @@ fragment ALMetalWaterContactOutput almetal_world_pre_water_simple_shadow_candida
 
 
 
+template<bool Motion = false>
 static float4 almetal_world_pre_water_material_shade(
     ALMetalWorldLegacyAlphaVaryings input,
     array<texture2d<float>, 8> diffuse_textures,
@@ -9850,7 +9890,7 @@ static float4 almetal_world_pre_water_material_shade(
     {
         const float2 gl_fragment_position = float2(
             input.position.x, shadows.parameters.w - input.position.y);
-        directional_visibility *= almetal_directional_shadow(
+        directional_visibility *= almetal_directional_shadow<Motion>(
             shadow_maps, shadows, input.eye_position, normal,
             position_dx, position_dy,
             gl_fragment_position / shadows.resolution.zw,
@@ -24673,7 +24713,7 @@ static ALMetalTemporalMotionOutput almetal_temporal_legacy_motion_fragment_shade
     color.tangent=input.tangent; color.bitangent=input.bitangent; color.color=input.color;
     color.texcoord=input.texcoord; color.texcoord1=input.texcoord1; color.texcoord2=input.texcoord2;
     color.material_index=input.material_index;
-    const float alpha = almetal_world_pre_water_material_shade(color, diffuse_textures,
+    const float alpha = almetal_world_pre_water_material_shade<true>(color, diffuse_textures,
         normal_textures, specular_textures, reflection_radiance, shadow_maps,
         hero_probe, ssr_scene_color, ssr_scene_depth, reflection_irradiance, legacy_sky,
         material_sampler, probe_sampler, ssr_color_sampler, ssr_depth_sampler, material,

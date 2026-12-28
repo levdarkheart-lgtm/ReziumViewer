@@ -128,6 +128,8 @@ struct ALMetalWorldWaterShadowPSOCensus
     std::uint64_t source_frame_index = 0, sample_sequence = 0;
     std::uint32_t source_view_kind = 0, source_view_index = 0;
     std::uint32_t probe_count = 0, shadow_flags = 0;
+    // Subset of draws specialized for absent SSR and hero inputs (bool13).
+    std::uint64_t probe_only_draws = 0;
     // Actual selected descriptor: flat/wave x optional bool0 undefined/false/true.
     std::array<std::uint64_t, 6> draws{};
 };
