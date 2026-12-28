@@ -436,6 +436,24 @@ TEST_CASE("almetal: debug buffers preserve raw RGBA and source format semantics"
                        output_format);
         }
 
+        // The same normalized visualization is stored in linear RGB for
+        // EDR. Decode 0.25 once (0.050876088, half 0x2a83), clamp negative
+        // and over-white channels, and preserve the original half alpha.
+        ALMetalWorldDebugBufferScene linear;
+        linear.source = hdr.get();
+        linear.width = linear.height = 1;
+        linear.output_format = ALMetalPixelFormat::rgba16_float;
+        auto visualization = fixture.renderer->renderDebugBuffer(linear, &fixture.error);
+        INFO(fixture.error);
+        REQUIRE(visualization);
+        REQUIRE(visualization->descriptor().colors[0].format == linear.output_format);
+        const auto channels = fixture.halfWords(*visualization);
+        REQUIRE(channels.size() == 4);
+        CHECK(channels[0] == 0);
+        CHECK(std::abs(channels[1] - 0x2a83) <= 1);
+        CHECK(channels[2] == 0x3c00);
+        CHECK(channels[3] == half[3]);
+
         // Single-channel luminance/exposure is raw R, not a grayscale
         // conversion. Missing channels retain texture sampling defaults.
         descriptor.format = ALMetalPixelFormat::r32_float;
@@ -586,8 +604,9 @@ TEST_CASE("almetal: debug buffer rejects incompatible inputs without GPU submiss
         scene.height = 0;
         reject(scene);
         for (const auto output_format : {ALMetalPixelFormat::invalid,
-             ALMetalPixelFormat::rgba8_unorm_srgb, ALMetalPixelFormat::rgba16_float})
+             ALMetalPixelFormat::rgba8_unorm_srgb, ALMetalPixelFormat::rg16_float})
         {
+            CAPTURE(output_format);
             scene = valid;
             scene.output_format = output_format;
             reject(scene);
