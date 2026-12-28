@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -150,6 +151,9 @@ public:
     std::uint64_t beginPass(Pass);
     bool endPass(std::uint64_t) noexcept;
     bool use(const View&, Access);
+    // Same prefix semantics as consecutive use(read) calls. On failure,
+    // the encoder invalidates the command and retires all accepted uses.
+    bool useReads(std::span<const View> views);
     using ReadUseCache = UseCache;
     UseResult useCached(const View&, Access, UseCache&);
     ReadUseResult useCachedRead(const View& view, ReadUseCache& cache)

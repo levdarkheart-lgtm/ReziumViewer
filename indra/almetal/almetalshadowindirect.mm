@@ -559,8 +559,7 @@ bool ALMetalShadowIndirectCommands::execute(
     }
     if (prepared.declared_encoder != native)
     {
-        for (const auto& view : prepared.slot->resource_views)
-            if (!encoder.declareResourceUse(view, RP::Access::read, error)) return false;
+        if (!encoder.declareResourceReads(prepared.slot->resource_views, error)) return false;
         if (!encoder.declareResourceUse(prepared.slot->buffer_view, RP::Access::read, error)) return false;
         const auto& resources = prepared.slot->resources;
         const auto* native_resources = reinterpret_cast<
@@ -687,8 +686,7 @@ bool ALMetalShadowIndirectCommands::executeDirect(
     }
     if (prepared.declared_encoder != native)
     {
-        for (const auto& view : prepared.direct_slot->resource_views)
-            if (!encoder.declareResourceUse(view, RP::Access::read, error)) return false;
+        if (!encoder.declareResourceReads(prepared.direct_slot->resource_views, error)) return false;
         prepared.declared_encoder = native;
     }
     id<MTLBuffer> __unsafe_unretained positions = nil;

@@ -156,6 +156,51 @@ TEST_CASE("CPU writes exclude opaque native work through submission and terminal
     CHECK(view.canWriteFromCPU());
 }
 
+TEST_CASE("Packet reads preserve command ownership across groups and late rejection",
+          "[metal-resource-plan]")
+{
+    RP::Plan plan, other;
+    std::vector<RP::View> packet;
+    for (unsigned i = 0; i < 69; ++i) packet.push_back(plan.allocate(owned()));
+    packet.push_back(packet.front());
+    const auto command = plan.command();
+    CHECK_FALSE(command->useReads(packet));
+    const auto pass = command->beginPass(RP::Pass::render);
+    REQUIRE(pass);
+    REQUIRE(command->useReads(packet));
+    CHECK(command->stats().resources == 69);
+    CHECK(command->stats().read_resources == 69);
+    REQUIRE(command->use(packet.front(), RP::Access::write));
+    REQUIRE(command->useReads(packet));
+    CHECK(command->stats().write_resources == 1);
+    CHECK(plan.stats().uncommitted_uses == 69);
+    REQUIRE(command->endPass(pass));
+    CHECK_FALSE(command->useReads(packet));
+    REQUIRE(command->prepareSubmit());
+    REQUIRE(command->submitted(1));
+    CHECK_FALSE(command->useReads(packet));
+    CHECK(plan.stats().submitted_uses == 69);
+    CHECK_FALSE(packet.back().canWriteFromCPU());
+    command->retire(RP::Outcome::completed);
+    CHECK(plan.stats().submitted_uses == 0);
+    CHECK(packet[1].canWriteFromCPU());
+
+    for (bool foreign : {false, true})
+    {
+        const auto rejected = plan.command();
+        REQUIRE(rejected->beginPass(RP::Pass::render));
+        packet[65] = foreign ? other.allocate(owned()) : RP::View{};
+        CHECK_FALSE(rejected->useReads(packet));
+        CHECK(rejected->stats().resources == 65);
+        CHECK(plan.stats().uncommitted_uses == 65);
+        CHECK(other.stats().uncommitted_uses == 0);
+        rejected->invalidate();
+        CHECK_FALSE(rejected->useReads(packet));
+        rejected->retire(RP::Outcome::abandoned);
+        CHECK(plan.stats().uncommitted_uses == 0);
+    }
+}
+
 TEST_CASE("Resource pass uses deduplicate backing while preserving read write and generation scopes",
           "[metal-resource-plan]")
 {

@@ -1815,6 +1815,20 @@ bool ALMetalRenderEncoder::declareResourceUse(const RP::View& view, RP::Access a
     return graphUse(mImpl->resources, view, access, error);
 }
 
+bool ALMetalRenderEncoder::declareResourceReads(std::span<const RP::View> views, std::string* error)
+{
+    if (!mImpl || mImpl->ended) return false;
+    if (!mImpl->resources) return true;
+    try
+    {
+        if (mImpl->resources->useReads(views)) return true;
+    }
+    catch (...) {}
+    mImpl->resources->invalidate();
+    setError(error, "Metal encoder could not retain the declared resource generation");
+    return false;
+}
+
 void* ALMetalRenderEncoder::nativeHandleForDeclaredResources() const noexcept
 {
     if (!mImpl || mImpl->ended) return nullptr;

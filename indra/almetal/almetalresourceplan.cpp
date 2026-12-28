@@ -174,6 +174,26 @@ bool Command::use(const View& view, Access access)
     std::lock_guard lock(mState->mutex);
     return useLocked(view, bits);
 }
+bool Command::useReads(std::span<const View> views)
+{
+    // Share a registry acquisition across neighboring packet entries. Bound
+    // the critical section so concurrent encoders and completion callbacks
+    // can progress even when a cascade contains thousands of distinct buffers.
+    constexpr std::size_t group_size = 32;
+    while (!views.empty())
+    {
+        const auto group = views.first(std::min(views.size(), group_size));
+        std::lock_guard lock(mState->mutex);
+        for (const auto& view : group)
+        {
+            if (!view.mAllocation || view.mAllocation->mState != mState ||
+                !useLocked(view, static_cast<unsigned>(Access::read)))
+                return false;
+        }
+        views = views.subspan(group.size());
+    }
+    return true;
+}
 bool Command::useLocked(const View& view, unsigned bits)
 {
     if (!mStats.valid || mStats.retired || mSubmitting || mStats.submitted || !mActivePass ||

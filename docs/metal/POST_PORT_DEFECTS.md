@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-927 -->
+<!-- next-defect-id: PPD-928 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22307,3 +22307,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered after private experiments and before viewer changes. This is separate from changing the ray pattern or resolution.
 - 2026-12-28 · The [centered projection candidate](work/active/issue-207-frame.md) in c3f43e2144 passed exact rendered checks on 31 ordered states with the captured input families, including three shifted projections using the existing pipeline. The selected renderer test proved actual pipeline selection, restoration and parity with serial lighting. Medians were lower in both private command comparisons. No whole-frame performance conclusion.
+
+## PPD-927 — Static shadow packet declarations acquire the registry lock for each validated buffer
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal shadow packets and resource plan
+- Discovered: 2026-12-28
+- Original reference: Owner follow-up on PPD-918 after the 70537 held views.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). In the 70537 trace, worker samples in executeDirect include Command::use and a neighboring declaration path frequently returns from the registry lock. Both packet modes walk already contiguous validated views with separate registry acquisition for every element. Thousands of distinct position and index buffers in captured shadow passes limit the benefit of a last-used cache.
+- Next action: Measure bounded read declaration groups, preserving exact backing, generation, pass, access escalation and retirement. Check late rejection, allocation failure and contention.
+- Verification: Pending. Samples do not isolate waiting from active CPU time.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from source and the 70537 Metal System Trace before the resource-plan change. Distinct from PPD-920, which removes temporary alias copies.
