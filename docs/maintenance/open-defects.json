@@ -4159,6 +4159,12 @@
       "title": "Three world visibility cases lack a CTest entry",
       "status": "ready_for_owner",
       "next_action": "Review the [per-file registration and guard results](work/active/issue-203-hdr.md)."
+    },
+    {
+      "id": "PPD-914",
+      "title": "Interpolation pressure tests assume the first drawable was displayed",
+      "status": "investigating",
+      "next_action": "Compare native and surface witnesses on a mapping frame and a fresh required reference, then exercise the pressure assertions in the foreground."
     }
   ]
 }

@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-914 -->
+<!-- next-defect-id: PPD-915 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22059,3 +22059,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from the unchanged executable before the registration repair.
 - 2026-12-28 · The source file now appears in the normal test list. No case filter changed.
+
+## PPD-914 — Interpolation pressure tests assume the first drawable was displayed
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Standalone Metal surface tests
+- Discovered: 2026-12-28
+- Original reference: Standalone pressure test in issue 67 and the foreground run in issue 203. The user requested investigation of the three remaining results on 28 December.
+- Evidence: [Metal suite follow-up](work/active/issue-204-metal.md). Three visible-window sections fail the positive reference timestamp before interpolation starts. The ordinary FPS fixture uses a separate mapping frame.
+- Next action: Compare native and surface witnesses on a mapping frame and a fresh required reference, then exercise the pressure assertions in the foreground.
+- Verification: Pending. Retain the positive timestamp, generation, hard-cut and overlap requirements.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from the [issue 203 foreground result](work/active/issue-203-hdr.md) before changing this fixture. A locked screen cannot establish presentation.
