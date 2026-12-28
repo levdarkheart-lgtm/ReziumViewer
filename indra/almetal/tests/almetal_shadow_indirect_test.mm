@@ -204,6 +204,60 @@ fragment float indirect_fragment(Out in [[stage_in]])
     }
 }
 
+TEST_CASE("almetal: only prepared shadow slots own validated buffer views",
+          "[almetal][shadow-indirect]")
+{
+    @autoreleasepool
+    {
+        for (bool indirect : {false, true})
+        {
+            CAPTURE(indirect);
+            Fixture fixture;
+            Draws good(fixture, 3), rejected(fixture, 3);
+            auto command = fixture.device->makeCommandBuffer("Shadow slot aliases", &fixture.error);
+            REQUIRE(command);
+            auto prepare = [&](const Draws& draws) {
+                return indirect
+                    ? fixture.indirect->prepare(*command, draws.values, &fixture.error)
+                    : fixture.indirect->prepareDirect(*command, draws.values, &fixture.error);
+            };
+            const auto aliases = [&] { return fixture.device->uniqueResourceStats().logical_aliases; };
+            const auto initial = aliases();
+            REQUIRE(rejected.positions->resourceView().canIssueGeneration());
+            REQUIRE(good.positions->resourceView().canIssueGeneration());
+
+            // Both index widths, one positions buffer and one constants slab.
+            // The preallocated ICB already covers this packet.
+            auto batch = prepare(good);
+            REQUIRE(batch);
+            CHECK(aliases() == initial + 4);
+            CHECK_FALSE(good.positions->resourceView().canIssueGeneration());
+
+            // Reject only after validation has retained all four other backings.
+            rejected.values.back().indices = nullptr;
+            CHECK_FALSE(prepare(rejected));
+            CHECK(rejected.positions->resourceView().canIssueGeneration());
+            CHECK(aliases() == initial + 4);
+            CHECK_FALSE(good.positions->resourceView().canIssueGeneration());
+            batch.reset();
+            REQUIRE(command->commitAndWait(&fixture.error));
+
+            // On reuse, the old views must leave scratch immediately. Keep
+            // the new generation pinned even after the public batch goes away.
+            command = fixture.device->makeCommandBuffer("Shadow slot replacement", &fixture.error);
+            REQUIRE(command);
+            rejected.values.back().indices = rejected.indices16.get();
+            auto replacement = prepare(rejected);
+            REQUIRE(replacement);
+            replacement.reset();
+            CHECK(aliases() == initial + 4);
+            CHECK(good.positions->resourceView().canIssueGeneration());
+            CHECK_FALSE(rejected.positions->resourceView().canIssueGeneration());
+            REQUIRE(command->commitAndWait(&fixture.error));
+        }
+    }
+}
+
 TEST_CASE("almetal: shadow indirect ranges match scalar order and restore buffer bindings",
           "[almetal][shadow-indirect]")
 {
