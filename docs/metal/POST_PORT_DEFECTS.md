@@ -21370,7 +21370,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check one prompt and orderly exit from the actual Dock menu on the current review build.
 - Verification: Command-Q on the original viewer reached userQuit, requestQuit, Goodbye and process exit.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21414,7 +21414,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Confirm logo clearance on the owner’s original display and UI scale with 70398 or later. Check Classic and Midnight after restart.
 - Verification: Local review 70398 on cf48d7f3e4. Native Graphite traditional login in a window and full screen showed a complete icon below the menu. Cinematic layout also checked. Studio resources and all three LLUI appearance checks passed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21432,7 +21432,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Confirm sign-in from the live login panel through world readiness, including narrow windows, long messages and Quit.
 - Verification: Local 70416 at bfacaf820e. The native LLUI test loads main_view.xml at 1024×768, 1728×1084 and 800×600. Both Studio themes and Classic pass bounds checks. Studio also checks the logo, percentage and separation from Quit.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21453,7 +21453,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check Nearby, Friends, group and avatar chats with real photos, hover actions, permission icons, speaking indicator, history and composer.
 - Verification: Local 70416 at bfacaf820e. Portrait mesh coverage and winding, row dimensions and theme resources passed. No matched in-world timing or pixel comparison yet.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21472,7 +21472,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check narrow and full-size menu and status bar, search, wallet button clicks, clock, music and media in world.
 - Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21497,7 +21497,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check both directions with actual portraits, long names and the online IM action.
 - Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21517,7 +21517,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check inventory expansion, renaming, shared folders, Inbox, overlays, selection, scrolling and narrow panels.
 - Verification: Local 70416 at bfacaf820e. Inventory and Inbox slot assertions passed. The review bundle contains both palettes of the new icons.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21535,7 +21535,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Inspect short and grouped chat, objects, links, sender inspection, privacy, wrapping and system messages in world.
 - Verification: Local 70416 at bfacaf820e. Resource tests cover the portrait and text insets. Content-dependent heights remain a live check.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21553,7 +21553,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check successive station and song updates in world, including missing titles, link action, chat routing and long artist names.
 - Verification: Local 70416 at bfacaf820e. Real LLUI controls at widths 200, 264 and 312 passed alignment and containment checks with both palettes. No live stream was required for those geometry tests.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21571,7 +21571,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Confirm portraits and historical chat with the owner in both palettes. Compare the same conversation and monitor long text and voice states.
 - Verification: Local review 70422 at fa8bd37b88 passed the 12 focused checks and 152 resource comparisons. Observed the new line icons in the live fullscreen conversation header, rail and composer.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21608,7 +21608,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Reopen Conversations with nearby history in Studio. Compare restored and live object badges, real portraits and Classic.
 - Verification: Local 70434 at cc8ab50156. Added a failing control for the missing declaration. Both Studio skins resolve the intended badge. Packaged pixel checks and the Metal sidebar test found no filled corners.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21626,7 +21626,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check an initial load, then a repeat friendship notification after closing Friends for at least 30 seconds. Verify profile changes, cache pressure and missing images.
 - Verification: Local 70434 at cc8ab50156. The bounded request index passed reuse, eviction, expiry, pressure, size and shutdown checks. An offscreen Metal test showed the placeholder and then the uploaded image. No live timing claim.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21644,7 +21644,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check collapsed and expanded Conversations with a live direct chat, group, nearby, hover, unread and mention flashes, drop targets and Classic.
 - Verification: Local 70434 at cc8ab50156. The UI test checks all three icon centers. Offscreen Metal checks at 2× verified an empty gap and no square fill around a pending image, uploaded test portrait and bundled speech badge.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21662,7 +21662,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check a system chat line and a system notice in both Studio palettes in world.
 - Verification: Local 70453 at 1b1e07a6f8. Resource checks and 2× offscreen sampling found visible hand artwork and clear outer corners in both themes.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21680,7 +21680,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Owner checks both the composition and its transition into world, including a message link and Quit.
 - Verification: Local 70453 at 1b1e07a6f8. Native layout tests and offscreen Metal passed in both palettes. Isolated runs reached the destination login screen only. Local 70461 at 15e5fb820a passed 122 native Metal checks per Studio palette, 24 language and theme combinations, 24 selected tests and isolated launch through Quit in both palettes. Controlled sign-in renders only.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21700,7 +21700,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check live and restored group boundaries, compact chat, copy and scroll in world.
 - Verification: Local 70453 at 1b1e07a6f8. Resource checks and offscreen divider and sender contrast probes passed for both palettes with a simplified icon host.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21718,7 +21718,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Watch an authenticated login during the transition to HDR and check retry.
 - Verification: Local 70453 at 1b1e07a6f8. Sanitized extracted-method test shows 99, 100, 99, 100 before and 99, 100, 100, 100 after in both appearances with intro enabled and disabled.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21736,7 +21736,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check the actual roster under presence and delayed name changes. Leave relationship changes to the owner.
 - Verification: Local 70453 at 1b1e07a6f8. All three themes passed LLUI menu actions, order, checkmarks, visibility and selection rules on controlled data. The Online group could fill the viewport above the sorted All list.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21774,7 +21774,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Compare the same bright HDR object and near-black detail in SDR and HDR, including closing and reopening the floater.
 - Verification: Before control at fb7c69f602 passed 15 cases with 15358 assertions including the adverse conversion and all RGB bins. Capture is a diagnostic of the actual sampling shader using controlled inputs, not an attribution of scene lighting. Local 70453 at 1b1e07a6f8. Validated Metal levels 71, 99, 137 and 188 for 1, 2, 4 and 8 at 16×, near-zero and ceiling endpoints, independent RGB bins and an SDR return. Both footer variants fit all three themes at the revised minimum.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21829,7 +21829,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check AgX white point, reset and operator switching with a saved Look.
 - Verification: Intermediate 70450 LLUI fixture failed the reset comparison on this one of 33 Look rows. Local 70453 at 1b1e07a6f8. The white slider and setting now both read 16.29 after reset on all three themes. In SDR and EDR the GPU test found images equal at 1 and 2, distinct at 2 and 3.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21847,7 +21847,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Confirm the title during a live shutdown and subsequent sign-in.
 - Verification: Local 70461 LLUI checks with extracted setText, real captions and simulated Quit state passed 12 languages and both themes. Isolated runs ended before authentication.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21865,7 +21865,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Listen on the owner parcel and check a different video, pause and retry, permissions, crossing and empty music state.
 - Verification: Local 70469 at cca254c8d4. See [Issue 200](work/active/issue-200-studio.md) for scope and checks.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21883,7 +21883,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check both collapse orders, restore, drag, detach, keyboard navigation, mute, hover, selection and Nearby in world.
 - Verification: Local 70475. Private native LLUI fixture checked the two themes at minimum and wider pane widths and the compact toggle. Actual floater interactions still pending.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21901,7 +21901,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check simultaneous IMs, mentions, suppression, Nearby alerts and focus in the live viewer. Compare Reduce Motion and Classic.
 - Verification: Local 70475. The native Metal fixture drew 192 simulated frames. An isolated ASan and UBSan check exercised the production methods against substitute session data.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21919,7 +21919,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Compare own, friend and public profiles, links, group visibility, photo click, tabs, editing and window restoration in world. Compare Classic.
 - Verification: Review 70486. Both Studio palettes were exercised in the native 2× offscreen fixture with sample bindings, six tabs, friend and self controls and three widths. Real account review remains open.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21938,7 +21938,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review saved places, filtering, sort changes and disclosure groups, inventory drag and drop, details, Map and Teleport with actual destinations.
 - Verification: Review 70486. Resource checks, 2× sample rows, control geometry and a synthetic order test passed. Live destinations and folder operations need owner review.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21957,7 +21957,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review long names, location context actions, 12 and 24 hour times and chat with seconds enabled in world.
 - Verification: Local 70475. A private native fixture checked three widths and four time formats in each palette. The time stayed centered with 14 points of clearance.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21992,7 +21992,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check live wrapped messages, unread banner and copy in Conversations and nearby chat.
 - Verification: Review 70486. The 2× editor fixture scrolled to the end of a long wrapped transcript in both palettes, retained every character and left a ten-point bottom inset.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22010,7 +22010,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check ordinary and missing metadata, restricted names, changing photos, caching, self and friend profiles.
 - Verification: Review 70486. Synthetic texture comments, UTC dates, extreme aspect ratios and narrow footer geometry checked. The uploader cache and actual profile assets need live verification.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22028,7 +22028,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit.
 - Verification: Regression covers both returned references. The 70492 daemon returned to one frame-sized allocation after each of three stalls. Multi-tab resumption and closure, Metal browser tests and isolated login startup passed. The exact original tab remains unknown.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22037,3 +22037,4 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · The macOS kernel identified a low-swap kill of the CEF host at 02:17:58.937 UTC after 222.10 GB peak footprint. The viewer remained alive. Nine tabs scheduled recovery. The prior 70469 low-swap report identifies the byte-identical helper as its largest process. See the issue 201 notes for limits.
 - 2026-12-28 · Owner quit at 08:51. Log retained through stopped with the final file verified. The main process stayed within 17.95–19.47 GB in 2,848 measurements. No active replacement host appeared in 390 subsequent child censuses. PPD remains open for production repair.
 - 2026-12-28 · Local 70492 keeps accelerated paint enabled and releases both returned rights on failed delivery. The original eight-second stall left 68 frame-sized objects after resumption. The repair left one. See issue 201 notes for the longer controlled run, negative controls and separate PPD-847 GPU failures. Owner verification remains open.
+- 2026-12-28 · The owner authorized pushing and merging the combined 70492 code and starting the public alpha workflow. Keep real-session verification open. See the [integration notes](work/active/issue-201-memory.md).
