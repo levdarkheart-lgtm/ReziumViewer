@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-913 -->
+<!-- next-defect-id: PPD-914 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -15157,6 +15157,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - 2026-11-26 cost/response decision: exact retained own-mature/Native/residue errors distinguish slowdetail recovery from persistenttrailing; originalquality bounds unchanged. SharedC targetinputs, optimizedGPUresident360warm/360sample bracket onM1Max passes validation separately. First3-world stage spans include prior-world WARwaits; one declared quiescent correction yields~11msOFF vs~4.14msMetalFX,controls stable. Source/API guard prevents unsupportednativeencoderinspection; supportedstagequeries observe FSR terminals withoutshaderchanges. Complete shader/conversion graph timed;208Bparametertransfer separatelybounded with64actualAPI samples. Worth only a separately scoped optional native67%OFFprototype to judge actualscene benefit at measuredpremium. No prototype implementation, production change, login,package orFPSclaim. Source/evidence publication authorized on evaluationbranch only.
 
 - 2026-11-26 native prototype authorized: isolated `codex/aurora-native-temporal-20261126` starts at318f0ac8b6. Owner requests optional67%AuroraOFF main-world implementation, nativeMetal only, preserving existinghistory/visibility/ownership fixes and defaults. Port/reference quality parity and transaction correctness precede packaging. Originalarea/settling failures remain; no live scene orFPSclaim.
+- 2026-12-28 · The [issue 203 Metal run](work/active/issue-203-hdr.md) retained the same 54 foliage quality failures across five cases before and after the HDR test changes.
 
 ## PPD-611 — Equivalent immutable material republication can invalidate Temporal poses
 
@@ -19575,7 +19576,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 - 2026-12-07: Functional fixed64Linear path now executes in actual full-quality Home HDR. Separate encoded-domain analysis of retained outputs passes all50constant cases, with white encoded error.0025801 versus ordinary SDR Perceptual.0029297. This contextualizes but does not replace the unchanged failed physical-RGB target, establish JND/visual invisibility, close the record or grant push approval. Owner display/quality review remains pending.
 
 - 2026-12-07: Open follow-up issue88 preserves this unresolved scope after accepted HDR/terrain PR87 merge. No fix or successful corrective retest is claimed.
-
+- 2026-12-28 · The [issue 203 GPU run](work/active/issue-203-hdr.md) reproduced the strict flat-color failure on both the original and updated tests. All 2,640 failing comparisons matched. No tolerance changed.
 
 ## PPD-801 — EDR headroom changes leave retained display color in an old transform
 
@@ -20613,13 +20614,13 @@ The following811–824 histories are carried forward from published issue68/PR93
 
 ## PPD-847 — HDR negative fixtures expect rejection of accepted native formats
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Baseline native fixture maintenance
 - Discovered: 2026-12-15
 - Original reference: Issue127 source39dcd1c729 qualification reports four negative cases/eight assertions expecting RGBA16F rejection from glow combine, display sampling and presentation-reference capture.
 - Evidence: [Issue127 production qualification](work/active/issue-127-apple-gpu-arrays.md), preserved current/earlier raw test logs and source-identical main4198 owner/test files.
-- Next action: In separately selected maintenance, reconcile the negative inputs with accepted HDR contracts while retaining positive HDR/lifetime coverage. No repair is selected in interpolation or the completed promotions.
+- Next action: Review the [HDR test repair and results](work/active/issue-203-hdr.md). Keep the separate Spatial quality failure PPD-800 open.
 - Verification: Earlier almetal_tests binary SHA2563282b5eff8cbf459efa1a4f7f06b6068621911dbfd9d9b586d3e2fa8cb1e4b2a reproduces exactly the same four cases/eight failures with Metal API/GPU validation. Main explicitly permits these HDR formats; the failing capture uses a texture copy rather than promoted shader math. No assertions were relaxed.
 - Owner verification: pending
 - Push approval: not_granted
@@ -20628,6 +20629,7 @@ The following811–824 histories are carried forward from published issue68/PR93
 
 - 2026-12-15: Preserved as independent baseline debt during issue127, before any future repair. Recorded locally after ordered production promotions; not included in the already dispatched Alpha18 source.
 - 2026-12-28 · The [issue 203](work/active/issue-203-hdr.md) baseline also reproduced a fifth obsolete rejection in the developer buffer test. Its supported RGBA16F output submitted a command, violating all three negative assertions. Check normalized visualization in linear storage and retain rejection without submission for unsupported outputs.
+- 2026-12-28 · Local 71320d7933 exercises actual output, cancellation and five invalid RG16F calls. All affected groups passed under API and GPU validation. The five faulty controls failed. No renderer behavior changed.
 
 ## PPD-848 — Self-contained function-constant rejection expectations fail on current host
 
@@ -22042,17 +22044,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-913 — Three world visibility cases lack a CTest entry
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: almetal test registration
 - Discovered: 2026-12-28
 - Original reference: Full GPU regression for [issue 203](work/active/issue-203-hdr.md), related to PPD-479.
-- Evidence: The pre-change almetal_tests/stray_cases found three direct almetal_world_visibility_test.mm cases. The binary passed 617 assertions but the guard requires no unowned cases. The CMake comment predates the direct cases.
-- Next action: Register the translation unit with the normal per-file suite while retaining its included fragment entries and the stray guard.
-- Verification: Baseline Catch2 enumeration identified all three guarded allocation and recovery tests on 55b890b790.
+- Evidence: The [baseline run](work/active/issue-203-hdr.md) of almetal_tests/stray_cases found three direct almetal_world_visibility_test.mm cases. The binary passed 617 assertions but the guard requires no unowned cases. The CMake comment predates the direct cases.
+- Next action: Review the [per-file registration and guard results](work/active/issue-203-hdr.md).
+- Verification: Local 71320d7933 passed 617 assertions across all three direct cases. The original included fragment groups and the empty stray guard passed.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from the unchanged executable before the registration repair.
+- 2026-12-28 · The source file now appears in the normal test list. No case filter changed.

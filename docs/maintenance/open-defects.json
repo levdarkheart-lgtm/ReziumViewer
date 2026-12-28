@@ -3827,8 +3827,8 @@
     {
       "id": "PPD-847",
       "title": "HDR negative fixtures expect rejection of accepted native formats",
-      "status": "open",
-      "next_action": "In separately selected maintenance, reconcile the negative inputs with accepted HDR contracts while retaining positive HDR/lifetime coverage. No repair is selected in interpolation or the completed promotions."
+      "status": "ready_for_owner",
+      "next_action": "Review the [HDR test repair and results](work/active/issue-203-hdr.md). Keep the separate Spatial quality failure PPD-800 open."
     },
     {
       "id": "PPD-848",
@@ -4157,8 +4157,8 @@
     {
       "id": "PPD-913",
       "title": "Three world visibility cases lack a CTest entry",
-      "status": "open",
-      "next_action": "Register the translation unit with the normal per-file suite while retaining its included fragment entries and the stray guard."
+      "status": "ready_for_owner",
+      "next_action": "Review the [per-file registration and guard results](work/active/issue-203-hdr.md)."
     }
   ]
 }
