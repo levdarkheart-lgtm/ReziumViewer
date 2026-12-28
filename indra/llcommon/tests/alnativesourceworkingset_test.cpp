@@ -939,3 +939,34 @@ TEST_CASE("Native source eviction callbacks may grow identity lookup without cha
     CHECK(incoming_packet->geometry == new_geometry);
     CHECK(readers.back()->geometry == old_geometry);
 }
+
+TEST_CASE("A reused source survives the next scan under entry pressure only",
+          "[native-source-working-set][residency-budget]")
+{
+    for (bool byte_pressure : {false, true})
+    {
+        ALNativeSourceWorkingSet cache(1, byte_pressure ? 16 : 32, 2);
+        auto a = std::make_shared<State>(), b = std::make_shared<State>();
+        auto ga = std::make_shared<int>(1), gb = std::make_shared<int>(2);
+        const std::array<Resource, 1> ra{{{ga, 16}}}, rb{{{gb, 16}}};
+        auto reader = publish(a, ga);
+        constexpr auto before_wrap = std::numeric_limits<std::uint32_t>::max();
+        REQUIRE(cache.retain(a, 1, a->publication(), ra, before_wrap));
+        REQUIRE(cache.touch(a->identity(), 1, before_wrap));
+        auto other = publish(b, gb);
+        CHECK(cache.retain(b, 2, b->publication(), rb, 0) == byte_pressure);
+        if (!byte_pressure)
+        {
+            CHECK(a->publication() == reader);
+            CHECK_FALSE(b->publication());
+            REQUIRE(b->publish(b->revision(), other));
+            REQUIRE(cache.retain(b, 3, b->publication(), rb, 1));
+        }
+        CHECK_FALSE(a->publication());
+        CHECK(reader->geometry == ga);
+        CHECK(b->publication() == other);
+        CHECK(cache.entryCount() == 1);
+        CHECK(cache.estimatedRetainedBytes() == 16);
+        CHECK(cache.stats().capacity_evictions == 1);
+    }
+}

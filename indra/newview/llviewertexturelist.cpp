@@ -392,7 +392,7 @@ void LLViewerTextureList::shutdown()
     while (!mCreateTextureList.empty())
     {
         mCreateTextureList.front()->mCreatePending = false;
-        mCreateTextureList.pop();
+        popCreateTexture();
     }
     mQueuedCreateBytes = 0;
     updateNativeStreamingBacklog();
@@ -1259,6 +1259,22 @@ void LLViewerTextureList::updateNativeStreamingBacklog()
     ALNativeFrameBudget::instance().updateStreaming(backlog);
 }
 
+void LLViewerTextureList::popCreateTexture()
+{
+    mCreateTextureList.pop_front();
+    mWaterUploadTurn.popped();
+}
+
+unsigned LLViewerTextureList::prioritizeWaterNormals(
+    LLViewerFetchedTexture* first, LLViewerFetchedTexture* second)
+{
+    llassert(on_main_thread());
+    // Fetch/decode and uploads in flight are not owned by this queue.
+    return mWaterUploadTurn.grant(mCreateTextureList,
+        first && first->mCreatePending ? first : nullptr,
+        second && second->mCreatePending ? second : nullptr);
+}
+
 void LLViewerTextureList::queueCreateTexture(LLViewerFetchedTexture* image, bool preserve_age)
 {
     llassert(on_main_thread());
@@ -1266,7 +1282,7 @@ void LLViewerTextureList::queueCreateTexture(LLViewerFetchedTexture* image, bool
     const auto* raw = image->getRawImage();
     const U64 bytes = raw ? static_cast<U64>(llmax(raw->getDataSize(), 0)) : 0;
     // Complete the potentially allocating insertion before publishing ownership.
-    mCreateTextureList.push(image);
+    mCreateTextureList.push_back(image);
     image->mCreatePending = true;
     // Outer doFrame owns this clock, including hidden/startup frames. A
     // native-create retry retains its original age, including startup zero.
@@ -1343,7 +1359,7 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
         LLPointer<LLViewerFetchedTexture> imagep = mCreateTextureList.front();
         if (!imagep)
         {
-            mCreateTextureList.pop();
+            popCreateTexture();
             continue;
         }
         llassert(imagep->mCreatePending);
@@ -1359,7 +1375,7 @@ F32 LLViewerTextureList::updateImagesCreateTextures(F32 max_time)
                 ALNativeFrameBudget::Work::upload, raw_input_bytes, imagep->mCreateQueuedFrame);
             if (!admission) break;
         }
-        mCreateTextureList.pop();
+        popCreateTexture();
         mQueuedCreateBytes -= llmin(mQueuedCreateBytes, imagep->mCreateQueuedBytes);
         imagep->mCreateQueuedBytes = 0;
         imagep->mCreatePending = false;

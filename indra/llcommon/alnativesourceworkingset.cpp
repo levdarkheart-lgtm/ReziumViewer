@@ -43,6 +43,7 @@ struct ALNativeSourceWorkingSet::Impl
         Serial serial;
         std::uint32_t frame;
         std::vector<Resource> resources;
+        bool reused = false;
     };
     using Entries = std::list<Entry>;
     Entries entries;
@@ -270,7 +271,14 @@ bool ALNativeSourceWorkingSet::retain(
             ++mImpl->statistics.capacity_events[mask];
             // Preserve the current-frame working subset instead of making a
             // repeated overflow scan reconstruct every source on every view.
-            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame)
+            // Cascades and mirror faces visit overlapping sources in different
+            // orders. Under entry-only pressure give a verified reuse one
+            // more traversal to recur. A single-use resident is still cold,
+            // and byte pressure, invalidation and age expiry take precedence.
+            const bool recently_reused = mask == 1 && !mImpl->entries.empty() &&
+                mImpl->entries.front().reused &&
+                std::uint32_t(frame - mImpl->entries.front().frame) == 1;
+            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame || recently_reused)
             {
                 ++mImpl->statistics.capacity_rejections[mask];
                 return result(reject());
@@ -340,6 +348,7 @@ bool ALNativeSourceWorkingSet::touch(Identity identity, Serial serial, std::uint
     auto at = found->second;
     if (!sameOwner(at->publication, at->state->publication()))
     { ++mImpl->statistics.touch_publication_mismatch; mImpl->remove(at); return false; }
+    at->reused = true;
     at->frame = frame;
     mImpl->entries.splice(mImpl->entries.end(), mImpl->entries, at);
     ++mImpl->statistics.touch_hits;

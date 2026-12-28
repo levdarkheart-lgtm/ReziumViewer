@@ -3254,6 +3254,8 @@ void LLPipeline::beginMetalWorldGBufferCapture()
         sNativeSceneSources.setByteBudget(bytes);
         sNativeSceneSourceConfiguredBudget = bytes;
     }
+    if (auto& materials = ALScenePublicationNative::material_data_cache)
+        materials->beginSceneFrame(gFrameCount);
     // Expire inactive source generations even when shadows are disabled.
     trimShadowSourceWorkingSet();
     const bool snapshot_request =
@@ -3850,6 +3852,8 @@ void LLPipeline::beginMetalWorldGBufferCapture()
                 << ALScenePublicationNative::material_source_publications << '/' << ALScenePublicationNative::material_source_fallbacks
                 << ", buffers/bytes/hits/failures/entries=" << material_data.publications << '/' << material_data.published_bytes
                 << '/' << material_data.hits << '/' << material_data.failures << '/' << material_data.entries
+                << ", resident_buffers/bytes/bypasses=" << material_data.resident_buffers
+                << '/' << material_data.resident_bytes << '/' << material_data.bypasses
                 << ", main_native/dynamic_draws=" << constants.material_source_draws << '/' << constants.material_source_fallback_draws
                 << ", probe_native/dynamic_draws=" << probe_constants.material_source_draws << '/' << probe_constants.material_source_fallback_draws
                 << LL_ENDL;
@@ -18543,6 +18547,9 @@ void LLPipeline::renderMetalWorldProjectorLights(
             camera.getProjection(), capture.target->descriptor().width,
             capture.target->descriptor().height,
             light_receivers_are_in_front);
+        tightenMetalLightScreenRect(light.position_radius, light.screen_rect,
+            inverse_projection, capture.target->descriptor().width,
+            capture.target->descriptor().height, light_receivers_are_in_front);
         if (!ALMetalWorldGBufferRenderer::validateProjectorLightParameters(
                 light, capture.target->descriptor().width,
                 capture.target->descriptor().height))

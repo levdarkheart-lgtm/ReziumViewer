@@ -237,25 +237,29 @@ void Command::advanceReadEpoch() noexcept
     mReadEpoch.store(epoch && epoch != std::numeric_limits<std::uint64_t>::max() ? epoch + 1 : 0,
                      std::memory_order_release);
 }
-Command::ReadUseResult Command::useCachedRead(const View& view, ReadUseCache& cache)
+Command::UseResult Command::useCached(const View& view, Access access, UseCache& cache)
 {
-    if (!view.mAllocation || view.mAllocation->mState != mState)
-    { cache = {}; return ReadUseResult::failed; }
+    const auto bits = static_cast<unsigned>(access);
+    if (!view.mAllocation || view.mAllocation->mState != mState || !bits || (bits & ~3u))
+    { cache = {}; return UseResult::failed; }
     const auto epoch = mReadEpoch.load(std::memory_order_acquire);
-    if (epoch && cache.epoch == epoch &&
+    // A generation cannot advance during this active pass. Only identical
+    // access can bypass the registry. In particular a read cannot conceal
+    // the first uncommitted write on another slot of this backing.
+    if (epoch && cache.epoch == epoch && cache.access == bits &&
         cache.command == mIdentity && cache.generation == view.mGeneration &&
         cache.allocation == view.mAllocation.get() &&
         !cache.registry.owner_before(mState) && !mState.owner_before(cache.registry))
-        return ReadUseResult::cached;
+        return UseResult::cached;
     std::lock_guard lock(mState->mutex);
-    if (!useLocked(view, static_cast<unsigned>(Access::read)))
-    { cache = {}; return ReadUseResult::failed; }
+    if (!useLocked(view, bits))
+    { cache = {}; return UseResult::failed; }
     if (cache.command != mIdentity || cache.registry.owner_before(mState) || mState.owner_before(cache.registry))
         cache.registry = mState;
     cache.allocation = view.mAllocation.get(); cache.command = mIdentity;
-    cache.generation = view.mGeneration;
+    cache.generation = view.mGeneration; cache.access = bits;
     cache.epoch = mReadEpoch.load(std::memory_order_relaxed);
-    return ReadUseResult::recorded;
+    return UseResult::recorded;
 }
 void Command::markOpaque() noexcept
 {

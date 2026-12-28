@@ -386,8 +386,14 @@ try
     p.consumers = std::move(consumers);
     // A real-only world intervened. Ingest this coherent admitted predecessor
     // pair, but never display its older midpoint after that real world.
-    p.presentation_ready = p.encoding.interpolation_ready && !p.spatial_real_gap;
-    p.minimum_duration = p.presentation_ready ? double(frame.delta_seconds)*.5 : 0.;
+    // Keep FX history coherent, including long frames. Avoid replaying UI
+    // and reserving a second drawable when the deferred copy cannot be
+    // scheduled even with zero service delay. Direct presentation is separate.
+    const double half_interval = double(frame.delta_seconds) * .5;
+    const bool fits = !presentation_ticket ||
+        ALMetalPairedPresentationPolicy::canFitCopyReadyInterval(half_interval);
+    p.presentation_ready = p.encoding.interpolation_ready && !p.spatial_real_gap && fits;
+    p.minimum_duration = p.presentation_ready ? half_interval : 0.;
     {
         std::lock_guard lock(p.counters->mutex);
         if (reset) {
@@ -403,9 +409,10 @@ try
         p.consumers->observation->desired_interval = p.minimum_duration;
         p.counters->value.state = p.presentation_ready ? "awaiting presentation" :
             p.encoding.interpolation_ready ? "history ingestion" : "warmup";
-        p.counters->value.reason = p.presentation_ready ? "" : p.encoding.interpolation_ready
-            ? "generated midpoint withheld after an intervening real-only presentation"
-            : "two real-only seed calls after reset";
+        p.counters->value.reason = p.presentation_ready ? "" :
+            !p.encoding.interpolation_ready ? "two real-only seed calls after reset" :
+            p.spatial_real_gap ? "generated midpoint withheld after an intervening real-only presentation" :
+            "generated midpoint exceeds the real-copy hold budget";
     }
     return true;
 }

@@ -129,26 +129,31 @@ private:
 class Command final
 {
 public:
-    enum class ReadUseResult { failed, recorded, cached };
+    enum class UseResult { failed, recorded, cached };
+    using ReadUseResult = UseResult;
     // One encoder-owner-thread cache. Weak registry identity prevents address
     // ABA; a matching command epoch proves its recorded-use map still pins the
     // exact allocation ticket. No native/View lease or weak ref changes on an
     // ordinary index change. Not shared between concurrent encoders.
-    class ReadUseCache final
+    class UseCache final
     {
     public:
-        ReadUseCache() = default;
+        UseCache() = default;
     private:
         std::weak_ptr<State> registry;
         const Allocation* allocation = nullptr;
         std::uint64_t command = 0, generation = 0, epoch = 0;
+        unsigned access = 0;
         friend class Command;
     };
     ~Command();
     std::uint64_t beginPass(Pass);
     bool endPass(std::uint64_t) noexcept;
     bool use(const View&, Access);
-    ReadUseResult useCachedRead(const View&, ReadUseCache&);
+    using ReadUseCache = UseCache;
+    UseResult useCached(const View&, Access, UseCache&);
+    ReadUseResult useCachedRead(const View& view, ReadUseCache& cache)
+    { return useCached(view, Access::read, cache); }
     void markOpaque() noexcept;
     void invalidate() noexcept;
     bool prepareSubmit() noexcept;

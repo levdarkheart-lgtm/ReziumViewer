@@ -81,6 +81,8 @@ const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNor
     // Water is procedural, so there is no face to drive the texture request.
     // Keep requests alive even when we are drawing the previous pair. Ask for
     // the original pixels before decode so the height/mean bake can reuse them.
+    LLViewerFetchedTexture* pending[2]{};
+    bool fetching = false, queued = false;
     for (unsigned i = 0; i != 2; ++i)
     {
         const auto& map = mRequestedNormals[i];
@@ -89,15 +91,22 @@ const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNor
             continue;
         }
         map->addTextureStats(1024.f * 1024.f);
-        if (need_pixels && !resident(map) && !map->isMissingAsset())
+        if (!resident(map) && !map->isMissingAsset())
         {
             if (auto* fetched = LLViewerTextureManager::staticCastToFetchedTexture(map.get()))
             {
-                fetched->forceToSaveRawImage(0);
+                if (need_pixels) fetched->forceToSaveRawImage(0);
+                fetching |= fetched->isFetching();
+                queued |= fetched->mCreatePending;
+                pending[i] = fetched;
             }
         }
     }
 
+    if (pending[0] || pending[1])
+    {
+        mNormalUploadPromotions += gTextureList.prioritizeWaterNormals(pending[0], pending[1]);
+    }
     mNormals.update(mRequestedNormals[0], mRequestedNormals[1],
                     water ? static_cast<F32>(water->getBlendFactor()) : 0.f, resident);
     if (!mNormals.current)
@@ -118,6 +127,8 @@ const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNor
         (mNormals.current != mRequestedNormals[0] || mNormals.next != mRequestedNormals[1]))
     {
         ++mNormalWaitUpdates;
+        if (fetching) ++mNormalWaitFetching;
+        if (queued) ++mNormalWaitQueued;
         if (!mNormals.current)
         {
             ++mNormalWaitWithoutMap;
@@ -129,9 +140,13 @@ const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNor
         {
             LL_INFOS("Water") << "Water normals ready after " << mNormalWaitUpdates
                               << " field updates with pending textures, "
-                              << mNormalWaitWithoutMap << " without a usable map" << LL_ENDL;
+                              << mNormalWaitWithoutMap << " without a usable map, "
+                              << mNormalWaitFetching << " fetching, "
+                              << mNormalWaitQueued << " queued, "
+                              << mNormalUploadPromotions << " queued uploads promoted" << LL_ENDL;
         }
         mNormalWaitUpdates = mNormalWaitWithoutMap = 0;
+        mNormalWaitFetching = mNormalWaitQueued = mNormalUploadPromotions = 0;
     }
     return mNormals;
 }

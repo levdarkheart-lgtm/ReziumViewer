@@ -32,6 +32,7 @@
 #include "llgl.h"
 #include "llviewertexture.h"
 #include "altexturetable.h"
+#include "alwaternormalpair.h"
 #include "llui.h"
 #include <deque>
 #include <list>
@@ -227,7 +228,10 @@ public:
     typedef ALTextureTable<LLTextureKey, LLViewerFetchedTexture> image_table_t;
 
     // Decoded images waiting for native frame admission and GPU publication.
-    image_queue_t mCreateTextureList;
+    std::deque<LLPointer<LLViewerFetchedTexture>> mCreateTextureList;
+    ALWaterUploadTurn mWaterUploadTurn;
+    unsigned prioritizeWaterNormals(LLViewerFetchedTexture* first, LLViewerFetchedTexture* second);
+    void popCreateTexture();
     void queueCreateTexture(LLViewerFetchedTexture* image, bool preserve_age = false);
     void updateNativeStreamingBacklog();
     U64 mQueuedCreateBytes = 0;

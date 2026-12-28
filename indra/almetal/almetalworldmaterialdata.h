@@ -1,6 +1,6 @@
 /**
  * @file almetalworldmaterialdata.h
- * @brief Weak reuse of immutable native world material constant buffers.
+ * @brief Bounded reuse of immutable native world material constant buffers.
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
 #pragma once
@@ -15,9 +15,10 @@
 
 // Scene owner only. getOrPublish requires the original device wrapper alive;
 // check belongsTo and replace this cache when that owner changes. The cache
-// retains bounded weak metadata, never a publisher
-// or reader lease, and neither GPU completion nor resource destruction calls
-// back into it. The returned buffer is written once before publication; all
+// never retains a scene publication or a texture/geometry lease. Standalone
+// users keep weak metadata. The live scene may retain small immutable uniform
+// buffers across adjacent frames. Neither completion nor destruction calls
+// back into this cache. The returned buffer is written once before publication; all
 // consumers must preserve its immutable bytes, including through mappedBytes().
 class ALMetalWorldMaterialDataCache final
 {
@@ -31,6 +32,8 @@ public:
         std::uint64_t pruned = 0;
         std::uint64_t evictions = 0;
         std::size_t entries = 0;
+        std::size_t resident_buffers = 0, resident_bytes = 0;
+        std::uint64_t bypasses = 0;
     };
 
     // A zero bound disables reuse metadata; valid requests still publish.
@@ -39,6 +42,10 @@ public:
     ~ALMetalWorldMaterialDataCache();
     ALMetalWorldMaterialDataCache(const ALMetalWorldMaterialDataCache&) = delete;
     ALMetalWorldMaterialDataCache& operator=(const ALMetalWorldMaterialDataCache&) = delete;
+
+    // At most max_entries tables of at most 4 KiB each, for this and the
+    // preceding viewer frame. Repeated calls in a frame are idempotent.
+    void beginSceneFrame(std::uint32_t frame) noexcept;
 
     // Exact live-buffer length/hash/byte comparison, never a hash-only match.
     // No additional CPU byte copy is retained. Allocation/write failures return
@@ -51,7 +58,7 @@ public:
     // wrapper, so a new wrapper for the same physical GPU is still rejected.
     bool belongsTo(const ALMetalDevice& device) const noexcept;
     Stats stats() const noexcept;
-    // Drops metadata only; leases remain valid and cumulative stats survive.
+    // Releases cache ownership. Reader leases and cumulative stats survive.
     void clear() noexcept;
 
 private:

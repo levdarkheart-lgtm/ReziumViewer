@@ -203,6 +203,8 @@ struct Fixture
         const bool receivers_are_in_front = metalLightReceiversAreInFront(proj, inverse);
         setMetalLightScreenRect(light.position_radius, light.screen_rect, proj, size, size,
             receivers_are_in_front);
+        tightenMetalLightScreenRect(light.position_radius, light.screen_rect,
+            inverse, size, size, receivers_are_in_front);
         CAPTURE(light.screen_rect[0], light.screen_rect[1], light.screen_rect[2], light.screen_rect[3]);
         if (eye_crossing && !bounded_crossing)
         {
@@ -252,6 +254,8 @@ struct Fixture
             const auto spot_pixels = read(*full_spot);
             setMetalLightScreenRect(projector.position_radius, projector.screen_rect, proj, size, size,
                 receivers_are_in_front);
+            tightenMetalLightScreenRect(projector.position_radius, projector.screen_rect,
+                inverse, size, size, receivers_are_in_front);
             auto bounded_spot = zero(bounded_crossing ? gbuffer.get() : nullptr);
             REQUIRE(renderer->accumulateProjectorLights(*bounded_spot, spot, &error));
             compare(read(*bounded_spot), spot_pixels);
@@ -610,5 +614,58 @@ TEST_CASE("Native rejected behind-eye lights preserve stored HDR and receiver de
                 0, 0, {}, after_depth.data(), size * sizeof(U32), &fixture.error));
             CHECK(after_depth == depth);
         }
+    }
+}
+
+TEST_CASE("Tangent bounds cover projected sphere surfaces and retain uncertified boxes",
+          "[almetal][native-light-screen-rect]")
+{
+    constexpr U32 width = 2592, height = 1626;
+    for (bool reverse : {false, true})
+    {
+        const auto proj = projection(reverse);
+        LLMatrix4a inverse;
+        REQUIRE(inverse.setInverse(proj));
+        REQUIRE(metalLightReceiversAreInFront(proj, inverse));
+        std::size_t covered = 0, reduced = 0;
+        for (const float cx : {-.8f, 0.f, .8f})
+        for (const float cy : {-.55f, 0.f, .55f})
+        for (const float cz : {-2.f, -.75f, -.4f, -.1f, .05f})
+        {
+            const std::array<F32, 4> light{cx, cy, cz, .4f};
+            std::array<U32, 4> rect{};
+            setMetalLightScreenRect(light.data(), rect.data(), proj, width, height, true);
+            const auto original = rect;
+            tightenMetalLightScreenRect(light.data(), rect.data(), inverse, width, height, false);
+            CHECK(rect == original);
+            tightenMetalLightScreenRect(light.data(), rect.data(), inverse, width, height, true);
+            CHECK(rect[0] >= original[0]);
+            CHECK(rect[1] >= original[1]);
+            CHECK(rect[0] + rect[2] <= original[0] + original[2]);
+            CHECK(rect[1] + rect[3] <= original[1] + original[3]);
+            if (rect != original) ++reduced;
+            for (int k = -40; k <= 40; ++k)
+            for (int j = 0; j != 180; ++j)
+            {
+                const double t = k / 40.;
+                const double z = cz + light[3] * t;
+                if (z >= 0.) continue;
+                const double phi = j * (6.283185307179586 / 180.);
+                const double r = light[3] * std::sqrt(1. - t * t);
+                const double x = (cx + r * std::cos(phi)) / -z;
+                const double y = (cy + r * std::sin(phi)) / -z;
+                if (std::abs(x) > 1. || std::abs(y) > 1.) continue;
+                const double u = (x + 1.) * .5 * width, v = (y + 1.) * .5 * height;
+                if (u < rect[0] || u > rect[0] + rect[2] ||
+                    v < rect[1] || v > rect[1] + rect[3])
+                {
+                    CAPTURE(light, original, rect, u, v);
+                    FAIL("Projected receiver is outside its light scissor");
+                }
+                ++covered;
+            }
+        }
+        CHECK(covered > 100000);
+        CHECK(reduced > 10);
     }
 }

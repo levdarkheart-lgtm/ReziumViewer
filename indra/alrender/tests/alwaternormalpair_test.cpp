@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "../alwaternormalpair.h"
 #include <memory>
+#include <deque>
 
 namespace
 {
@@ -113,4 +114,34 @@ TEST_CASE("Eviction of the second water map cannot invalidate the first while a 
     CHECK(maps.current == a);
     CHECK(maps.next == a);
     CHECK(maps.blend == 0.f);
+}
+
+TEST_CASE("Decoded water gets bounded admission behind an intact FIFO head", "[water]")
+{
+    ALWaterUploadTurn turn;
+    auto head = image(false), a = image(false), b = image(false), cold = image(false);
+    std::deque<Map> queue(3537);
+    for (auto& entry : queue) entry = image(false);
+    queue.front() = head;
+    const auto ordinary = queue;
+    queue.push_back(b);
+    queue.push_back(a);
+    CHECK(turn.grant(queue, cold.get(), cold.get()) == 0);
+    REQUIRE(turn.grant(queue, a.get(), b.get()) == 2);
+    CHECK(queue[0] == head);
+    CHECK(queue[1] == a);
+    CHECK(queue[2] == b);
+    for (unsigned i = 0; i != 3; ++i)
+    {
+        CHECK(turn.grant(queue, queue.back().get(), queue.back().get()) == 0);
+        queue.pop_front();
+        turn.popped();
+    }
+    REQUIRE(queue.size() == ordinary.size() - 1);
+    CHECK(std::equal(queue.begin(), queue.end(), ordinary.begin() + 1));
+    queue.push_back(b);
+    CHECK(turn.grant(queue, b.get(), b.get()) == 1);
+    CHECK(queue.front() == ordinary[1]);
+    CHECK(queue[1] == b);
+    CHECK(std::count(queue.begin(), queue.end(), b) == 1);
 }

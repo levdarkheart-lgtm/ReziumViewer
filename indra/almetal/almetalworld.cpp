@@ -12680,6 +12680,10 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
             ? mImpl->ssr_tile_lighting[format].points
             : (with_depth ? mImpl->main_local_light_pipelines[format]
                           : mImpl->local_light_accumulation_pipelines[format]);
+        // Slot 1 is immutable throughout each run of equal-size batches.
+        // Slot 0 still tracks the exact light, in original blend order.
+        std::size_t bound_count = 0;
+        encoded = encoded && encoder.setPipeline(*pipeline, error);
         const auto draw_lights =
             [&](std::size_t first, std::size_t count,
                 const ALMetalScissorRect& light_scissor)
@@ -12688,7 +12692,13 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
                 {
                     return;
                 }
-                constants.config[0] = static_cast<std::uint32_t>(count);
+                if (bound_count != count)
+                {
+                    constants.config[0] = static_cast<std::uint32_t>(count);
+                    encoded = encoder.setFragmentBytes(1, &constants, sizeof(constants), error);
+                    if (!encoded) return;
+                    bound_count = count;
+                }
                 if (depth_experiment)
                 {
                     double bound = 1.0;
@@ -12710,12 +12720,9 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
                 }
                 encoded = encoded &&
                     encoder.setScissor(light_scissor, error) &&
-                    encoder.setPipeline(*pipeline, error) &&
                     encoder.setFragmentBuffer(
                         0, *lights.buffer,
                         lights.offset + first * sizeof(ALMetalWorldLocalLight), error) &&
-                    encoder.setFragmentBytes(
-                        1, &constants, sizeof(constants), error) &&
                     encoder.draw(
                         ALMetalPrimitiveType::triangle, 0, 3, 1, error);
             };

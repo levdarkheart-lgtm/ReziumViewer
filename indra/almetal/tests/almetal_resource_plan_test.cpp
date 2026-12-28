@@ -546,3 +546,40 @@ TEST_CASE("Interleaved generation uses preserve old readers across retirement an
     CHECK(plan.stats().errored_commands == 1);
     CHECK(plan.stats().backing_creations == plan.stats().backing_retirements);
 }
+
+TEST_CASE("Repeated shadow attribute and padding declarations preserve exact access",
+          "[metal-resource-plan][PPD-435]")
+{
+    using Result = RP::Command::UseResult;
+    RP::Plan plan;
+    int id = 0;
+    auto buffer = plan.allocate(owned(), {}, &id);
+    auto command = plan.command();
+    RP::Command::UseCache cache;
+    const auto pass = command->beginPass(RP::Pass::render);
+    REQUIRE(pass);
+    CHECK(command->useCached(buffer, RP::Access::read, cache) == Result::recorded);
+    CHECK(command->stats().write_resources == 0);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    for (unsigned slot = 1; slot < 32; ++slot)
+        CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::cached);
+    CHECK(command->stats().resources == 1);
+    CHECK(command->stats().read_resources == 1);
+    CHECK(command->stats().write_resources == 1);
+    CHECK(plan.stats().uncommitted_uses == 1);
+    CHECK_FALSE(buffer.issueGeneration(command));
+    CHECK(command->useCached(buffer, static_cast<RP::Access>(0), cache) == Result::failed);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    REQUIRE(command->endPass(pass));
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::failed);
+    REQUIRE(buffer.issueGeneration(command));
+    const auto next = command->beginPass(RP::Pass::render);
+    REQUIRE(next);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    CHECK(command->stats().write_resources == 2);
+    command->invalidate();
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::failed);
+    command->retire(RP::Outcome::abandoned);
+    CHECK(plan.stats().uncommitted_uses == 0);
+    CHECK(buffer.canWriteFromCPU());
+}

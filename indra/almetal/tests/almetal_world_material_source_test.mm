@@ -677,3 +677,55 @@ TEST_CASE("almetal: CPU slot publication shares immutable values without publish
 // credited GCD preparation, native encoding, CPU storage retirement and submit.
 // The final interval additionally waits for all three views on the native GPU.
 // Hidden because these controlled costs are not a viewer FPS measurement.
+
+TEST_CASE("almetal: scene tables bridge publication churn within fixed lifetime and capacity",
+          "[almetal][world-material-source]")
+{
+    @autoreleasepool
+    {
+        Fixture f;
+        ALMetalWorldMaterialDataCache cache(*f.device, 2);
+        std::array<std::byte, 4096> data{};
+        const auto get = [&] { return cache.getOrPublish(data, "scene table", &f.error); };
+        std::weak_ptr<const ALMetalBuffer> weak_only = get();
+        CHECK(weak_only.expired());
+        cache.beginSceneFrame(UINT32_MAX);
+        std::weak_ptr<const ALMetalBuffer> original = get();
+        REQUIRE_FALSE(original.expired());
+        data.back() = std::byte{1};
+        std::weak_ptr<const ALMetalBuffer> changed = get();
+        REQUIRE_FALSE(changed.expired());
+        CHECK(changed.lock() != original.lock());
+        data.back() = std::byte{2};
+        const auto overflow = get();
+        REQUIRE(overflow);
+        CHECK(std::memcmp(overflow->mappedBytes(), data.data(), data.size()) == 0);
+        CHECK(cache.stats().entries == 2);
+        CHECK(cache.stats().bypasses == 1);
+        CHECK(cache.stats().resident_bytes == 8192);
+        data.back() = std::byte{};
+        cache.beginSceneFrame(0);
+        for (int i = 0; i < 128; ++i)
+        {
+            cache.beginSceneFrame(0);
+            CHECK(get() == original.lock());
+        }
+        CHECK(cache.stats().hits == 128);
+        cache.beginSceneFrame(1);
+        CHECK(changed.expired());
+        CHECK(cache.stats().resident_buffers == 1);
+        CHECK(cache.stats().resident_bytes == 4096);
+        const auto reader = get();
+        REQUIRE(reader);
+        CHECK(reader == original.lock());
+        cache.beginSceneFrame(3);
+        CHECK(cache.stats().resident_bytes == 0);
+        cache.clear();
+        CHECK(cache.stats().entries == 0);
+        CHECK(std::memcmp(reader->mappedBytes(), data.data(), data.size()) == 0);
+        std::array<std::byte, 4097> large{};
+        std::weak_ptr<const ALMetalBuffer> uncached = cache.getOrPublish(large, nullptr, &f.error);
+        CHECK(uncached.expired());
+        CHECK(cache.stats().resident_buffers == 0);
+    }
+}
