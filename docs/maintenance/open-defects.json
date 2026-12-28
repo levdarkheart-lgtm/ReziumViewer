@@ -4183,6 +4183,18 @@
       "title": "Sky packing test expects a retired Metal constant",
       "status": "open",
       "next_action": "In separate test work, verify the live pack limit, backing buffer extent, submitted count and Metal vector stride with positive and failing controls."
+    },
+    {
+      "id": "PPD-918",
+      "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
+      "status": "investigating",
+      "next_action": "Separate shadow, mirror, lighting and presentation costs using matched recordings. Verify exact content and compare both directions after any correction."
+    },
+    {
+      "id": "PPD-919",
+      "title": "Decoded textures wait behind a large creation backlog after teleport",
+      "status": "investigating",
+      "next_action": "Check whether critical water inputs can reach publication sooner without starving scene traffic or exceeding existing budgets."
     }
   ]
 }

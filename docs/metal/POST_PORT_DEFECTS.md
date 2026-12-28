@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-918 -->
+<!-- next-defect-id: PPD-920 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22136,3 +22136,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Reproduced on 70514 and 70515 while testing the water fix. This check is independent of normal map selection. Preserve the existing failure until the replacement verifies the active contract.
+
+## PPD-918 — Original and interpolated frames slow down facing dense shadow and mirror content
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Native scene submission and presentation
+- Discovered: 2026-12-28
+- Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
+- Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
+- Next action: Separate shadow, mirror, lighting and presentation costs using matched recordings. Verify exact content and compare both directions after any correction.
+- Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from the owner comparison before implementation. This is separate from the teleport freeze.
+
+## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Texture scheduling and publication
+- Discovered: 2026-12-28
+- Original reference: Owner requested investigation into late world textures after completing the 70515 cold visit.
+- Evidence: [Issue 207](work/active/issue-207-frame.md) and [arrival timeline](work/active/issue-206-water.md). All 32 native upload slots were occupied and a sample showed 3,537 pending creations.
+- Next action: Check whether critical water inputs can reach publication sooner without starving scene traffic or exceeding existing budgets.
+- Verification: The normal pair waited for 136 field updates. No water rejection. Individual request stage timings remain unknown.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Recorded before intervention. This queue drained. It was empty at the later camera comparison samples.
