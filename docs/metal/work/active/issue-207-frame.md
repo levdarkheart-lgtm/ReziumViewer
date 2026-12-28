@@ -271,3 +271,90 @@ The reported history-only midpoint state occurred at 21:59:17, 21:59:48 and 22:0
 At entry, two throttled mirror warming lines appeared with a complete update and owner ready, plus the first successful six-face publication at 21:58:00. No native filter error. This does not certify every subsequent mirror refresh. The log also contained HTTP 403 responses on 20 texture GETs, 27 material callback failures and one exhausted material through the second hold. These are counts, not unique assets. Event-poll Core_3 is from the cancellation branch. Individual Easy_28 holds are unproved. No blanket timeout waiver. Watcher still active at 22:02:06 UTC, 1,678 info and 223 warning rows, no errors or fatal/crash indication, no observed segment break. The owner is using the viewer. Quit and final warning review remain pending.
 
 PPD-918 remains reproduced. The next discriminating measurement is a same-build split of ordinary vs mirror refresh work and the individual light and reflection costs on long original-frame intervals. Check actual shader rows for PPD-925 on a separately authorized current frame. The earlier saved capture only identifies 70534 variants. Preserve all quality settings and the display hold limit. No owner acceptance or publication.
+
+## 70537 Metal System Trace and 70541 candidate
+
+### Owner-assisted recording on 28 December 2026
+
+The owner returned to the slow view and authorized one three-second Metal System Trace. Exact executable and log FD, normal profile, native Apple M1 Max renderer, PNJ2K 0.3.0 and actual decoding were confirmed. Recording reached its time limit at 22:08:19 UTC. Instruments saved the trace locally and exported the command buffer, encoder, GPU, presentation and CPU sample tables. The viewer quit normally. All 5,303 watched lines match the actual log byte for byte, with 3,251 info and 382 warning lines. No critical family or crash. Texture failures, material callbacks, event-poll and unassigned timeouts remain separate. No blanket waiver.
+
+The recording has 35 main post commands and 34 complete intervals between consecutive encoder starts. One interval was 456.89 ms during instrumentation. Do not equate trace FPS to uninstrumented performance. No hero-face encoder was present. Ordinary probe work was present. A mirror penalty cannot be estimated from this sample.
+
+| Measure | Milliseconds |
+| --- | ---: |
+| Median spacing between main post encoder starts | 84.60 |
+| Median union of viewer GPU active time within those intervals | 54.72 |
+| Median shadow encoding time, union across CPU threads | 29.36 |
+| Median shadow encoding with no active viewer GPU interval | 16.43 |
+| Main thread alone for that last measure | 4.39 |
+
+The combined base, sky, point and projector encoder averaged 14.10 ms GPU per main command, motion 9.96, frame interpolation 9.93 and streamed shadows 9.48. Overlapping GPU stages and asynchronous work preclude adding these times or attributing a speedup to a single stage. The recording does not split individual lights. The five recurring viewer and SDL frame anchors resolve against the exact 70537 executable. Sun shadow generation appears on 1,389 of 2,585 main-thread stacks. Spot shadow rendering appears on 350 main and 1,113 worker stacks. 217 of 290 viewer leaf samples for useCached were at the first line following the registry acquisition. These include calls into system code and are not a lock wait duration.
+
+### Resource declarations, PPD-927
+
+In one of six populated shadow passes in the earlier saved frame, 4,578 indexed draws use 4,407 distinct index buffers. A larger last-read cache cannot eliminate most of those declarations. Source e43df74320 groups contiguous, validated packet reads in chunks of up to 32. Both the indirect and direct packet owners use the same per-view validation and read accounting under the registry lock. The ordinary draw path is unchanged. Earlier uses stay tracked on rejection. A failing encoder invalidates the command. No generation, completion, native residency or scene ordering changes.
+
+A standalone CPU test based on the production resource plan compared individual reads with grouped reads over 8,192 distinct shared buffers per worker and command. Each block used ten commands per worker including creation, declaration, submission and retirement. After two warmup pairs, 12 alternating-order pairs favored grouped reads in all 12 pairs for both workloads. Single-worker medians were 0.198 and 0.144 ms per iteration. Four concurrent workers took 8.610 and 4.403 ms wall time per iteration. These are isolated costs under synthetic contention. A separate local allocation-fault harness hit 273 throwing points with another command holding overlapping reads. It checked the remaining command's counts on every unwind and zero uses after final retirement. The maintained test covers group boundaries, deduplication, read/write escalation, late invalid or foreign views, submission and cancellation.
+
+### Spill investigation, PPD-925
+
+Replayed generated native Metal draws in Xcode using the recorded fragment and vertex functions, attachment types, blending and probe single-tap setting. Control libraries came from the local review bundles. Register and spilled-byte columns below are measurements on Apple M1 Max. Each cell gives allocated registers / spilled bytes. Missing Xcode rows were treated as unknown and rechecked with isolated draws.
+
+| Fragment and draw | 70534 | 70537 | Candidate |
+| --- | ---: | ---: | ---: |
+| Custom blend pre-water fullbright | 82 / 32 | 76 / 0 | 76 / 0 |
+| Legacy glass motion | 228 / 32 | 228 / 32 | 233 / 0 |
+| Flat above-water probe, single tap | 254 / 48 | 254 / 48 | 198 / 0 |
+
+Source 0e3d876666 retains the previous shared texture selector for fullbright. The water owner specializes only when the existing eligible single-tap draw binds both inactive reflection inputs. The shader omits two zero-weight history blends and two identity hero finishes. Both the ordinary probe contribution and rim remain. Either supplied input selects the complete path, with separate cache keys for HDR and for flat and tessellated surfaces. The GPU test alternates those bindings and checks the actual PSO, exact color, depth and stencil.
+
+Legacy motion consumes the full material coverage including glare. Single-slot assumptions, moving the material and inlining alone did not remove the spill. Diagnostic removal of directional lighting isolated the pressure. No reduced shader was retained. A simple cascade loop failed 32 existing byte comparisons. A first version of the shared filter with separate accumulation still differed at overlaps. A compact Gaussian loop also failed the new comparison. The retained motion shader runs the existing filter for every built, active cascade in the original order, then explicitly fuses the weighted additions to match the unrolled shader's rounding. The color and motion test wrappers share the projector branch so only cascade evaluation varies. Both the unchanged control and selected candidate passed 5,083 assertions across the two- and four-cascade test, both depth directions, overlap and contact cases, and all four quality levels. Existing checks and tolerances remain. No shader spill measurement here is a frame-time estimate or a new world capture.
+
+### Interval breakdown and packaged identity
+
+In the 70537 trace, 25 of the 34 intervals were at most 98 ms, eight between 98 and 200 ms, and one 456.89 ms outlier. The 98 ms boundary is the existing interpolation hold constraint. In the eight longer non-outlier spans, main-thread probe update samples averaged 46.88 per interval vs 9.92 in the 25 shorter ones. Sun shadow generation was on the same stack for 195 of those 375 samples vs 168 of 248. Median shadow encoder time with no viewer GPU work was 22.77 vs 10.78 ms. These are associations within a short instrumented sample, not additive frame costs. The 456.89 ms outlier had only 61 main-thread samples and one in probe update. Its origin is undetermined. No mirror updates, probe publication, culling, lighting, interpolation or hold limits were removed or reduced.
+
+Canonical tests-mode build 26.4.0.70541 is from 0e3d876666c3ca2fd8f07e70b4d461b2030f4d84 on codex/issue-207-frame. M1 Max doctor and configure passed. The build of alchemy-bin and almetal_tests passed with existing duplicate-library linker warnings. The local review copy under artifacts/metal/issue-207/combined/review-70541 matches the build output recursively. Both verify_app checks covered 12 Mach-O files with zero invalid slices. Strict deep signature and local verify_release identity checks passed, including the pinned PNJ2K receipt. Executable SHA-256 `15a6d3ccdbbf887d34f6748e2062bc1b0abe476c48bc7d3ab59e94f77a61828b`, packaged library SHA-256 `985849e7cd4b4f4706632738a2522780f37e57c45a2d873a50e5201e969be01a`. The differently named standalone candidate used for Xcode yielded identical compiler IR after normalizing source paths and the filename-derived static initializer symbol. The review app contains the same metallib as the canonical test app. The recordings and test inputs remain private.
+
+All 52 selected CTest entries passed with Metal API and shader validation on the M1 Max (670.48 s, none skipped). This is focused renderer coverage. The complete release gate was not run. The duplicate-library warning remains. No quality, resolution, test threshold or frame budget change.
+
+```sh
+export AL_METAL_MODE=tests AL_METAL_JOBS=8
+tools/metal/doctor.sh
+tools/metal/build.sh configure
+tools/metal/build.sh build --target alchemy-bin almetal_tests
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 tools/metal/build.sh test --parallel 1 -R '^almetal_tests/almetal_(temporal_motion|temporal_glass|temporal_water|temporal_history|gpu|alpha_contact_fog|function_constants|material_sampling|ssr_.*|water_.*|world_material_source|main_lighting_.*|.*probe.*|hero_overwrite|shadow_.*|resource_plan.*|completion|encoder_cache|submission_owner|tile_sampling|lamp_depth.*)_test$'
+python3 tools/metal/audit_gl.py --mode strict
+python3 tools/metal/validate_harness.py
+python3 tools/metal/audit_production.py --base origin/main
+```
+
+The owner authorized launching the normal profile with ordinary logging only. The review executable opened at 22:54:16 UTC with nice 0. Kernel identity, actual log FD and the byte-zero watcher agree. AlchemyNext settings, M1 Max, PNJ2K 0.3.0 and actual decode were confirmed by login readiness at 22:54:19. The fresh log's previous-duration stat and absent settings_crash_behavior.xml were the two initial warnings.
+
+### 70541 held views on 28 December 2026
+
+The owner returned to the scene and confirmed both directions. The normal log shows simulator movement completion at 22:55:24 UTC. Requested 4, effective 2 Spatial, scene 2592 × 1626, output and shadow reference 3456 × 2168 match 70537. Both holds used only the ordinary log. Original and displayed rates are four one-second snapshots per hold, with arithmetic means rounded to two decimals.
+
+| UTC window | Snapshot seconds | Original FPS | Displayed FPS | Original mean | Displayed mean |
+| --- | --- | --- | --- | ---: | ---: |
+| 22:56:05–45, slow | 08, 18, 28, 38 | 11.57, 13.54, 11.54, 11.93 | 13.44, 24.51, 16.00, 14.88 | 12.15 | 17.21 |
+| 22:57:07–47, turned | 09, 19, 29, 39 | 14.52, 13.77, 12.95, 14.60 | 23.61, 24.30, 19.24, 24.49 | 13.96 | 22.91 |
+
+The independent final-world availability log advanced 1,200 to 1,600 in 33 s and 1,900 to 2,400 in 38 s, at whole-second precision. This is a production count, separate from scanout. Logical main groups 1,321–1,681 and 2,041–2,521 showed zero failures and cancellations. Older-group waits stayed at 66 and 721.815 ms. Midpoints exceeded the existing hold budget at 22:56:37 and 22:57:13. The log limits repeated reports.
+
+At LLHeroProbeManager::renderProbes the dynamic mirror path advanced from occurrence 200 to 400 during the slow hold and from 100 at 22:56:03 to 500 at 22:56:46. The 70537 counter was bracketed by 50 at 21:58:21 and 100 at 22:01:03 across both holds. These are counts of entries to the face-update loop. They do not measure committed faces. Scene load differed materially, so the small difference from 11.93 original FPS on 70537 does not establish a speedup. Later movement and the separate instrumented interval are excluded.
+
+### 70541 owner-authorized Metal System Trace
+
+One three-second attach to the same executable and PID with the camera returned to the slow view. Recording reached its time limit and saved, 102 MiB. All seven exports completed. The instrument run spans 22:59:03.260 to 22:59:07.140 UTC. Within it, viewer CPU samples run from 315.5 to 3884.9 ms, 2,500 encoder starts from 322.9 to 3824.6 ms and 4,448 GPU interval starts from 323.8 to 3872.8 ms. Largest start gaps were 19.0, 338.6 and 310.4 ms respectively. No explicit drop or truncation marker found. One 429.52 ms interval remains unattributed. Five recurring stack addresses resolve to the expected SDL and viewer frame chain. These are sample counts, without CPU wait durations. There is no per-frame join to display scanout.
+
+There were 29 distinct main post commands, 23 hero G-buffer encoders and 46 shadow encoders inside hero face transactions. Group complete intervals between main post encoder starts by presence of a hero encoder. Values are within-interval medians in milliseconds. Use unions across channels for top-level active GPU time and across threads for encoder time.
+
+| Hero encoder present | Intervals | Above 98 ms | Spacing | Viewer GPU | Hero GPU | Streamed shadow CPU | Shadow CPU outside viewer GPU |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Yes | 22 | 19 | 106.82 | 64.98 | 6.34 | 34.12 | 20.77 |
+| No | 6 | 0 | 82.77 | 57.97 | 0 | 32.54 | 10.66 |
+
+The outlier is in the first row. Intervals also vary with ordinary probes and other work, and rows do not isolate a marginal mirror cost. Main base/sky/point/projector GPU activity averaged 17.57 ms per main post command, streamed shadows 12.69, motion 12.01 and interpolation 10.34. Costs overlap. The probe path and presentation deadlines are unchanged. Of 2,647 resolved main stacks, 1,581 include sun shadow generation, 660 shadow scene capture, 386 hero probe rendering and 378 ordinary probe update.
+
+Of 1,463 resolved other-thread samples, 1,141 include renderSpotShadow, 190 prepareDirect, 101 executeDirect and 266 useCached. Grouped reads are present on the expected execution stacks. Scalar bindings still use a shared registry. The 70541 sample catches fallback index construction for existing rows and hash-node insertion beneath that lock. The 70537 and 70541 recordings differ in mirror coverage, work and frame count, so stack totals cannot certify the size of the change.

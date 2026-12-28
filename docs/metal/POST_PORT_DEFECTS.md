@@ -22149,7 +22149,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Isolate long original frames on the new code by mirror updates, ordinary probes and light costs with matched foreground timing. Check current spill rows under PPD-925 and preserve the presentation deadlines.
+- Next action: Verify the remaining command overlap cost in PPD-928. Preserve mirror refresh, full lighting and presentation deadlines.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22161,6 +22161,9 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · Owner returned with 70520. Slow direction and turned snapshot means were 11.07 and 13.15 original FPS. Main post encoder starts were a median 95.09 ms apart with a hero face in the interval versus 66.07 without. Sun shadow generation occurred on 2,208 of 4,109 sampled main stacks. Correlated work and partial intervals prevent causal subtraction. Slowdown persists.
 - 2026-12-28 · The 70534 owner profile separates 385 main draws. Bounded screen-space reflections lead at 18.68% of reported profile samples. Point lights have 10.42%, unshadowed projectors 6.09% and two shadowed projectors 4.76%. This frame includes regular probe work and no hero invocation. Motion has 11.89% across the encoder. See [measurements and limitations](work/active/issue-207-frame.md).
 - 2026-12-28 · Held views on [70537](work/active/issue-207-frame.md) averaged 11.93 original and 16.83 displayed vs 12.73 and 20.13 turned, four one-second snapshots per direction. Excluded post-test movement. Main admission waits stayed flat. History-only intervals appear in both views. The slowdown remains open.
+- 2026-12-28 · The [70537 trace](work/active/issue-207-frame.md) has 34 complete intervals with 84.60 ms median spacing, 54.72 ms median viewer GPU activity, 29.36 ms shadow CPU encoding and no hero face. A slow interval does not require a mirror refresh. Tracked packet declaration overhead in PPD-927. Live 70541 comparison pending.
+- 2026-12-28 · [70541 held views](work/active/issue-207-frame.md) averaged 12.15 original and 17.21 displayed FPS in the slow direction, 13.96 and 22.91 turned. Main admission waits stayed flat. The mirror loop advanced much more often than on 70537. No controlled speedup established.
+- 2026-12-28 · In the [70541 trace](work/active/issue-207-frame.md), 19 of 22 main post intervals with hero encoders exceeded 98 ms. None of six without did. Median spacing 106.82 vs 82.77 ms. See PPD-928 for the overlapping CPU work.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22289,6 +22292,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from actual captured shader variants and buffer offsets before renderer changes. The #180 winner-only proposal fails the near-equal depth requirement and is excluded here.
 - 2026-12-28 · Source f6a9561859 moves solid geometry to material-independent motion. A balanced constant-index texture selection replaces dynamic indexing in remaining coverage and shared color helpers. Synthetic profile shows 34 registers and 0 spilled bytes for solid and 79 and 0 for general versus 82 and 32 previously. All three added tests passed 647 assertions with validation. The viewer variants and the other three positive shader rows still require a matching frame.
+- 2026-12-28 · Measured the remaining variants with generated inputs. Fullbright already has zero spill after f6a9561859. Source 0e3d876666 specializes only absent reflection sources on probe water and uses one shadow filter body with fused overlap accumulation for legacy motion. Xcode reports 0 spilled bytes on all three selected fragments. Rejected several other zero-spill candidates on byte mismatches. [Controls, negative results and scope](work/active/issue-207-frame.md). New matched world profile and owner check pending.
 
 ## PPD-926 — Bounded screen-space reflection rays repeatedly evaluate known zero projection terms
 
@@ -22316,11 +22320,30 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Owner follow-up on PPD-918 after the 70537 held views.
 - Evidence: [Issue 207](work/active/issue-207-frame.md). In the 70537 trace, worker samples in executeDirect include Command::use and a neighboring declaration path frequently returns from the registry lock. Both packet modes walk already contiguous validated views with separate registry acquisition for every element. Thousands of distinct position and index buffers in captured shadow passes limit the benefit of a last-used cache.
-- Next action: Measure bounded read declaration groups, preserving exact backing, generation, pass, access escalation and retirement. Check late rejection, allocation failure and contention.
-- Verification: Pending. Samples do not isolate waiting from active CPU time.
+- Next action: Separate the PPD-928 lookup cost from packet savings in a paired comparison.
+- Verification: Production-plan grouped reads passed 32 assertions and a standalone harness covered 273 allocation failures. The [isolated comparison](work/active/issue-207-frame.md) favored grouping in 12 of 12 pairs with one and four workers. No live speedup established.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from source and the 70537 Metal System Trace before the resource-plan change. Distinct from PPD-920, which removes temporary alias copies.
+- 2026-12-28 · Source e43df74320 bounds packet declaration groups to 32 entries. Original per-view checks, prefix ownership, retirement and failure handling remain in force. The earlier supporting trace did not isolate lock wait time.
+- 2026-12-28 · The [70541 trace](work/active/issue-207-frame.md) shows the grouped path in executeDirect. Scalar read and vertex use, validation and native draws still account for substantial worker activity. The recording cannot separate lock wait time from executing code. See PPD-928.
+
+## PPD-928 — Overlapping shadow command buffers allocate one lookup node per recorded resource
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal resource plan
+- Discovered: 2026-12-28
+- Original reference: Owner slow-view follow-up to PPD-918 and PPD-927. Prior [issue 139](work/active/issue-139-shadow-cpu.md) improved serial use and explicitly excluded overlap-heavy commands from its timing evidence.
+- Evidence: [70541 trace](work/active/issue-207-frame.md). Worker stacks include allocation in the hash insertion path and reconstruction of the command index during useCached. The first overlap can allocate a node for every recorded use under the registry mutex. Later distinct resources extend that map until retirement.
+- Next action: Measure an exact compact lookup for overlapping commands. Preserve all generation, ownership, access, failure, retirement and command-cache contracts. Check serial, interleaved and threaded cases.
+- Verification: Pending
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from source and the 70541 trace before changing the lookup. No change to resource limits or quality authorized.
