@@ -22224,3 +22224,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered separately from network and simulator behavior before repair. No synthetic minimum delay requested.
+
+## PPD-923 — Deferred event poll message may outlive the sender object
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Event poll main-loop dispatch
+- Discovered: 2026-12-28
+- Original reference: Read-only review of the handoff evidence in [Issue 208](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/208).
+- Evidence: LLEventPollImpl::eventPollCoro posts a main-loop closure capturing raw this. Destroying the region can stop the poll before dispatch. The closure deep copies the body but reads sender state through the former owner.
+- Next action: Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic.
+- Verification: Source-only risk. No evidence that this caused the PPD-921 handoff failure.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered separately before implementation. The observed trip reached simulator progress. A missing final handoff remains a distinct question.

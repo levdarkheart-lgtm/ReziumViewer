@@ -4213,6 +4213,12 @@
       "title": "Studio teleport ring is displaced and progress is rarely visible",
       "status": "investigating",
       "next_action": "Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals."
+    },
+    {
+      "id": "PPD-923",
+      "title": "Deferred event poll message may outlive the sender object",
+      "status": "investigating",
+      "next_action": "Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic."
     }
   ]
 }
