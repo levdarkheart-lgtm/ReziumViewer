@@ -1,0 +1,18 @@
+# Studio teleport indicator
+
+[Issue 200](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/200), PPD-922. The branch starts at main 55b890b790 and includes the pending local repairs through ff51d46913. The owner supplied a crop from 70520 showing the arc crossing the bottom left of the capsule. It is separate from the handoff failure in issue 208.
+
+Alchemy 408fd6c014, llviewerdisplay.cpp and alfloaterprogressview.cpp, shows the travel floater in PENDING and START. REQUESTED, MOVING and arrival only update it. A minimized display hides it. In-region transfers intentionally bypass the floater. The default destination interval is 0.01 seconds. Keep simulator state, timing, cancellation, location privacy and Classic unchanged. A visible Studio transfer must also work if the first non-minimized display occurs after START.
+
+In the owner crop the capsule is 928 by 176 pixels. The icon is centered at (94, 88) from its bottom left and the ring near (47, 44). The native UI applies scale to the icon and the arc vertices. The old model-matrix translation applies after that scale, off by a factor of two on this display. Anchor the ring in the same logical coordinates as the XUI icon instead. Check different display scales, long waits, fast arrivals, restoration, both palettes, Classic and restricted cancellation. Owner visual acceptance remains separate.
+
+## 28 December 2026
+
+The private 70520 log shows display START at 20:17:20 UTC. By 20:17:21 the handoff, ARRIVING and transition to NONE have all run. That trip was brief. The log does not prove which frames contained a visible indicator. The later 20:43:46 request had ample time to show the misplaced ring in the owner crop.
+
+Local 6fe8a2e5f6 brings the Studio floater forward only when needed, restores hidden transfers on a non-minimized display update, keeps cancellation unavailable in MOVING and arrival, and rechecks location privacy on the final frame. The bearing anchors both antialiased strokes. Waiting uses an activity arc unless Reduce Motion is set. The capsule fits the available width and drops the action column when Cancel is absent. Classic retains its own XUI, bar, focus and presentation path. There is no new minimum display time. Issue 208 owns the arrival status text and disconnect handling.
+
+- `python3 indra/newview/tests/studio_resources_test.py` passed 27 tests including the new XUI geometry check and 233 window layouts.
+- The production translation unit passed a syntax-only check with the 70524 Release compilation flags, local source and -Werror, without its precompiled header. The private clang++ C++20 AddressSanitizer and UndefinedBehaviorSanitizer replay compiled the actual percent, visibility, cancel-control and draw method bodies with substitutes for the agent, views and draw sink. It passed 19,600 waiting draws and 98 restore, arrival, privacy and Classic sequences. Seven widths from 320 to 3,456 points, seven scale factors from 0.75 to 3 and both motion settings were exercised. A private stub had one unused argument warning.
+- `python3 tools/metal/audit_production.py --base origin/main` passed. The isolated `python3 tools/metal/validate_harness.py` run reported the inherited next-defect marker still pointing at the last assigned PPD-920. The integrator owns this marker and the combined recheck.
+- Integrator runs the canonical combined build and checks. No independent viewer launch. Owner review still needs real fast and delayed transfers, location restrictions, Cancel, minimize and restore, both Studio palettes and Classic. No whole-viewer speed or display acceptance claim.
