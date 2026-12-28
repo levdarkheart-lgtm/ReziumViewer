@@ -15538,10 +15538,13 @@ ALMetalWorldGBufferRenderer::renderPresentationPost(
             0, mImpl->linear_mirror_sampler.get(), error) &&
         encoder->setFragmentBytes(
             0, &constants, sizeof(constants), error);
-    if (encoded && scene.cutout_coverage_texture)
+    // Spatial and cutout are mutually exclusive. EDR needs the original
+    // display RGB to bound the scaled color. Bind a valid texture for the
+    // shared EDR pipeline even on the native (unscaled) branch.
+    if (encoded && (scene.edr_output || scene.cutout_coverage_texture))
     {
-        encoded = encoder->setFragmentTexture(
-            2, scene.cutout_coverage_texture, error);
+        encoded = encoder->setFragmentTexture(2, scene.cutout_coverage_texture
+            ? scene.cutout_coverage_texture : scene.source->colorTexture(0), error);
     }
     encoded = encoded &&
         encoder->draw(ALMetalPrimitiveType::triangle, 0, 3, 1, error);

@@ -18287,11 +18287,30 @@ static float4 almetal_world_reference_linear_sample(
     return mix(mix(a, b, blend.x), mix(c, d, blend.x), blend.y);
 }
 
+// MetalFX Linear can shift even a constant channel. Preserve the local
+// physical range at the same distorted UV before encoded display effects.
+// The four taps use the existing mirror boundary, including the last texel.
+// Within this interval the reconstructed detail is left alone.
+static float3 almetal_spatial_display_range(float3 color, texture2d<float> original,
+                                            sampler mirror_sampler, float2 uv)
+{
+    const float4 r = original.gather(mirror_sampler, uv, int2(0), component::x);
+    const float4 g = original.gather(mirror_sampler, uv, int2(0), component::y);
+    const float4 b = original.gather(mirror_sampler, uv, int2(0), component::z);
+    const float3 lo(min(min(r.x, r.y), min(r.z, r.w)),
+                    min(min(g.x, g.y), min(g.z, g.w)),
+                    min(min(b.x, b.y), min(b.z, b.w)));
+    const float3 hi(max(max(r.x, r.y), max(r.z, r.w)),
+                    max(max(g.x, g.y), max(g.z, g.w)),
+                    max(max(b.x, b.y), max(b.z, b.w)));
+    return clamp(color, lo, hi);
+}
+
 fragment float4 almetal_world_presentation_fragment(
     ALMetalResampleVaryings input [[stage_in]],
     texture2d<float> source [[texture(0)]],
     texture2d<float> reference [[texture(1)]],
-    texture2d<float> cutout_coverage [[texture(2)]],
+    texture2d<float> original [[texture(2)]],
     sampler mirror_sampler [[sampler(0)]],
     constant ALMetalWorldPresentationConstants& constants [[buffer(0)]])
 {
@@ -18321,7 +18340,12 @@ fragment float4 almetal_world_presentation_fragment(
     {
         if (from_reference && constants.edr_output.x <= 0.5)
             color = almetal_world_reference_linear_sample(reference, distorted);
-        if (!from_reference) color.rgb *= constants.edr_output.w;
+        if (!from_reference)
+        {
+            color.rgb *= constants.edr_output.w;
+            if (constants.edr_output.z > 0.5)
+                color.rgb = almetal_spatial_display_range(color.rgb, original, mirror_sampler, distorted);
+        }
         color.rgb = almetal_linear_to_srgb(color.rgb);
     }
     else if (from_reference && constants.edr_output.x > 0.5)
@@ -18361,7 +18385,7 @@ fragment float4 almetal_world_presentation_fragment(
         // Original copyCutoutCoverageToAlpha runs after display, using raw
         // Screen coverage at untransformed final UVs. Filter F16 before the
         // output attachment performs its single alpha quantization.
-        color.a = cutout_coverage.sample(
+        color.a = original.sample(
             mirror_sampler, input.texcoord, level(0.0)).a;
     }
     if (almetal_world_is_linear_display())
