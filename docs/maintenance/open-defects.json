@@ -4219,6 +4219,12 @@
       "title": "Deferred event poll message may outlive the sender object",
       "status": "investigating",
       "next_action": "Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic."
+    },
+    {
+      "id": "PPD-924",
+      "title": "One-frame display capture cannot arm on a deferred presentation path",
+      "status": "investigating",
+      "next_action": "Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm."
     }
   ]
 }

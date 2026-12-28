@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-920 -->
+<!-- next-defect-id: PPD-925 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22241,3 +22241,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered separately before implementation. The observed trip reached simulator progress. A missing final handoff remains a distinct question.
+
+## PPD-924 — One-frame display capture cannot arm on a deferred presentation path
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Metal diagnostic capture
+- Discovered: 2026-12-28
+- Original reference: Owner-authorized 70524 display interval in the PPD-918 scene.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). The benchmark-dependent controller remained waiting for disarm through Quit. The working viewer submitted fresh content for queued presentation. The strict benchmark requires a direct drawable submission during that same display invocation.
+- Next action: Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm.
+- Verification: No frame from 70524. Timing stream survived.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered after one authorized session ended cleanly without a start attempt. The shutter must remain closed until the owner is ready. Keep capture off on ordinary launches.
