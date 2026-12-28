@@ -30,6 +30,7 @@
 
 #include "llplacesinventorybridge.h"
 #include "alstudio.h"
+#include "llui.h"
 
 #include "llfolderview.h" // for FIRST_SELECTED_ITEM
 #include "llinventorypanel.h"
@@ -59,9 +60,11 @@ LLUIImagePtr LLPlacesLandmarkBridge::getIcon() const
 {
     if (ALViewerTheme::active())
     {
-        if (is_landmarks_panel(mInventoryPanel.get()))
+        const auto* panel = mInventoryPanel.get();
+        if (is_landmarks_panel(panel))
             return LLUI::getUIImage(mVisited ? "StudioLandmarkVisited" : "StudioLandmark");
-        return LLUI::getUIImage(mVisited ? "StudioFavoriteVisited" : "StudioFavorite");
+        if (panel && panel->getName() == "favorites_list")
+            return LLUI::getUIImage(mVisited ? "StudioFavoriteVisited" : "StudioFavorite");
     }
     return LLLandmarkBridge::getIcon();
 }
