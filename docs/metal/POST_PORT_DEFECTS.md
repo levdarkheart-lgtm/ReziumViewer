@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-917 -->
+<!-- next-defect-id: PPD-918 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -21807,14 +21807,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-900 — Incomplete water transaction during the 70434 owner session
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Native world water submission
 - Discovered: 2026-12-27
 - Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
-- Next action: Isolate the water producer or validation condition on a fresh visit, preserve full water quality and retest main and reflection views.
-- Verification: A cold teleport reproduced the stall. No causal link to the appearance of the coat, the sky or grading.
+- Next action: Review 70515 on the same cold and warm visits. Check for the normal upload wait summary, any water rejection and continuous fresh world outputs. If the pause recurs, disambiguate the first failed input in a private diagnostic run.
+- Verification: A cold teleport reproduced the stall. A pending Metal image reproduced 156 lost updates in controlled tests of both views. The candidate lost zero under identical injected conditions. The owner session lacks per-input telemetry. No causal link to the appearance of the coat, the sky or grading.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21823,6 +21823,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
 - 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
 - 2026-12-28 · [Issue 206](work/active/issue-206-water.md) reproduced the owner-visible stall on 70511. The UI selected the old world 111 more times and a cleared backing 45 times before fresh output resumed after 9.63 seconds. Both main and reflection passes rejected the water surface.
+- 2026-12-28 · [Issue 206](work/active/issue-206-water.md) · 70515 at 7346a0131c separates water requests from maps published at field update. Metal pixel comparison, cancellation and lease readback passed. No shader or quality setting changes. Cold owner retest pending. PPD-917 records an independent sky test failure.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 
@@ -22117,3 +22118,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from the owner crop before editing the UI. The older root-only window probe omitted toolbar children.
 - 2026-12-28 · 373a4292cb reserves a 25-point title row for Studio palettes with only a short title. Focus starts at 29 points from the top in Studio, and at the original 11 points in Classic. See [the layout and regression checks](work/active/issue-205-build-tools.md).
+
+## PPD-917 — Sky packing test expects a retired Metal constant
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Sky layer contract tests
+- Discovered: 2026-12-28
+- Original reference: Broader CPU checks during [Issue 206](work/active/issue-206-water.md) on 70514.
+- Evidence: The sky array test in indra/alrender/tests/alskylayers_test.cpp at lines 301 and 305 expects SKY_MAX_METEORS. See the [Issue 206 results](work/active/issue-206-water.md). The Metal source has only SKY_METEOR_VECTORS since 24de2b2e99 removed the unused constant during PPD-548. The mismatch is present at origin/main 55b890b790.
+- Next action: In separate test work, verify the live pack limit, backing buffer extent, submitted count and Metal vector stride with positive and failing controls.
+- Verification: The test reports one of two expected constants. The shader takes a pointer and a runtime count. No assertion, threshold or shader was changed for the water repair.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Reproduced on 70514 and 70515 while testing the water fix. This check is independent of normal map selection. Preserve the existing failure until the replacement verifies the active contract.

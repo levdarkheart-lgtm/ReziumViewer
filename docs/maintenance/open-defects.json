@@ -4079,8 +4079,8 @@
     {
       "id": "PPD-900",
       "title": "Incomplete water transaction during the 70434 owner session",
-      "status": "investigating",
-      "next_action": "Isolate the water producer or validation condition on a fresh visit, preserve full water quality and retest main and reflection views."
+      "status": "ready_for_owner",
+      "next_action": "Review 70515 on the same cold and warm visits. Check for the normal upload wait summary, any water rejection and continuous fresh world outputs. If the pause recurs, disambiguate the first failed input in a private diagnostic run."
     },
     {
       "id": "PPD-901",
@@ -4177,6 +4177,12 @@
       "title": "Studio Build Tools toolbar covers the leading window controls",
       "status": "ready_for_owner",
       "next_action": "Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse."
+    },
+    {
+      "id": "PPD-917",
+      "title": "Sky packing test expects a retired Metal constant",
+      "status": "open",
+      "next_action": "In separate test work, verify the live pack limit, backing buffer extent, submitted count and Metal vector stride with positive and failing controls."
     }
   ]
 }
