@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-915 -->
+<!-- next-defect-id: PPD-916 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -15098,14 +15098,14 @@ or claim a runtime speedup from correcting conservative accounting alone.
 
 ## PPD-610 — Stationary Temporal foliage and grass detail crawls between frames
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Temporal image quality
 - Discovered: 2026-11-25
 - Original reference: Original Alchemy1eb44bb alpha-tested tree/grass/material color/depth coverage is the compatibility reference; Temporal jitter/reconstruction/history is new. Native and Spatial remain independent controls.
 - Evidence: [Temporal implementation and corrective investigation](research/metalfx-temporal-20261125.md). Owner Untitled.mov SHA6065598f44f2cbce37ae1693bb716ff4718402a38a4effb1cf075a4bde82da99 and failed69503 review are retained. Actual front-yard draw/face records identify PBR MASK palms/dense leaves and generic/PBR BLEND grass; static camera/poses, near-zero unjittered motion and broad rejection are directly observed.
-- Next action: Preserve owner-reported substantial foliage improvement in69516 while correcting the separate glass integration defect PPD619. Keep all original quality failures and Native/Spatial/MetalFX/defaults; broader owner quality acceptance remains open.
-- Verification: [Native prototype](research/aurora-native-temporal-20261126.md) matches all195,084,288retainedAuroraOFF RGB components across468main+414mature worlds. Frozen area.821401<.85 and18/36own-reference errors.015886/.012319>1/255 stillfail. Actualtarget native graph inclopaque preservation/adapters/displaydepth/glow costs10.926median/12.392p95ms; no viewerFPS claim. Correctness and port parity justify only an experimental owner review, not closure of the original live complaint. Earlier quality/cost populations remain in the [evaluation](research/aurora-reconstruction-evaluation-20261126.md).
+- Next action: Review stationary thin foliage, moving subjects and settling in 70507 at 67% and 75%. Preserve the earlier Aurora findings and compare frame cost in the same scene.
+- Verification: The [issue 204](work/active/issue-204-metal.md) MetalFX resolve passed the unchanged coverage, edge and settling limits on M1 Max. Minimum palm area rose from 0.71677 raw to 0.95976 resolved at 67%. The independent raw invocation remains identical to the vendor intermediate. Earlier measurements follow. [Native prototype](research/aurora-native-temporal-20261126.md) matches all195,084,288retainedAuroraOFF RGB components across468main+414mature worlds. Frozen area.821401<.85 and18/36own-reference errors.015886/.012319>1/255 stillfail. Actualtarget native graph inclopaque preservation/adapters/displaydepth/glow costs10.926median/12.392p95ms; no viewerFPS claim. Correctness and port parity justify only an experimental owner review, not closure of the original live complaint. Earlier quality/cost populations remain in the [evaluation](research/aurora-reconstruction-evaluation-20261126.md).
 - Owner verification: pending
 - Push approval: granted
 
@@ -15158,6 +15158,7 @@ or claim a runtime speedup from correcting conservative accounting alone.
 
 - 2026-11-26 native prototype authorized: isolated `codex/aurora-native-temporal-20261126` starts at318f0ac8b6. Owner requests optional67%AuroraOFF main-world implementation, nativeMetal only, preserving existinghistory/visibility/ownership fixes and defaults. Port/reference quality parity and transaction correctness precede packaging. Originalarea/settling failures remain; no live scene orFPSclaim.
 - 2026-12-28 · The [issue 203 Metal run](work/active/issue-203-hdr.md) retained the same 54 foliage quality failures across five cases before and after the HDR test changes.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) MetalFX resolve passed the unchanged coverage, edge and settling limits on M1 Max. Minimum palm area rose from 0.71677 raw to 0.95976 resolved at 67%. The independent raw invocation remains identical to the vendor intermediate.
 
 ## PPD-611 — Equivalent immutable material republication can invalidate Temporal poses
 
@@ -19555,14 +19556,14 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 
 ## PPD-800 — Vendor HDR Spatial processing changes flat highlight colors
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Issue61 Spatial HDR color fidelity
 - Discovered: 2026-12-07
 - Original reference: New explicit MetalFX HDR wrapper and direct-vendor control on physical Apple Silicon/macOS27.2.1; no production viewer is running this path yet.
 - Evidence: [Full compatibility contract](work/active/issue-61-hdr-feature-compatibility.md), private full-hdr-baseline-red.log and full-hdr-red-identity.json. Three Spatial cases pass, including wrapper/direct native HDR parity; flat-color preservation fails36,864 component assertions, e.g pure blue4 becomes3.8984375 instead of staying within the declared0.4% fidelity limit.; [follow-up issue88](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/88).
-- Next action: Identify vendor HDR reversible-tone precision and qualify a color-correct bounded linear-unit alternative or preconditioning. Preserve direct-vendor controls and actual errors; do not loosen the color oracle merely to pass or declare HDR impossible from this one vendor mode.
-- Verification: Actual GPU/API/Shader-validated numerical result, not a live viewer regression. The wrapper matches direct vendor output, so its parity alone is insufficient quality proof. Alternative processing has now been measured privately; fixed64 Linear lowers worst tested highlight loss to about0.65% but still fails the original criterion. Root integration is functional source, not a qualified viewer result.
+- Next action: Review bright uniform colors and fine edges in 70507 with Spatial and HDR enabled. Keep the vendor result separate from the corrected output.
+- Verification: The [issue 204](work/active/issue-204-metal.md) final linear presentation passes the original 0.4% or 0.004 RGB criterion. All 2,640 uncorrected misses remain visible in the raw measurement. Odd and even ramp controls pass. Earlier measurements follow. Actual GPU/API/Shader-validated numerical result, not a live viewer regression. The wrapper matches direct vendor output, so its parity alone is insufficient quality proof. Alternative processing has now been measured privately; fixed64 Linear lowers worst tested highlight loss to about0.65% but still fails the original criterion. Root integration is functional source, not a qualified viewer result.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -19577,6 +19578,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 
 - 2026-12-07: Open follow-up issue88 preserves this unresolved scope after accepted HDR/terrain PR87 merge. No fix or successful corrective retest is claimed.
 - 2026-12-28 · The [issue 203 GPU run](work/active/issue-203-hdr.md) reproduced the strict flat-color failure on both the original and updated tests. All 2,640 failing comparisons matched. No tolerance changed.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) final linear presentation passes the original 0.4% or 0.004 RGB criterion. All 2,640 uncorrected misses remain visible in the raw measurement. Odd and even ramp controls pass.
 
 ## PPD-801 — EDR headroom changes leave retained display color in an old transform
 
@@ -22068,28 +22070,30 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-28
 - Original reference: Standalone pressure test in issue 67 and the foreground run in issue 203. The user requested investigation of the three remaining results on 28 December.
 - Evidence: [Metal suite follow-up](work/active/issue-204-metal.md). Three visible-window sections fail the positive reference timestamp before interpolation starts. The ordinary FPS fixture uses a separate mapping frame.
-- Next action: Compare native and surface witnesses on a mapping frame and a fresh required reference, then exercise the pressure assertions in the foreground.
-- Verification: Pending. Retain the positive timestamp, generation, hard-cut and overlap requirements.
+- Next action: Repeat all visible surface cases on the final binary after unlocking the display.
+- Verification: A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. The final before/after invalidation run requires a visible display. Twelve cases passed and seven skipped while locked.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from the [issue 203 foreground result](work/active/issue-203-hdr.md) before changing this fixture. A locked screen cannot establish presentation.
+- 2026-12-28 · A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. The final before/after invalidation run requires a visible display. Twelve cases passed and seven skipped while locked.
 
 ## PPD-915 — Graphics preferences fixture cannot reach the HDR display checks
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Graphics preferences CPU fixture
 - Discovered: 2026-12-28
 - Original reference: The viewer has read probe copy status in its advanced graphics draw method since 1bec8acc3d. The isolated test has no corresponding input.
 - Evidence: [Issue 204 validation](work/active/issue-204-metal.md). The generator emits identical C++ on main 55b890b790 and f7e4bcbcbf. Both fail at the ALProbeMips namespace alias before any display checks run.
-- Next action: Supply controlled probe status, keep the full production draw method and run the existing display and mode assertions.
-- Verification: Pending.
+- Next action: Review the graphics status fixture alongside the HDR output checks.
+- Verification: The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from supplemental CPU validation. The graphics settings and packaging checks passed before the compile failure.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
