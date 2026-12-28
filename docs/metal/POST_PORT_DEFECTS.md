@@ -21807,14 +21807,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-900 — Incomplete water transaction during the 70434 owner session
 
-- Status: open
-- Confirmation: reported
+- Status: investigating
+- Confirmation: reproduced
 - Owner: Native world water submission
 - Discovered: 2026-12-27
 - Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
-- Next action: Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report.
-- Verification: Log and source review only. No causal link to the appearance of the coat, the sky or grading.
+- Next action: Isolate the water producer or validation condition on a fresh visit, preserve full water quality and retest main and reflection views.
+- Verification: A cold teleport reproduced the stall. No causal link to the appearance of the coat, the sky or grading.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21822,6 +21822,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
 - 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
+- 2026-12-28 · [Issue 206](work/active/issue-206-water.md) reproduced the owner-visible stall on 70511. The UI selected the old world 111 more times and a cleared backing 45 times before fresh output resumed after 9.63 seconds. Both main and reflection passes rejected the water surface.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 

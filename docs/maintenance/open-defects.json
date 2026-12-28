@@ -4079,8 +4079,8 @@
     {
       "id": "PPD-900",
       "title": "Incomplete water transaction during the 70434 owner session",
-      "status": "open",
-      "next_action": "Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report."
+      "status": "investigating",
+      "next_action": "Isolate the water producer or validation condition on a fresh visit, preserve full water quality and retest main and reflection views."
     },
     {
       "id": "PPD-901",
