@@ -3639,6 +3639,8 @@ Contracts include cylindrical/mirrored/creased normals, S/T seams, caps, zero-ar
 - 2026-11-18 owner69264 Home+club live retest source25faff/exe46fb9270 completes normalrequestQuit→Goodbye and PIDabsence (OSexitcodeunknown). No pipeline/almetalworld warningrows; all136matched main/probe shadowcensus rows have failed_views0/all8CPUstages0. This supports startup/preflight repair behavior through TP; no blanket hero/mirror visual/general closure or FPS attribution.
 
 
+- 2026-12-28 · The [70520 arrival](work/active/issue-207-frame.md) rejected one hero face at the shared PBR terrain failure line before post-deferred publication. A completed cube also published that second. No corresponding recurring face rejection during the later slow samples. The exact operand remains unknown.
+
 ## PPD-126 — Shutdown reports one remaining volume and LOD reference
 
 - Status: investigating
@@ -22173,23 +22175,25 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Recorded before intervention. This queue drained. It was empty at the later camera comparison samples.
 - 2026-12-28 · [70520](work/active/issue-207-frame.md) gives decoded water inputs bounded service behind the current head. The queue under synthetic contention drained. The focused native and CPU checks passed. Compare stage counts and actual readiness on the next cold trip. This does not resolve network failures.
+- 2026-12-28 · 70520 and 70524 recorded 38 and 58 pending field updates with no missing usable map. Each recorded one queued promotion. The later camera samples had an empty creation queue. Workload and network differences preclude causal comparison.
 
 ## PPD-920 — Shadow packet validation duplicates resource views and retains failed scratch
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Native shadow preparation and resource lifetime
 - Discovered: 2026-12-28
 - Original reference: Owner follow-up on sustained low frame rate in PPD-918. See also PPD-435.
 - Evidence: [Issue 207](work/active/issue-207-frame.md). 70520 CPU samples in prepareDirect include resource-view copy, assignment and destruction. Both shadow paths copy the pooled validated views into the chosen slot. A late validation error returns with earlier views still in the pool.
 - Next action: Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion.
-- Verification: Pending native regression and output comparison.
+- Verification: Native regression, scalar versus packet draws, cancellation and repeated slot reuse passed on M1 Max.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from the owner-authorized 70520 recording and matching source before repair. This is bounded duplicate work and delayed release. No evidence of unbounded growth or that this alone explains the frame interval.
+- 2026-12-28 · [Shadow ownership](work/active/issue-207-frame.md) ff51d46913 transfers validated views by swap and clears retired or rejected views. Six failures on the old owner, five consecutive green runs after the repair. No quality, admission or timing changes.
 
 ## PPD-921 — Teleport remains pending until the current region disconnects
 
@@ -22207,15 +22211,16 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · The matching event poll POST timed out at 30 second intervals. Source treats sufficiently long idle timeouts as reissue. The active timeout also depends on avatar attachments. No timeout or circuit change inferred from these lines alone.
+- 2026-12-28 · [Handoff evidence](work/active/issue-208-handoff.md) shows a validated source progress message before disconnect. 71c598abc0 retires stale state and adds stage observations. No attribution of the missing destination signal or change to simulator policy.
 
 ## PPD-922 — Studio teleport ring is displaced and progress is rarely visible
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio progress view and presentation
 - Discovered: 2026-12-28
 - Original reference: Owner screenshot and report from preview 70520 during the PPD-921 trip.
-- Evidence: The progress arc overlaps the bottom left of the capsule and misses the navigation glyph. The owner rarely sees the progress view on ordinary trips.
+- Evidence: [Studio travel](work/active/issue-200-teleport.md). The progress arc overlaps the bottom left of the capsule and misses the navigation glyph. The owner rarely sees the progress view on ordinary trips.
 - Next action: Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals.
 - Verification: Alignment visible in owner evidence. Missing-display cause remains open.
 - Owner verification: pending
@@ -22224,15 +22229,16 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered separately from network and simulator behavior before repair. No synthetic minimum delay requested.
+- 2026-12-28 · [Studio travel](work/active/issue-200-teleport.md) 6fe8a2e5f6 aligns the ring in scaled UI coordinates and restores active updates. 71c598abc0 supplies arrival text. Real fast, local and delayed behavior still needs review.
 
 ## PPD-923 — Deferred event poll message may outlive the sender object
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: source_confirmed
 - Owner: Event poll main-loop dispatch
 - Discovered: 2026-12-28
 - Original reference: Read-only review of the handoff evidence in [Issue 208](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/208).
-- Evidence: LLEventPollImpl::eventPollCoro posts a main-loop closure capturing raw this. Destroying the region can stop the poll before dispatch. The closure deep copies the body but reads sender state through the former owner.
+- Evidence: [Handoff evidence](work/active/issue-208-handoff.md). LLEventPollImpl::eventPollCoro posts a main-loop closure capturing raw this. Destroying the region can stop the poll before dispatch. The closure deep copies the body but reads sender state through the former owner.
 - Next action: Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic.
 - Verification: Source-only risk. No evidence that this caused the PPD-921 handoff failure.
 - Owner verification: pending
@@ -22241,10 +22247,11 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered separately before implementation. The observed trip reached simulator progress. A missing final handoff remains a distinct question.
+- 2026-12-28 · [Handoff evidence](work/active/issue-208-handoff.md) 71c598abc0 retains the original sender in queued work and avoids dispatch into a disconnected viewer. The focused deferred-delivery and teardown checks pass.
 
 ## PPD-924 — One-frame display capture cannot arm on a deferred presentation path
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Metal diagnostic capture
 - Discovered: 2026-12-28
@@ -22258,3 +22265,22 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered after one authorized session ended cleanly without a start attempt. The shutter must remain closed until the owner is ready. Keep capture off on ordinary launches.
+- 2026-12-28 · [Display cue](INSTRUMENTATION.md) cc587ba77a requires an explicit mode, private directory and valid ready file. A synthetic GPU fixture recorded exactly one interval without a benchmark. Ordinary display and selected-pass rules are unchanged.
+- 2026-12-28 · 70534 recorded one deliberate interval between displays 725 and 726, with one attempt, one frame in package metadata and completed Xcode replay on the same M1 Max. No change to benchmark rules.
+
+## PPD-925 — Motion replay spends material work on unmasked opaque draws and ships spilling variants
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Metal motion and material shaders
+- Discovered: 2026-12-28
+- Original reference: Owner inspection of the completed 70534 profile in the PPD-918 scene.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). Xcode reports 32 bytes spilled on each of the generic and legacy motion fragments. 915 of 1,565 indexed motion draws are unmasked opaque surfaces drawn through the general path. This includes diffuse binds, alpha sampling code and the forward blend resolver. The motion encoder has 44,226,944 reported fragment invocations. Spill traffic and the cost of each branch are not isolated.
+- Next action: Preserve motion order, visibility tolerance, exact blended coverage, depth and water. Exclude unused alpha work only where proven. Compare output and inspect actual device code generation. Track the smaller above-water and fullbright spill rows as well.
+- Verification: Owner profile and saved command constants agree. PPD-343 still applies to missing values.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from actual captured shader variants and buffer offsets before renderer changes. The #180 winner-only proposal fails the near-equal depth requirement and is excluded here.

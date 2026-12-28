@@ -15,7 +15,7 @@ Two later owner-authorized Metal System Trace intervals supplement the earlier [
 | UTC range | First capture | Mirror active |
 | --- | ---: | ---: |
 | Interval | 19:30:26.507–30.555 | 19:35:45.372–50.450 |
-| Main UI encoders | 39 | 27 |
+| Main post command buffers | 39 | 27 |
 | Hero face G-buffer encoders | 0 | 18 |
 | Union of active GPU intervals per main encoder | 55.56 ms | 72.56 ms |
 | Combined main base, sky, point and projector encoder | 8.42 ms | 29.58 ms |
@@ -86,3 +86,99 @@ tools/metal/build.sh test --parallel 1 -R '^almetal_tests/almetal_(interpolation
 ```
 
 The strict graphics audit passed on the final product source. The review executable and shader hashes were rechecked after the tests. The only indra difference after the 70520 build is the ordered UI regression fixture. Investigation records, review app and test evidence stay local. No claim of an owner-observed frame rate improvement.
+
+## 70520 owner retest and trace, 28 December 2026
+
+The owner started the exact 70520 review copy. Its executable and shader hashes matched the review receipts. The verified writer opened the normal profile log. The watcher began at 20:18:43 UTC after scanning from byte zero. The first 155 seconds were covered retrospectively. The full copy matched through normal Quit at 20:45:17 with 4,490 info records, 260 warnings and no logged errors or crash indication. PNJ2K 0.3.0 was identified at startup and in the actual pixel decode. The Spatial path used 2592 by 1626 input and 3456 by 2168 output with EDR and interpolation. Fullscreen and environment were not independently confirmed.
+
+The water pair became ready after 38 field updates with no missing usable map. One queued upload was promoted. Creation backlog reached 4,548 and drained before the camera comparison. The arrival rejected one hero face at pipeline.cpp line 17481 (the shared PBR terrain failure lambda, PPD-125). A complete cube was published in the same second. Operand and warm-up causes remain unresolved. The late outbound disconnect is tracked in [issue 208](issue-208-handoff.md) and its progress display in [issue 200](issue-200-teleport.md). HTTP and material fetch errors also occurred. The matched long-poll timeouts have a reissue handler. No blanket classification of warnings.
+
+Means of the periodic short FPS snapshots follow. Each log line is a recent estimate, so these numbers do not cover every displayed frame. The owner confirmed turning immediately after the recorded interval. Instruments was saving during the turned view. Camera direction and workload differed. No controlled gain over 70515 is established.
+
+| UTC window | Samples | Original FPS | Displayed FPS |
+| --- | ---: | ---: | ---: |
+| 20:18:27 to 20:19:43, slow | 7 | 11.07 | 13.65 |
+| 20:20:16 to 20:20:56, turned | 5 | 13.15 | 20.98 |
+
+The owner authorized one 3 second Metal System Trace. xctrace finalized normally. The container spans 20:19:55.596 to 20:20:00.959. Viewer GPU events span offsets 1.173 to 5.361 s. The command submission, encoder, active GPU, CPU sample, GPU state, surface-swap and completion exports all succeeded. The private timing analysis identified 41 separate main opaque-and-optical post command buffers and 29 hero face G-buffer encoders. The earlier table's main counts also use distinct main post command buffers. The active GPU union divided by 41 is 63.99 ms. The combined main base, sky, point and projector label accounts for 22.70 ms per main. Temporal motion and rejection measured 12.95 ms, streamed shadows 9.07 ms and FX interpolation 8.59 ms. These are overlapping, potentially fused command labels with partial boundary coverage. No unique surface-swap attribution or hardware occupancy claim.
+
+Between successive main post encoder starts, 28 intervals containing a hero encoder had median spacing 95.09 ms and 12 others 66.07 ms. Median viewer GPU active time inside these intervals was 68.02 and 59.13 ms. Streamed shadow CPU encoder intervals without a concurrently recorded active viewer GPU interval had medians 14.14 and 2.35 ms. The first measurement includes worker encoding. This comparison does not isolate a causal mirror cost.
+
+The five recurring SDL and viewer anchors resolved with atos against the exact executable. Sun shadow generation appeared on 2,208 of 4,109 main stacks. Of 1,726 worker stacks with viewer code, 1,328 included renderSpotShadow and 252 included prepareDirect. Of those 252, 66 ended in a resource view constructor, 28 in assignment and 26 in destruction. Material cache publication was the caller for 42 of 180 innermost resolved viewer buffer creation samples. These are running sample counts. They cannot establish mutex wait time or an FPS delta. The shader profile still requires an actual frame.
+
+## Shadow validation and 70524
+
+The validation loop takes one resource view for each distinct backing. Both direct and indirect preparation then copied that vector into a slot, taking another registry lock per backing. A rejected packet also kept partial scratch aliases until some later validation. In the new real-device regression both paths reported 17 aliases instead of 13 after a four-backing packet and prevented the rejected positions backing from changing generation. The old implementation failed six assertions. Local ff51d469134326629bff0c76e2ac01c0355cd1fe transfers the vector to an unleased completed slot, clears old or rejected views on scope exit and reserves direct storage before replacement. The native owners, command declarations, completion boundary and all draws remain unchanged.
+
+Doctor and canonical configure, app and focused test builds passed. The corrected ownership fixture passed, then passed five times with replacement coverage. The 39 focused CTest groups all passed in 104.69 seconds, no skips. Preview 26.4.0.70524 executable c0d67ecb63f5b2a7d95e6bff16803d6fb7076b64bef544f066c948ada0e1ec44 and unchanged metallib passed the 12-slice, deep ad hoc signature and release receipt checks. The review copy matched the build tree. No publication.
+
+The authorized normal-profile 70524 session ran from 20:49:36 through normal Quit at 20:52:51. Actual PNJ2K 0.3.0 decode, executable, source header, writer and byte-identical watcher log checked. 2,690 info records, 165 warnings and no logged errors or crash indication. Two mirror warm-up warnings and texture and material fetch failures remain distinct from the sustained measurement. The teleport started at 20:50:35 and reached arrival at 20:50:37. The water pair recovered after 58 updates, one queued upload promoted, none without a usable map. No inference about the failed outbound handoff from this successful arrival.
+
+- The frame controller remained in waiting_for_disarm. The benchmark requires current direct submission. Queued presentation does not set world_ui_last_submitted_frame. No benchmark or GPU frame file resulted. Keep the failed receipt. This launcher inherited nice 5 from the background shell. The capture hooks and command timing also affect workload. Do not rank builds by this session.
+- The independent diagnostics reached their 64 MiB limit with 133 contention drops and 53 budget drops. From 20:51:50 to 20:52:35 the stream had 17 sequence gaps but all 408 consecutive world sources were fresh. Median interval 107.12 ms. 274 of 407 intervals exceeded 98 ms. A true half interval above 49 ms cannot fit a 1 ms scheduling lead and 50 ms hold after real-copy completion. The live status explicitly reported this limitation. At 20:51:53 and 20:52:33 the presented counter differences were 368 real and 20 generated. No change to hold or history.
+- Main medians were 305 point lights, 95 projectors and 14,830 shadow batches. Intervals ending with a hero shadow invocation had median spacing 116.64 ms (270), other intervals 81.92 ms (137). Ordinary probe work also varied. All 408 main and 271 hero shadow invocation records were valid and uncancelled. Ordinary probe records included 22 cancellations. 10,020 observed command completions reported success. Across 399 frame IDs, 42 cache samples showed 201,657 capacity evictions. Entry pressure continues. The upload queue had drained. This is diagnostic evidence only.
+
+One ordinary probe CPU span fit completely between each adjacent pair of the 408 fresh world sources. Here the hero shadow invocation is joined by the ending frame. The 20 ms split separates the two observed clusters of ordinary probe time for analysis only. It is not a scheduling control. Overlapping GPU work and waits prevent additive cost estimates. The intervals measure fresh UI world sources, not screen presentation.
+
+| Hero invocation | Ordinary CPU span | Intervals | Median interval ms | Median probe ms | Over 98 ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| No | Under 20 ms | 91 | 77.87 | 1.28 | 0 |
+| No | At least 20 ms | 46 | 115.26 | 42.71 | 43 |
+| Yes | Under 20 ms | 127 | 102.27 | 1.79 | 88 |
+| Yes | At least 20 ms | 143 | 135.06 | 42.05 | 143 |
+
+All 274 intervals longer than 98 ms coincide with at least one of the two conditions. Even when neither occurs, median spacing is nearly 78 ms. Separate the cost of the main view from both reflection paths before assessing a remedy.
+
+## Combined review 70534
+
+Product commit 30be44701c545ebb3c994377e9d1c66dfbf6fc68 includes shadow ownership, [teleport progress](issue-200-teleport.md) and [handoff](issue-208-handoff.md) changes. It also includes cc587ba77a for a [one-frame owner cue](../../INSTRUMENTATION.md). The reader is ALMetalFrameCapture::createIfRequested. A diagnostic launcher explicitly supplies the existing mode variable and private capture directory. The caller allows an eligible normal world display under this specific trigger independently of strict current-drawable timing. Normal launches have no controller. Timing, benchmark and automatic modes cannot run with this trigger. A valid marker is required before starting and a distinct eligible display before stopping. The separate five-minute cue expiry, private file validation, no overwrite and terminal-state guards preserve the single-attempt limit.
+
+The canonical tests-mode configure, app and almetal_tests, llrender_tests and alrender_tests builds passed with eight jobs. Preview 26.4.0.70534 has executable UUID 21DF0763-88EB-375E-9737-B6D759841A89 and SHA-256 71f295ee8b83aa34f0f262f526034c09a63c94b5b8784362ce53616f1fa72b1f. Metallib 724a684c52e9d39f713667fa42fd1bb30f0c05f69a1908a2e77cc9473d615938 remains unchanged. The configured and standalone copies passed 12-slice checks, deep strict ad hoc signature and file comparison. The source and PNJ2K receipt check used verifier-only tag 26.4.0.70534-alpha1. The standalone app is under artifacts/metal/issue-207/combined/review-70534 in this worktree. No distribution or upload.
+
+The following combined selection passed all 32 CTest groups in 67.01 seconds with no skips. 24 groups reported Metal API and GPU validation. The separate Studio tests checked 27 cases and 233 layouts, and the standalone sanitizer handoff test passed. The strict graphics boundary audit reported 3,706 files, zero blocking or scan errors. For the device capture fixtures only, validation layers were unset and the two explicit fixture flags were enabled. The owner trigger passed 186 assertions, existing selected and benchmark modes passed 24,843 assertions in four cases and quiet capture passed 216 in two. These tests use synthetic GPU commands, no live content.
+
+```sh
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 tools/metal/build.sh test --parallel 1 -R '^almetal_tests/almetal_(frame_capture|shadow_.*|resource_plan.*|completion|encoder_cache|submission_owner|world_material_source|hero_overwrite|main_lighting_renderpass)_test$|^llrender_tests/(alpipeline_(hero_capture_readiness|shadow_.*)_test|alshadow_.*test|alnative_generation_leases_metal_test)$|^alrender_tests/alspotshadowcache_test$|^newview/.*(teleport|studio|metalbenchmark|progress).*'
+python3 indra/newview/tests/studio_resources_test.py
+python3 indra/newview/tests/teleport_handoff_test.py
+for selector in owner-display-gpu frame-capture-gpu quiet-frame-capture-gpu
+do
+  MTL_CAPTURE_ENABLED=1 ALCHEMY_METAL_RUN_FRAME_CAPTURE_TEST=1 build-Darwin-ninja-os-arm64-tests/almetal/Release/almetal_tests.app/Contents/MacOS/almetal_tests "[$selector]"
+done
+```
+
+## 70534 owner capture and completed profile
+
+The owner authorized one display interval. Review 70534 started at 21:02:25 UTC with the normal profile, nice 0, explicit log and independent telemetry. The decoder identified itself as PNJ2K 0.3.0 at initialization and first decode. The process held the correct log FD and executable. The watcher recorded 1,738 info rows and 154 warnings, no errors or crash indication. Normal Quit, process exit and byte comparison of the entire 501,445-byte stream passed. Material/texture failures and the transient mirror radiance warning at arrival remain separate from this steady-view issue. The teleport ran from 21:03:11 to 21:03:13 with both simulator finish and movement completion. This does not verify the previous failure or the layout visually.
+
+Last rate before recording was 9.27 original and 9.95 displayed. Capture instrumentation and scene streaming were active. The display cue made one attempt at 725 and stopped at 726. One-frame metadata, 37,254 entries, 16,710,543,693 logical bytes. Start to stop request 4.54 s, stop call 17.27 s. These are capture costs. The independent stream closed with 166,309 records, 116 contention drops, no budget or queue drops. UI source 726 fresh. This interval includes regular probe work and no hero invocation. The main view uses 2592 × 1626, effective scaler 2, output 3456 × 2168.
+
+On macOS 27.3.1 M1 Max Xcode 27.3 reached Frame ready. Summary showed 27 command buffers, 50 render encoders, 6 compute, 75 blit, 19,039 draws and 6 dispatches. Insights showed 9,465 API findings including late vertex buffer allocation, 6.83 GiB memory and 538.26 MiB bandwidth suggestions. These do not identify elapsed GPU costs. The first automatic profile stalled at 85% with the PPD-740 allocation/drain and postprocessing waits in the replay service. Stopped the workload. The owner reopened and completed profiling on the same saved copy. Their Xcode session remains open. Private analysis lives under artifacts/metal/issue-207/combined/live70534 and combined/profiling.
+
+Xcode Performance showed 44.67 ms and a 48.80 ms timeline extent. The following percentages are overlapping profile sample allocations, distinct from elapsed command duration and FPS. The main encoder had 44.672% total with an ALU limiter of 67.00%, texture read limiter of 19.88%, 183,094,400 fragment invocations and 43.28 overdraw. The motion encoder showed 11.890%, 44,226,944 fragment invocations and 10.46 overdraw. These are encoder readings. The isolated draw counter collector was incomplete during inspection. Measurements at different granularities must stay separate.
+
+| Main command | Draws | Profile share | Key bindings |
+| --- | ---: | ---: | --- |
+| Bounded tile SSR | 1 | 18.68% | 92201, reverse Z, scene history RG11B10Float and R32Float, 324 × 204 nearest bound, 25 iterations and four samples configured |
+| Direct probe resolve | 1 | 4.71% | 92203, tile SSR, certified direct walk |
+| Sky | 1 | Below display resolution | Ray sky composite |
+| Point lights | 299 | 10.42% | 300 lights, 298 bounded, 299 certified depth draws |
+| Projectors without shadows | 81 | 6.09% | Specialized fragment |
+| Projectors with shadows | 2 | 4.76% | 93458 and 93461, High, 2048 × 2048 raw depth and 128 × 128 cookie |
+
+Static gpudebug inspection of a separate local clone confirmed all 385 draws on cb10/re4. The pass clears and stores RGBA16Float, clears and discards tile-only RGBA32Float, and loads and stores main Depth32Float_Stencil8. The next steps consume the same lighting output and preserve opaque depth before forward work. Xcode shows read-only LessEqual far-side rejection on the sampled point and shadowed projector draws. Preserve derivative-sensitive cookie sampling, reverse-Z history, water and all sample budgets. The base shader is the largest single fragment; the lights together have the greater share.
+
+### PPD-925 spill and coverage review
+
+Of 125 exposed shader rows Xcode reports positive Spilled Bytes on four. Blank entries are unknown, consistent with PPD-343. Follow [Apple's register pressure discussion](https://developer.apple.com/videos/play/tech-talks/10580/) and keep allocated registers distinct from actual spill traffic.
+
+| Fragment | Share | Allocated registers | Spilled bytes |
+| --- | ---: | ---: | ---: |
+| Object and skin motion | 6.97% | 82 | 32 |
+| Legacy glass motion | 1.43% | 228 | 32 |
+| Probe single-tap flat above water | 0.07% | 254 | 48 |
+| Custom blend pre-water fullbright | 0.00% rounded | 82 | 32 |
+
+The replay command list on cb11/re15 has 1,567 draws. Joined all 1,565 indexed draws with the actual frame data by tracking fragment buffer and offset changes at slots 1 and 13 and reading coverage at byte 448. Of 1,505 general motion draws, 915 are solid unmasked (2,096,284 submitted triangles), 193 masked opaque and 397 forward. 60 additional legacy draws retain lighting-dependent alpha. Two fullscreen draws are separate. Texture alpha is unnecessary on solid surfaces. Retain the original explicit 2e-6 depth test and draw order including near-depth ties. An integrated depth-winner shortcut cannot meet that requirement. Preserve water occlusion, masks and alpha composition. Scope changes to the existing native motion owner, shader and tests.
+
+The combined Python suite ran 322 tests, one opt-in retained-stream skip. Live FPS validation, error-free spill results and owner acceptance remain open. No publication.

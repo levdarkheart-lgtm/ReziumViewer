@@ -4199,7 +4199,7 @@
     {
       "id": "PPD-920",
       "title": "Shadow packet validation duplicates resource views and retains failed scratch",
-      "status": "investigating",
+      "status": "ready_for_owner",
       "next_action": "Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion."
     },
     {
@@ -4211,20 +4211,26 @@
     {
       "id": "PPD-922",
       "title": "Studio teleport ring is displaced and progress is rarely visible",
-      "status": "investigating",
+      "status": "ready_for_owner",
       "next_action": "Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals."
     },
     {
       "id": "PPD-923",
       "title": "Deferred event poll message may outlive the sender object",
-      "status": "investigating",
+      "status": "ready_for_owner",
       "next_action": "Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic."
     },
     {
       "id": "PPD-924",
       "title": "One-frame display capture cannot arm on a deferred presentation path",
-      "status": "investigating",
+      "status": "ready_for_owner",
       "next_action": "Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm."
+    },
+    {
+      "id": "PPD-925",
+      "title": "Motion replay spends material work on unmasked opaque draws and ships spilling variants",
+      "status": "investigating",
+      "next_action": "Preserve motion order, visibility tolerance, exact blended coverage, depth and water. Exclude unused alpha work only where proven. Compare output and inspect actual device code generation. Track the smaller above-water and fullbright spill rows as well."
     }
   ]
 }
