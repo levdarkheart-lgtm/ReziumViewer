@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-912 -->
+<!-- next-defect-id: PPD-913 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22016,3 +22016,21 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded the request before changing the profile photo preview.
 - 2026-12-28 · Studio fits the complete photo inside a resizable window and uses the texture uploader and upload date where available. Omitted metadata is never inferred from the resident.
+
+## PPD-912 — Timed-out CEF surface sends retain a frame and a destination right
+
+- Status: open
+- Confirmation: source_confirmed
+- Owner: macOS accelerated browser paint transfer
+- Discovered: 2026-12-28
+- Original reference: Owner reported repeated macOS memory alerts around 47 GB and requested overnight observation of a stationary session. Previous work includes PPD-656 and issue 191.
+- Evidence: [Issue 201](work/active/issue-201-memory.md). The 70486 browser host grew by roughly 2 GB per minute. A local page in the same helper reproduced retained frames on a full queue. The original sender dropped its own surface right on MACH_SEND_TIMED_OUT but left the two returned message rights alive.
+- Next action: Verify bounded rights and footprint on repeated timeouts, resumption and shutdown while retaining callback snapshots, the successful transfer path and the send deadline. Qualify against active and hidden media.
+- Verification: Isolated original sender measured a surface send reference remaining after each timeout and one extra destination reference per failure. Exact live browser or tab identity is unproven.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from live process observations and an isolated helper reproduction before testing a correction. The available owner logs do not identify which historical alert involved this path.
+- 2026-12-28 · The full queue reproduced the owner helper's rising count of frame-sized objects. An isolated timeout cleanup restored the count to one after reception resumed. No installed fix. The issue-only base lacks pending PPD-877 through PPD-911, so this combined tree remains the single register.
