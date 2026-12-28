@@ -22139,13 +22139,13 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-918 — Original and interpolated frames slow down facing dense shadow and mirror content
 
-- Status: ready_for_owner
+- Status: investigating
 - Confirmation: reproduced
 - Owner: Native scene submission and presentation
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Compare 70520 and 70515 on the same foreground views with matching settings. Check shadow and mirror cadence, cache churn, exact lighting and displayed real and generated frames.
+- Next action: Isolate redundant shadow registry work (PPD-920). Keep profiling the combined lighting and shadow dependencies in a complete frame before choosing GPU changes. Compare matching foreground views, cache churn and presentation with telemetry.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22154,6 +22154,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from the owner comparison before implementation. This is separate from the teleport freeze.
 - 2026-12-28 · The slow held direction had 684,442 capacity evictions across 300 frame IDs. The second trace included active hero faces and 29.58 ms of combined sky and lighting GPU work per main encoder. [70520](work/active/issue-207-frame.md) addresses repeated material and shadow work, light bounds and unusable display copies. Preserve the interrupted recording and recovered retry separately. The final focused checks passed after the fixture correction. No matched post-change FPS measurement yet.
+- 2026-12-28 · Owner returned with 70520. Slow direction and turned snapshot means were 11.07 and 13.15 original FPS. Main post encoder starts were a median 95.09 ms apart with a hero face in the interval versus 66.07 without. Sun shadow generation occurred on 2,208 of 4,109 sampled main stacks. Correlated work and partial intervals prevent causal subtraction. Slowdown persists.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22172,3 +22173,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Recorded before intervention. This queue drained. It was empty at the later camera comparison samples.
 - 2026-12-28 · [70520](work/active/issue-207-frame.md) gives decoded water inputs bounded service behind the current head. The queue under synthetic contention drained. The focused native and CPU checks passed. Compare stage counts and actual readiness on the next cold trip. This does not resolve network failures.
+
+## PPD-920 — Shadow packet validation duplicates resource views and retains failed scratch
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Native shadow preparation and resource lifetime
+- Discovered: 2026-12-28
+- Original reference: Owner follow-up on sustained low frame rate in PPD-918. See also PPD-435.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). 70520 CPU samples in prepareDirect include resource-view copy, assignment and destruction. Both shadow paths copy the pooled validated views into the chosen slot. A late validation error returns with earlier views still in the pool.
+- Next action: Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion.
+- Verification: Pending native regression and output comparison.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from the owner-authorized 70520 recording and matching source before repair. This is bounded duplicate work and delayed release. No evidence of unbounded growth or that this alone explains the frame interval.

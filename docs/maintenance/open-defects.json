@@ -4187,14 +4187,20 @@
     {
       "id": "PPD-918",
       "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
-      "status": "ready_for_owner",
-      "next_action": "Compare 70520 and 70515 on the same foreground views with matching settings. Check shadow and mirror cadence, cache churn, exact lighting and displayed real and generated frames."
+      "status": "investigating",
+      "next_action": "Isolate redundant shadow registry work (PPD-920). Keep profiling the combined lighting and shadow dependencies in a complete frame before choosing GPU changes. Compare matching foreground views, cache churn and presentation with telemetry."
     },
     {
       "id": "PPD-919",
       "title": "Decoded textures wait behind a large creation backlog after teleport",
       "status": "ready_for_owner",
       "next_action": "Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity."
+    },
+    {
+      "id": "PPD-920",
+      "title": "Shadow packet validation duplicates resource views and retains failed scratch",
+      "status": "investigating",
+      "next_action": "Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion."
     }
   ]
 }
