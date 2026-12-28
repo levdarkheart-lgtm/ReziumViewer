@@ -22190,3 +22190,37 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered from the owner-authorized 70520 recording and matching source before repair. This is bounded duplicate work and delayed release. No evidence of unbounded growth or that this alone explains the frame interval.
+
+## PPD-921 — Teleport remains pending until the current region disconnects
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Simulator handoff and viewer teleport state
+- Discovered: 2026-12-28
+- Original reference: Owner reported a freeze on outbound teleport in preview 70520.
+- Evidence: [Issue 208](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/208). The 20:43:46 UTC request reached REQUESTED. World submissions continued. No logged destination circuit or arrival preceded current region removal at 20:44:38. A 51.37 second warning used the base 15 second allowance after disconnect.
+- Next action: Trace event polling, dispatch and simulator state. Compare a working trip. Preserve safe disconnect, attachment allowance, user cancellation and late valid handoffs.
+- Verification: Log verified through normal Quit. No server attribution or verified fix.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · The matching event poll POST timed out at 30 second intervals. Source treats sufficiently long idle timeouts as reissue. The active timeout also depends on avatar attachments. No timeout or circuit change inferred from these lines alone.
+
+## PPD-922 — Studio teleport ring is displaced and progress is rarely visible
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Studio progress view and presentation
+- Discovered: 2026-12-28
+- Original reference: Owner screenshot and report from preview 70520 during the PPD-921 trip.
+- Evidence: The progress arc overlaps the bottom left of the capsule and misses the navigation glyph. The owner rarely sees the progress view on ordinary trips.
+- Next action: Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals.
+- Verification: Alignment visible in owner evidence. Missing-display cause remains open.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered separately from network and simulator behavior before repair. No synthetic minimum delay requested.

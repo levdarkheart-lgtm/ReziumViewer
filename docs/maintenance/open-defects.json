@@ -4201,6 +4201,18 @@
       "title": "Shadow packet validation duplicates resource views and retains failed scratch",
       "status": "investigating",
       "next_action": "Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion."
+    },
+    {
+      "id": "PPD-921",
+      "title": "Teleport remains pending until the current region disconnects",
+      "status": "investigating",
+      "next_action": "Trace event polling, dispatch and simulator state. Compare a working trip. Preserve safe disconnect, attachment allowance, user cancellation and late valid handoffs."
+    },
+    {
+      "id": "PPD-922",
+      "title": "Studio teleport ring is displaced and progress is rarely visible",
+      "status": "investigating",
+      "next_action": "Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals."
     }
   ]
 }
