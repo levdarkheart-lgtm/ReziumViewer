@@ -4171,6 +4171,12 @@
       "title": "Graphics preferences fixture cannot reach the HDR display checks",
       "status": "ready_for_owner",
       "next_action": "Review the graphics status fixture alongside the HDR output checks."
+    },
+    {
+      "id": "PPD-916",
+      "title": "Studio Build Tools toolbar covers the leading window controls",
+      "status": "investigating",
+      "next_action": "Reserve the Studio header separately, preserve the inherited tool actions and Classic layout, and test the actual toolbar with the frame buttons."
     }
   ]
 }

@@ -1,0 +1,5 @@
+# Studio Build Tools header
+
+[Issue 205](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/205) tracks PPD-916 from the 28 December Build Tools screenshot. Keep the image and account information private. The isolated branch started at origin/main 55b890b790b5251305f61184f96f527812f0c5bc and fast-forwarded to 05695f26a466731c612c1c6844e66d30f3e4786e to retain the local [issue 204 GPU work](issue-204-metal.md) including the foreground retest.
+
+The owner image shows Focus overlapping the three frame buttons. The toolbox has no expanded title, a localized short title, and legacy_header_height of 18. The inherited header is 25 points, so the existing XML receives just seven points of additional space. Studio moves the frame buttons into that first column. Retain the five original tool buttons, tool callbacks, status row and Classic geometry. Use the existing floater header layout in indra/llui and test both Studio palettes in the appearance checks. No change to world rendering or release jobs.

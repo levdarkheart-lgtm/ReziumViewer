@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-916 -->
+<!-- next-defect-id: PPD-917 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -22098,3 +22098,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from supplemental CPU validation. The graphics settings and packaging checks passed before the compile failure.
 - 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
+
+## PPD-916 — Studio Build Tools toolbar covers the leading window controls
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Studio floater layout
+- Discovered: 2026-12-28
+- Original reference: Owner screenshot of the Build Tools edit mode at 17:22 UTC. Classic places the frame controls on the right.
+- Evidence: [Issue 205](work/active/issue-205-build-tools.md). The Focus button covers parts of the leading window controls. The original XML claims 18 points of header space above the content, despite starting the toolbar just four points below its own top.
+- Next action: Reserve the Studio header separately, preserve the inherited tool actions and Classic layout, and test the actual toolbar with the frame buttons.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from the owner crop before editing the UI. The older root-only window probe omitted toolbar children.
