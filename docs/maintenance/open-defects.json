@@ -4163,8 +4163,8 @@
     {
       "id": "PPD-914",
       "title": "Interpolation pressure tests assume the first drawable was displayed",
-      "status": "investigating",
-      "next_action": "Repeat all visible surface cases on the final binary after unlocking the display."
+      "status": "ready_for_owner",
+      "next_action": "Review the measured positive reference and ordered presentation results. Retain the foreground requirement."
     },
     {
       "id": "PPD-915",

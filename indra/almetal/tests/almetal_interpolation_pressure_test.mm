@@ -218,14 +218,29 @@ struct Fixture
         // a shown window and offscreen interpolation seeds do not establish
         // that baseline. Require this owned Surface's real Off presentation
         // before any Bridge seed or deferred pressure admission.
-        // A newly attached layer can discard its mapping drawable. As
-        // in the native Surface FPS test, observe that frame separately.
-        // Never count it as a reference, even if it reached scanout.
-        presentObservedFrame(true);
-        presentObservedFrame(false);
+        // A visible NSWindow need not have reached scanout. Both the first
+        // and second drawable have returned zero from Metal on a cold host.
+        // Establish mapping from a real display callback within the usual
+        // fixture deadline. Never retry the separate measured reference.
+        const auto deadline = std::chrono::steady_clock::now() + 3s;
+        double mapped = 0.;
+        unsigned attempts = 0;
+        do
+        {
+            CAPTURE(attempts);
+            REQUIRE(std::chrono::steady_clock::now() < deadline);
+            REQUIRE(surface->presentationVisibility().visible);
+            mapped = presentObservedFrame(true);
+            ++attempts;
+        } while (mapped == 0.);
+        CAPTURE(attempts, mapped);
+        REQUIRE(mapped > 0.);
+        const auto reference = presentObservedFrame(false);
+        REQUIRE(reference > 0.);
+        REQUIRE(reference > mapped);
     }
 
-    void presentObservedFrame(bool mapping)
+    double presentObservedFrame(bool mapping)
     {
         CAPTURE(mapping);
         struct ReferenceObservation
@@ -281,12 +296,8 @@ struct Fixture
         REQUIRE(observed->native_callbacks == 1);
         REQUIRE(std::isfinite(observed->presented_time));
         REQUIRE(observed->presented_time == observed->native_time);
-        if (mapping)
-        {
-            REQUIRE(observed->native_time >= 0.);
-            return;
-        }
-        REQUIRE(observed->presented_time > 0.);
+        REQUIRE(observed->native_time >= 0.);
+        return observed->presented_time;
     }
 };
 

@@ -22064,21 +22064,22 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-914 — Interpolation pressure tests assume the first drawable was displayed
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Standalone Metal surface tests
 - Discovered: 2026-12-28
 - Original reference: Standalone pressure test in issue 67 and the foreground run in issue 203. The user requested investigation of the three remaining results on 28 December.
 - Evidence: [Metal suite follow-up](work/active/issue-204-metal.md). Three visible-window sections fail the positive reference timestamp before interpolation starts. The ordinary FPS fixture uses a separate mapping frame.
-- Next action: Repeat all visible surface cases on the final binary after unlocking the display.
-- Verification: A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. The final before/after invalidation run requires a visible display. Twelve cases passed and seven skipped while locked.
+- Next action: Review the measured positive reference and ordered presentation results. Retain the foreground requirement.
+- Verification: A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. Seven cases initially skipped while locked. With verified layer mapping, all 19 cases passed three consecutive foreground runs with no skips.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from the [issue 203 foreground result](work/active/issue-203-hdr.md) before changing this fixture. A locked screen cannot establish presentation.
-- 2026-12-28 · A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. The final before/after invalidation run requires a visible display. Twelve cases passed and seven skipped while locked.
+- 2026-12-28 · A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. Seven cases initially skipped while locked. With verified layer mapping, all 19 cases passed three consecutive foreground runs with no skips.
+- 2026-12-28 · The second drawable also returned native time zero on an unlocked window. Require a positive mapping callback within three seconds and a separate, strictly later positive reference in one attempt. Both files passed three times with API and shader validation. See [issue 204](work/active/issue-204-metal.md).
 
 ## PPD-915 — Graphics preferences fixture cannot reach the HDR display checks
 
