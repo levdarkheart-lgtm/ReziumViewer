@@ -21813,8 +21813,8 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Discovered: 2026-12-27
 - Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
-- Next action: Review 70515 on the same cold and warm visits. Check for the normal upload wait summary, any water rejection and continuous fresh world outputs. If the pause recurs, disambiguate the first failed input in a private diagnostic run.
-- Verification: A cold teleport reproduced the stall. A pending Metal image reproduced 156 lost updates in controlled tests of both views. The candidate lost zero under identical injected conditions. The owner session lacks per-input telemetry. No causal link to the appearance of the coat, the sky or grading.
+- Next action: Preserve the successful cold arrival. Check a repeat Home round trip on 70515 when available and keep stream latency separate from the corrected world rejection.
+- Verification: Owner reported no freeze on a cold 70515 visit. Across 136 water updates with pending textures, zero lacked a usable map. All 331 UI updates over arrival selected fresh world outputs. Warm revisit on this build remains outstanding.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21824,6 +21824,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
 - 2026-12-28 · [Issue 206](work/active/issue-206-water.md) reproduced the owner-visible stall on 70511. The UI selected the old world 111 more times and a cleared backing 45 times before fresh output resumed after 9.63 seconds. Both main and reflection passes rejected the water surface.
 - 2026-12-28 · [Issue 206](work/active/issue-206-water.md) · 70515 at 7346a0131c separates water requests from maps published at field update. Metal pixel comparison, cancellation and lease readback passed. No shader or quality setting changes. Cold owner retest pending. PPD-917 records an independent sky test failure.
+- 2026-12-28 · The [70515 live test](work/active/issue-206-water.md) exercised the repair under actual upload pressure. Owner reported no freeze. A later direction-dependent FPS difference occurred with no water rejection and empty sampled texture queues. No per-asset latency attribution.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 

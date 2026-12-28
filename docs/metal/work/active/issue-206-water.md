@@ -53,6 +53,37 @@ tools/metal/build.sh test --parallel 1 -R '^alrender_tests/|^llrender_tests/(aln
 
 `python3 tools/metal/audit_gl.py --mode strict` exited 0 with 3,706 files, zero blocking items and zero scan errors. Harness validation initially required a Markdown evidence link and rejected a source line anchor in the PPD-917 record. After correcting that reference, `python3 tools/metal/validate_harness.py`, `python3 tools/metal/audit_production.py --base origin/main` and `git diff --check origin/main` passed. No shipping source changes after 7346a0131c.
 
-## Owner review pending
+## Owner arrival on 70515
 
-Live review on 70515 is **not_run**. Start a fresh process with the normal cache, Home, the same Spatial, HDR and interpolation settings and a continuous session log watch. Verify the app, actual decoder and frame source. Travel once to the same destination, watch for movement throughout arrival, wait at least 20 seconds, then return Home and repeat in the same process. Check water detail, reflections and the transition to the destination environment. Correlate any normal wait summary and first water rejection with the main output and UI source sequence if built-in telemetry is active. If the pause recurs, obtain a private per-input trace before changing other rendering paths. Keep PPD-900 open for owner verification.
+On 28 December 2026 the owner reported no freeze on the first Home to destination trip after restart. Normal profile and cache, verified executable and shader hashes above. Startup and actual pixel decode both logged PNJ2K 0.3.0. The PID-bound watcher started at byte zero. Built-in asynchronous telemetry only, with the log and event extracts retained privately. The viewer remained open for owner use at this checkpoint.
+
+From 19:17:49.015 to 19:18:12.971 UTC all 331 consecutive UI source records (887–1217) matched a fresh world output. No repeated or cleared world, no matching water rejection. All 7,549 observed Metal completions in this interval succeeded. The wider event stream has 41 sequence gaps. The longest interval between UI source records before 19:18:11 was 264 ms. A later 637 ms gap coincided with macOS pausing HDR and the window becoming occluded. UI source selection precedes physical presentation.
+
+At 19:18:04 the new recovery summary recorded **136 field updates pending, zero without a usable map**. Another wait ended at 19:23:27 after ten updates with zero missing. The live path is exercised even when a destination texture takes time to arrive. The earlier unpatched session cannot identify the precise predicate retrospectively.
+
+At Home the GPU texture creation queue was empty. On arrival all six decode permits were busy with 336 additional jobs waiting at 19:17:56. At 19:18:01 the viewer had all 32 upload slots in use and 3,250 waiting creations. At 19:18:02 the creation queue contained 3,537, back to zero by the 19:18:32 sample. The prior 70511 session also reached 32 in flight. LLViewerTextureList::updateImagesCreateTextures serves the oldest decoded request first, subject to time and ALNativeFrameBudget limits. These counts establish scene-wide contention. No event identifies which stage delayed the individual water request. Separate HTTP 403 responses also occurred at Home. No asset join links any denial to the water surface.
+
+A repeat visit on this build and per-request timing through cache, network, decode and native publication remain separate follow-ups. No camera, preference, cache or rendering change for this test.
+
+## Why the direction mattered
+
+Exploratory comparison in the same foreground session after streaming settled. Owner held two views. The transition was excluded. Spatial 2592 × 1626 to 3456 × 2168, same quality and HDR, interpolation enabled. All 653 UI source records matched their own world outputs. Sampled decode and creation queues were empty. One comparison, no matched capture replay or release performance claim.
+
+| Observation | Slow direction | After turning |
+| --- | ---: | ---: |
+| UTC interval | 19:21:43–19:22:16 | 19:22:24–19:22:50 |
+| Fresh world frames | 315 | 338 |
+| World output cadence, frames/s | 9.55 | 12.98 |
+| Median world source interval | 105.34 ms | 72.24 ms |
+| Median point lights / projectors in main view | 328 / 103 | 70 / 54 |
+| Median main shadow batches across six views | 20,565 | 11,603 |
+| Median main shadow owner thread CPU | 30.86 ms | 14.35 ms |
+| Median main shadow owner elapsed | 42.14 ms | 20.82 ms |
+| Frames with dynamic mirror face shadow work | 233 | 0 |
+| Median required main CPU | 58.14 ms | 36.19 ms |
+
+The four directional shadow maps account for the bulk of the additional batches. Across the slow sample, shadow caster capture averaged 17.09 ms of main-view owner CPU per frame versus 6.97 ms. Main shadow owner and mirror CPU readings were valid and uncancelled. The two windows had 17 and 31 gaps respectively in the broader buffered event streams. Some timing samples were missing. The analysis uses the recorded samples for each metric.
+
+LLHeroProbeManager checks whether a mirror is in view and can render a separate reflected view before the main world. With the slow camera still, median UI interval was 109.79 ms for 232 intervals ending in a frame with mirror work and 71.01 ms for 82 without. Mirror shadow CPU alone had a 14.33 ms median when active. These groups also differ in other work. Neither this difference nor overlapping command-buffer timestamps measure standalone mirror GPU cost. Only two projectors were shadowed in either direction. Point-light bounding rectangles covered more aggregate area in the slow view but cannot be treated as measured shaded pixels.
+
+The presentation counters tell a complementary story. From 19:21:42 to 19:22:13 the slow view presented 287 real and 35 generated frames. From 19:22:28 to 19:22:48 the turned view presented 261 real and 146 generated frames. These are differences between periodic reports, distinct from the world-source windows. No counter identifies precisely why individual generated frames missed presentation. A bounded CPU/GPU and presentation trace of these two views would be needed for GPU pass or scheduling attribution before tuning.

@@ -4080,7 +4080,7 @@
       "id": "PPD-900",
       "title": "Incomplete water transaction during the 70434 owner session",
       "status": "ready_for_owner",
-      "next_action": "Review 70515 on the same cold and warm visits. Check for the normal upload wait summary, any water rejection and continuous fresh world outputs. If the pause recurs, disambiguate the first failed input in a private diagnostic run."
+      "next_action": "Preserve the successful cold arrival. Check a repeat Home round trip on 70515 when available and keep stream latency separate from the corrected world rejection."
     },
     {
       "id": "PPD-901",
