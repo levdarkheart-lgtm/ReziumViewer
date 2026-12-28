@@ -4115,14 +4115,14 @@
     {
       "id": "PPD-906",
       "title": "Studio profiles lack visual hierarchy",
-      "status": "open",
-      "next_action": "Review the requested design mockup in both palettes. Preserve profile permissions, links, actions, and self editing when implementing."
+      "status": "ready_for_owner",
+      "next_action": "Compare own, friend and public profiles, links, group visibility, photo click, tabs, editing and window restoration in world. Compare Classic."
     },
     {
       "id": "PPD-907",
       "title": "Studio Places history crowds labels and actions",
-      "status": "open",
-      "next_action": "Review Places in the same design study. Keep search, sorting, folders, history and existing actions accessible."
+      "status": "ready_for_owner",
+      "next_action": "Review saved places, filtering, sort changes and disclosure groups, inventory drag and drop, details, Map and Teleport with actual destinations."
     },
     {
       "id": "PPD-908",
@@ -4135,6 +4135,18 @@
       "title": "Other avatar attachment menu creates a dummy mute control",
       "status": "open",
       "next_action": "Verify the resolved submenu and its label for muted and unmuted avatars, including Classic. Keep separate from the Studio profile design."
+    },
+    {
+      "id": "PPD-910",
+      "title": "Studio chat ends against the composer divider",
+      "status": "ready_for_owner",
+      "next_action": "Check live wrapped messages, unread banner and copy in Conversations and nearby chat."
+    },
+    {
+      "id": "PPD-911",
+      "title": "Profile photo detail omits texture upload information",
+      "status": "ready_for_owner",
+      "next_action": "Check ordinary and missing metadata, restricted names, changing photos, caching, self and friend profiles."
     }
   ]
 }

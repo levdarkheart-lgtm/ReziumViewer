@@ -21910,14 +21910,14 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-906 — Studio profiles lack visual hierarchy
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Profile
 - Discovered: 2026-12-27
 - Original reference: Owner review of 70469 showed a square photo, exposed key, large outlined read-only bio and oversized empty group table.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Review the requested design mockup in both palettes. Preserve profile permissions, links, actions, and self editing when implementing.
-- Verification: Local interactive design only. Both palettes, empty groups and responsive layouts checked with sample data.
+- Next action: Compare own, friend and public profiles, links, group visibility, photo click, tabs, editing and window restoration in world. Compare Classic.
+- Verification: Review 70486. Both Studio palettes were exercised in the native 2× offscreen fixture with sample bindings, six tabs, friend and self controls and three widths. Real account review remains open.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21925,17 +21925,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
 - 2026-12-27 · The private design presents identity and actions together, with a readable bio, copyable key and a smaller empty state. No viewer profile change.
+- 2026-12-28 · The owner approved both mockups. Added persistent identity and actions, two-column Bio and Details, compact groups, copy and edit controls and a separate standalone layout to keep directory search intact.
 
 ## PPD-907 — Studio Places history crowds labels and actions
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Places
 - Discovered: 2026-12-27
 - Original reference: Owner review of 70469 showed low resolution globes, timestamps crowded by place names and inline buttons, and rectangular selection.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Review Places in the same design study. Keep search, sorting, folders, history and existing actions accessible.
-- Verification: Local interactive design only. Sample searches, sorting, date groups, tab and selection changes checked in WebKit.
+- Next action: Review saved places, filtering, sort changes and disclosure groups, inventory drag and drop, details, Map and Teleport with actual destinations.
+- Verification: Review 70486. Resource checks, 2× sample rows, control geometry and a synthetic order test passed. Live destinations and folder operations need owner review.
 - Owner verification: pending
 - Push approval: not_granted
 
@@ -21943,6 +21944,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-27 · Recorded from the private Studio review before viewer source changes for this report.
 - 2026-12-27 · The private design pairs each destination with its region, keeps the time separate and anchors Map and Teleport below the list. No viewer Places change.
+- 2026-12-28 · Approved design implemented with a shared search and tab strip, selection-aware footer, rounded rows, separate region and time, inventory badges and stable A–Z ordering. Clear visit history keeps its confirmation in the menu.
 
 ## PPD-908 — Teleport history in chat uses the old low resolution pin
 
@@ -21981,34 +21983,36 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-910 — Studio chat ends against the composer divider
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: source_confirmed
 - Owner: Chat history
 - Discovered: 2026-12-27
 - Original reference: Owner screenshot at 23:17:06 on Studio 70469 shows the last wrapped line of an IM nearly touching the bottom rule. See PPD-894.
 - Evidence: [Issue 200](work/active/issue-200-studio.md).
-- Next action: Add breathing room below the last line while preserving scrolling, wrapping and Classic.
-- Verification: Pending.
+- Next action: Check live wrapped messages, unread banner and copy in Conversations and nearby chat.
+- Verification: Review 70486. The 2× editor fixture scrolled to the end of a long wrapped transcript in both palettes, retained every character and left a ten-point bottom inset.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the private screenshot report before repair.
+- 2026-12-28 · Studio moves the read-only transcript viewport above the fixed divider. Its overlay follows the same bounds. Classic defaults to no extra inset.
 
 ## PPD-911 — Profile photo detail omits texture upload information
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: source_confirmed
 - Owner: Profile photo preview
 - Discovered: 2026-12-27
 - Original reference: Owner requests full profile image on portrait click with uploader and upload date when available in the Studio design (PPD-906).
 - Evidence: [Issue 200](work/active/issue-200-studio.md). The existing profile photo click opens LLFloaterProfileTexture. The regular texture preview reads uploader and date from optional JPEG 2000 comments.
-- Next action: Add the mockup interaction and Studio photo attribution, keeping absent and restricted metadata private and Classic unchanged.
-- Verification: Pending.
+- Next action: Check ordinary and missing metadata, restricted names, changing photos, caching, self and friend profiles.
+- Verification: Review 70486. Synthetic texture comments, UTC dates, extreme aspect ratios and narrow footer geometry checked. The uploader cache and actual profile assets need live verification.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-27 · Recorded the request before changing the profile photo preview.
+- 2026-12-28 · Studio fits the complete photo inside a resizable window and uses the texture uploader and upload date where available. Omitted metadata is never inferred from the resident.
