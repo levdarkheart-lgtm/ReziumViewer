@@ -4187,14 +4187,14 @@
     {
       "id": "PPD-918",
       "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
-      "status": "investigating",
-      "next_action": "Separate shadow, mirror, lighting and presentation costs using matched recordings. Verify exact content and compare both directions after any correction."
+      "status": "ready_for_owner",
+      "next_action": "Compare 70520 and 70515 on the same foreground views with matching settings. Check shadow and mirror cadence, cache churn, exact lighting and displayed real and generated frames."
     },
     {
       "id": "PPD-919",
       "title": "Decoded textures wait behind a large creation backlog after teleport",
-      "status": "investigating",
-      "next_action": "Check whether critical water inputs can reach publication sooner without starving scene traffic or exceeding existing budgets."
+      "status": "ready_for_owner",
+      "next_action": "Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity."
     }
   ]
 }

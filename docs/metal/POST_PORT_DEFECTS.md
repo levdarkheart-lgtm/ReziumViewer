@@ -22139,13 +22139,13 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-918 — Original and interpolated frames slow down facing dense shadow and mirror content
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Native scene submission and presentation
 - Discovered: 2026-12-28
 - Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
-- Next action: Separate shadow, mirror, lighting and presentation costs using matched recordings. Verify exact content and compare both directions after any correction.
+- Next action: Compare 70520 and 70515 on the same foreground views with matching settings. Check shadow and mirror cadence, cache churn, exact lighting and displayed real and generated frames.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22153,16 +22153,17 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered from the owner comparison before implementation. This is separate from the teleport freeze.
+- 2026-12-28 · The slow held direction had 684,442 capacity evictions across 300 frame IDs. The second trace included active hero faces and 29.58 ms of combined sky and lighting GPU work per main encoder. [70520](work/active/issue-207-frame.md) addresses repeated material and shadow work, light bounds and unusable display copies. Preserve the interrupted recording and recovered retry separately. The final focused checks passed after the fixture correction. No matched post-change FPS measurement yet.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Texture scheduling and publication
 - Discovered: 2026-12-28
 - Original reference: Owner requested investigation into late world textures after completing the 70515 cold visit.
 - Evidence: [Issue 207](work/active/issue-207-frame.md) and [arrival timeline](work/active/issue-206-water.md). All 32 native upload slots were occupied and a sample showed 3,537 pending creations.
-- Next action: Check whether critical water inputs can reach publication sooner without starving scene traffic or exceeding existing budgets.
+- Next action: Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity.
 - Verification: The normal pair waited for 136 field updates. No water rejection. Individual request stage timings remain unknown.
 - Owner verification: pending
 - Push approval: not_granted
@@ -22170,3 +22171,4 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Recorded before intervention. This queue drained. It was empty at the later camera comparison samples.
+- 2026-12-28 · [70520](work/active/issue-207-frame.md) gives decoded water inputs bounded service behind the current head. The queue under synthetic contention drained. The focused native and CPU checks passed. Compare stage counts and actual readiness on the next cold trip. This does not resolve network failures.
