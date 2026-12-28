@@ -4175,8 +4175,8 @@
     {
       "id": "PPD-916",
       "title": "Studio Build Tools toolbar covers the leading window controls",
-      "status": "investigating",
-      "next_action": "Reserve the Studio header separately, preserve the inherited tool actions and Classic layout, and test the actual toolbar with the frame buttons."
+      "status": "ready_for_owner",
+      "next_action": "Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse."
     }
   ]
 }

@@ -22101,17 +22101,18 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-916 — Studio Build Tools toolbar covers the leading window controls
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Studio floater layout
 - Discovered: 2026-12-28
 - Original reference: Owner screenshot of the Build Tools edit mode at 17:22 UTC. Classic places the frame controls on the right.
 - Evidence: [Issue 205](work/active/issue-205-build-tools.md). The Focus button covers parts of the leading window controls. The original XML claims 18 points of header space above the content, despite starting the toolbar just four points below its own top.
-- Next action: Reserve the Studio header separately, preserve the inherited tool actions and Classic layout, and test the actual toolbar with the frame buttons.
-- Verification: Pending.
+- Next action: Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse.
+- Verification: The previous layout reproduces Focus overlapping Close at four scales in both Studio palettes. The fixed appearance, overlay and Studio resource checks passed. A separate local layout probe passed all 36 language and skin pairs. In-world appearance remains unverified.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from the owner crop before editing the UI. The older root-only window probe omitted toolbar children.
+- 2026-12-28 · 373a4292cb reserves a 25-point title row for Studio palettes with only a short title. Focus starts at 29 points from the top in Studio, and at the original 11 points in Classic. See [the layout and regression checks](work/active/issue-205-build-tools.md).
