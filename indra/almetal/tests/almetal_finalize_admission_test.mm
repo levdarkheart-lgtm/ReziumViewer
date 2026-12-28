@@ -181,10 +181,10 @@ TEST_CASE("Native pre-print still and scope owners survive drops cancellation an
     @autoreleasepool
     {
         Fixture f;
-        auto invalid_source = f.target(ALMetalPixelFormat::rgba16_float);
+        auto invalid_source = f.target(ALMetalPixelFormat::rg16_float);
         f.error.clear();
         CHECK_FALSE(f.renderer->capturePresentationReference(*invalid_source, &f.error));
-        CHECK_FALSE(f.error.empty());
+        CHECK(f.error == "Metal world presentation-reference source is incompatible");
         invalid_source.reset();
         for (bool ten_bit : {false, true})
         {
@@ -241,5 +241,40 @@ TEST_CASE("Native pre-print still and scope owners survive drops cancellation an
             REQUIRE(f.renderer->commitCommandBatch(&f.error));
             point_samples(f.read<Bytes>(*scope, SAMPLE), expected);
         }
+    }
+}
+
+TEST_CASE("HDR reference survives a canceled capture and source reuse before commit",
+          "[almetal][native-finalize-admission]")
+{
+    @autoreleasepool
+    {
+        Fixture f;
+        constexpr auto format = ALMetalPixelFormat::rgba16_float;
+        auto source = f.target(format);
+        std::vector<Halves> pixels(SIDE * SIDE);
+        for (unsigned y = 0; y < SIDE; ++y)
+            for (unsigned x = 0; x < SIDE; ++x)
+                pixels[y * SIDE + x] = {half(1.f + x / 8.f), half(4.f + y / 4.f),
+                                        half((x + y) / 64.f), half(.375f)};
+        f.upload(*source, pixels);
+
+        REQUIRE(f.renderer->beginCommandBatch("Cancel HDR capture", &f.error));
+        auto canceled = f.renderer->capturePresentationReference(*source, &f.error);
+        REQUIRE(canceled);
+        f.renderer->cancelCommandBatch();
+        canceled.reset();
+        REQUIRE_FALSE(f.renderer->commandBatchActive());
+
+        REQUIRE(f.renderer->beginCommandBatch("Retry HDR capture", &f.error));
+        auto frozen = f.renderer->capturePresentationReference(*source, &f.error);
+        REQUIRE(frozen);
+        REQUIRE(frozen->descriptor().colors[0].format == format);
+        source.reset();
+        // Releasing the wrapper must not recycle a pending blit's input.
+        auto pressure = f.target(format);
+        f.upload(*pressure, std::vector<Halves>(SIDE * SIDE, Halves{}));
+        REQUIRE(f.renderer->commitCommandBatch(&f.error));
+        CHECK(f.read<Halves>(*frozen) == pixels);
     }
 }
