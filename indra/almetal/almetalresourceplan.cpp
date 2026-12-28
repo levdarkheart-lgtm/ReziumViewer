@@ -4,6 +4,7 @@
  */
 #include "almetalresourceplan.h"
 #include <algorithm>
+#include <boost/unordered/unordered_flat_map.hpp>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -138,6 +139,13 @@ bool View::canReadAfterQueueBarrier() const noexcept
         mAllocation->mUncommittedWrites == 0 &&
         mAllocation->mState->stats.opaque_uncommitted_commands == 0;
 }
+// Overlapping shadow encoders can share thousands of buffers. Keep only
+// stable row numbers here. The append-only use vector owns the leases.
+struct Command::UseIndex
+{
+    boost::unordered_flat_map<Key, std::uint32_t, Hash> rows;
+};
+
 Command::Command(std::shared_ptr<State> state) : mState(std::move(state))
 {
     std::lock_guard lock(mState->mutex);
@@ -210,14 +218,18 @@ bool Command::useLocked(const View& view, unsigned bits)
         bool known = false;
         if (allocation.mUncommitted != 0)
         {
-            if (!mIndexed)
+            if (!mIndex)
             {
-                mIndex.reserve(mUses.size() + 1);
+                // Publish only a complete index. A failed allocation leaves
+                // all previous uses intact and a retry can rebuild from them.
+                auto pending = std::make_unique<UseIndex>();
+                pending->rows.reserve(mUses.size() + 1);
                 for (std::uint32_t i = 0; i < mUses.size(); ++i)
-                    mIndex.emplace(Key{mUses[i].allocation->identity(), mUses[i].generation}, i);
-                mIndexed = true;
+                    pending->rows.emplace(Key{mUses[i].allocation->identity(), mUses[i].generation}, i);
+                mIndex = std::move(pending);
             }
-            if (const auto at = mIndex.find(Key{view.identity(), view.mGeneration}); at != mIndex.end())
+            if (const auto at = mIndex->rows.find(Key{view.identity(), view.mGeneration});
+                at != mIndex->rows.end())
             { index = at->second; known = true; }
         }
         if (!known)
@@ -225,9 +237,9 @@ bool Command::useLocked(const View& view, unsigned bits)
             if (mUses.size() >= std::numeric_limits<std::uint32_t>::max()) return false;
             index = static_cast<std::uint32_t>(mUses.size());
             mUses.emplace_back(view.mAllocation, view.mGeneration, mActivePass);
-            if (mIndexed)
+            if (mIndex)
             {
-                try { mIndex.emplace(Key{view.identity(), view.mGeneration}, index); }
+                try { mIndex->rows.emplace(Key{view.identity(), view.mGeneration}, index); }
                 catch (...) { mUses.pop_back(); throw; }
             }
             inserted = true;

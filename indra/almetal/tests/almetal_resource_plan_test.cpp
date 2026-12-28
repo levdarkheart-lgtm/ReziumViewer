@@ -532,6 +532,76 @@ TEST_CASE("Interleaved command uses survive growth and retire exact backing owne
     CHECK(plan.stats().backing_creations == plan.stats().backing_retirements);
 }
 
+TEST_CASE("Four shadow encoders retain exact uses across late overlap and index growth",
+          "[metal-resource-plan][resource-use-interleaving]")
+{
+    constexpr unsigned workers = 4, prefix = 97, count = 4099;
+    RP::Plan plan;
+    std::vector<RP::View> views;
+    views.reserve(count);
+    for (unsigned i = 0; i < count; ++i) views.push_back(plan.allocate(owned()));
+    const auto all = std::span<const RP::View>(views);
+    std::vector<std::shared_ptr<RP::Command>> commands;
+    std::vector<std::uint64_t> passes;
+    for (unsigned worker = 0; worker < workers; ++worker)
+    {
+        auto command = plan.command();
+        passes.push_back(command->beginPass(RP::Pass::render));
+        REQUIRE(passes.back());
+        REQUIRE(command->useReads(all.subspan(worker * prefix, prefix)));
+        commands.push_back(std::move(command));
+    }
+    // Start with disjoint prefixes. Each owner then visits the whole packet
+    // and upgrades a different stripe, while all four commands stay open.
+    std::atomic<bool> accepted{true};
+    {
+        std::vector<std::jthread> encoders;
+        for (unsigned worker = 0; worker < workers; ++worker)
+        {
+            encoders.emplace_back([&, worker] {
+                auto& command = *commands[worker];
+                if (!command.useReads(all)) accepted = false;
+                RP::Command::UseCache cache;
+                for (unsigned i = worker; i < count; i += workers)
+                    if (command.useCached(all[i], RP::Access::write, cache) == RP::Command::UseResult::failed)
+                        accepted = false;
+                if (!command.endPass(passes[worker])) accepted = false;
+            });
+        }
+    }
+    REQUIRE(accepted.load());
+    CHECK(plan.stats().uncommitted_uses == workers * count);
+    for (unsigned worker = 0; worker < workers; ++worker)
+    {
+        const auto stats = commands[worker]->stats();
+        CHECK(stats.resources == count);
+        CHECK(stats.read_resources == count);
+        CHECK(stats.write_resources == (count + workers - 1 - worker) / workers);
+    }
+    // A canceled writer releases only its stripe. The other writers still
+    // prevent synchronous reads until their own actual submission.
+    commands[2]->retire(RP::Outcome::abandoned);
+    CHECK(plan.stats().uncommitted_uses == (workers - 1) * count);
+    for (unsigned i = 0; i < count; ++i)
+        REQUIRE(all[i].canReadAfterQueueBarrier() == (i % workers == 2));
+    std::uint64_t serial = 0;
+    for (unsigned worker : {3u, 0u, 1u})
+    {
+        REQUIRE(commands[worker]->prepareSubmit());
+        REQUIRE(commands[worker]->submitted(++serial));
+    }
+    CHECK(plan.stats().uncommitted_uses == 0);
+    CHECK(plan.stats().submitted_uses == (workers - 1) * count);
+    views.clear();
+    commands[0]->retire(RP::Outcome::completed);
+    commands[3]->retire(RP::Outcome::error);
+    CHECK(plan.stats().owned_backings == count);
+    commands[1]->retire(RP::Outcome::completed);
+    CHECK(plan.stats().owned_backings == 0);
+    CHECK(plan.stats().submitted_uses == 0);
+    CHECK(plan.stats().active_commands == 0);
+}
+
 TEST_CASE("Interleaved generation uses preserve old readers across retirement and resubmission",
           "[metal-resource-plan][resource-use-interleaving]")
 {

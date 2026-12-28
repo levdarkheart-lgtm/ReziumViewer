@@ -10,7 +10,6 @@
 #include <memory>
 #include <optional>
 #include <span>
-#include <unordered_map>
 #include <vector>
 
 namespace ALMetalResourcePlanning
@@ -188,8 +187,8 @@ private:
     std::shared_ptr<State> mState;
     std::vector<Use> mUses;
     // Built only when another open command also uses one of our allocations.
-    std::unordered_map<Key, std::uint32_t, Hash> mIndex;
-    bool mIndexed = false;
+    struct UseIndex;
+    std::unique_ptr<UseIndex> mIndex;
     CommandStats mStats;
     std::uint64_t mActivePass = 0;
     unsigned mPassKind = 0;
