@@ -4165,6 +4165,12 @@
       "title": "Interpolation pressure tests assume the first drawable was displayed",
       "status": "investigating",
       "next_action": "Compare native and surface witnesses on a mapping frame and a fresh required reference, then exercise the pressure assertions in the foreground."
+    },
+    {
+      "id": "PPD-915",
+      "title": "Graphics preferences fixture cannot reach the HDR display checks",
+      "status": "investigating",
+      "next_action": "Supply controlled probe status, keep the full production draw method and run the existing display and mode assertions."
     }
   ]
 }

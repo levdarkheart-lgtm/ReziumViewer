@@ -22076,3 +22076,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 ### History
 
 - 2026-12-28 · Registered from the [issue 203 foreground result](work/active/issue-203-hdr.md) before changing this fixture. A locked screen cannot establish presentation.
+
+## PPD-915 — Graphics preferences fixture cannot reach the HDR display checks
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Graphics preferences CPU fixture
+- Discovered: 2026-12-28
+- Original reference: The viewer has read probe copy status in its advanced graphics draw method since 1bec8acc3d. The isolated test has no corresponding input.
+- Evidence: [Issue 204 validation](work/active/issue-204-metal.md). The generator emits identical C++ on main 55b890b790 and f7e4bcbcbf. Both fail at the ALProbeMips namespace alias before any display checks run.
+- Next action: Supply controlled probe status, keep the full production draw method and run the existing display and mode assertions.
+- Verification: Pending.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from supplemental CPU validation. The graphics settings and packaging checks passed before the compile failure.
