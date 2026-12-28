@@ -20627,6 +20627,7 @@ The following811–824 histories are carried forward from published issue68/PR93
 ### History
 
 - 2026-12-15: Preserved as independent baseline debt during issue127, before any future repair. Recorded locally after ordered production promotions; not included in the already dispatched Alpha18 source.
+- 2026-12-28 · The [issue 203](work/active/issue-203-hdr.md) baseline also reproduced a fifth obsolete rejection in the developer buffer test. Its supported RGBA16F output submitted a command, violating all three negative assertions. Check normalized visualization in linear storage and retain rejection without submission for unsupported outputs.
 
 ## PPD-848 — Self-contained function-constant rejection expectations fail on current host
 
@@ -22038,3 +22039,20 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · Owner quit at 08:51. Log retained through stopped with the final file verified. The main process stayed within 17.95–19.47 GB in 2,848 measurements. No active replacement host appeared in 390 subsequent child censuses. PPD remains open for production repair.
 - 2026-12-28 · Local 70492 keeps accelerated paint enabled and releases both returned rights on failed delivery. The original eight-second stall left 68 frame-sized objects after resumption. The repair left one. See issue 201 notes for the longer controlled run, negative controls and separate PPD-847 GPU failures. Owner verification remains open.
 - 2026-12-28 · The owner authorized pushing and merging the combined 70492 code and starting the public alpha workflow. Keep real-session verification open. See the [integration notes](work/active/issue-201-memory.md).
+
+## PPD-913 — Three world visibility cases lack a CTest entry
+
+- Status: open
+- Confirmation: reproduced
+- Owner: almetal test registration
+- Discovered: 2026-12-28
+- Original reference: Full GPU regression for [issue 203](work/active/issue-203-hdr.md), related to PPD-479.
+- Evidence: The pre-change almetal_tests/stray_cases found three direct almetal_world_visibility_test.mm cases. The binary passed 617 assertions but the guard requires no unowned cases. The CMake comment predates the direct cases.
+- Next action: Register the translation unit with the normal per-file suite while retaining its included fragment entries and the stray guard.
+- Verification: Baseline Catch2 enumeration identified all three guarded allocation and recovery tests on 55b890b790.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Registered from the unchanged executable before the registration repair.

@@ -4153,6 +4153,12 @@
       "title": "Timed-out CEF surface sends retain a frame and a destination right",
       "status": "ready_for_owner",
       "next_action": "Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit."
+    },
+    {
+      "id": "PPD-913",
+      "title": "Three world visibility cases lack a CTest entry",
+      "status": "open",
+      "next_action": "Register the translation unit with the normal per-file suite while retaining its included fragment entries and the stray guard."
     }
   ]
 }
