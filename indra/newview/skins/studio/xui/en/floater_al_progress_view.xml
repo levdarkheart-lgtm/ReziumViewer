@@ -1,17 +1,21 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <floater name="progress_view" positioning="centered" header_height="0" layout="topleft"
-         width="464" height="88" chrome="false" can_resize="false" can_close="false"
+         width="448" height="88" chrome="false" can_resize="false" can_close="false"
          can_minimize="false" single_instance="true"
          bg_opaque_image="StudioCapsule" bg_alpha_image="StudioCapsule">
     <floater.string name="loc_fmt">[REGION]</floater.string>
     <floater.string name="teleporting">Teleporting…</floater.string>
-    <icon name="bearing" image_name="StudioBearing" color="StudioInk"
-          left="35" top="32" width="24" height="24" />
-    <text name="location" left="88" top="20" width="252" height="26" use_ellipses="true"
+    <icon name="bearing" image_name="StudioBearing" color="StudioAccent" follows="left|top"
+          left="35" top="32" width="24" height="24" mouse_opaque="false" />
+    <text name="location" left="84" top="19" width="240" height="26" use_ellipses="true"
+          follows="left|top" valign="center" word_wrap="false"
           font="SansSerifLargeBold" text_color="StudioInk" font_shadow="none" />
-    <text name="progress_text" left="88" top="48" width="252" height="22" use_ellipses="true"
+    <text name="progress_text" left="84" top="46" width="240" height="22" use_ellipses="true"
+          follows="left|top" valign="center" word_wrap="false"
           font="SansSerif" text_color="StudioSecondary" font_shadow="none" />
-    <button name="cancel_btn" label="Cancel" left="349" top="29" width="90" height="30">
+    <button name="cancel_btn" label="Cancel" left="338" top="26" width="86" height="36"
+            follows="right|top" image_unselected="StudioSignInQuit" image_selected="StudioSignInQuitPressed"
+            image_pressed="StudioSignInQuitPressed" font="SansSerifBold" pad_bottom="0">
         <button.commit_callback function="cancel" />
     </button>
 </floater>
