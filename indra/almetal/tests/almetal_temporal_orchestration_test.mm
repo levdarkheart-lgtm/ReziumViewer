@@ -136,7 +136,7 @@ struct Fixture
         frame.jitter_x = jitter[0]; frame.jitter_y = jitter[1]; frame.reset = history.resetRequired();
         REQUIRE(renderer->encodeTemporalUpscale(*scaler, descriptor, *source->colorTexture(0),
             *motion, *raw, frame, ticket, &error)); INFO(error); REQUIRE(ticket);
-        REQUIRE(renderer->resolveTemporalColor(*source, *raw, *resolved, &error, jitter.data()));
+        REQUIRE(renderer->resolveTemporalColor(*source, *raw, *resolved, &error, jitter.data(), 0.f, scaler.get(), motion.get()));
         REQUIRE(renderer->observeCommandBatchSettlement([this, id](bool committed)
         {
             if (committed)

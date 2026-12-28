@@ -56,7 +56,7 @@
                             temporal_frame,capture.temporal_ticket,&temporal_error,exposure_texture) &&
                         capture.renderer->resolveTemporalColor(*post_source,*capture.temporal_raw_output,
                             *capture.temporal_resolved_output,&temporal_error,capture.temporal_jitter.data(),
-                            output_sharpness);
+                            output_sharpness, capture.temporal_scaler.get(), capture.temporal_motion.get());
                 }
                 if (!reconstructed)
                 {

@@ -210,7 +210,7 @@ struct Fixture
             const auto before_draws = ALMetalDevice::renderInfo().draw_calls;
             const bool valid_strength = std::isfinite(strength) && strength >= 0.f && strength <= 1.f;
             const bool resolved = world->resolveTemporalColor(*source, *stream.raw, *stream.resolved,
-                &error, jitter.data(), index == 0 ? strength : 0.f);
+                &error, jitter.data(), index == 0 ? strength : 0.f, stream.scaler.get(), motion.get());
             const auto after_pool = world->renderTargetPoolStats();
             const auto after_info = ALMetalDevice::renderInfo();
             CHECK(after_pool.acquisitions - before_pool.acquisitions == 0);
@@ -494,6 +494,66 @@ TEST_CASE("Fused temporal sharpening retains one resolve draw and reuses the unc
         CHECK(acquisitions == reference_acquisitions); CHECK(frame_draws == reference_draws);
         if (frame > 1) CHECK(acquisitions == after.reuses - before.reuses);
     }
+}
+
+TEST_CASE("Stationary Temporal detail discards history on motion, reaction, reset and abandonment",
+          "[almetal][temporal-sharpening][temporal-detail][transaction]")
+{
+    Fixture f;
+    auto& stream = f.streams[0];
+    const auto changes = [&] {
+        const auto raw = f.read(*stream.raw), resolved = f.read(*stream.resolved);
+        unsigned different = 0;
+        for (std::size_t p = 0; p < raw.size(); ++p)
+            for (unsigned c = 0; c < 3; ++c)
+                different += raw[p][c] != resolved[p][c];
+        return different;
+    };
+    for (unsigned i = 1; i <= 4; ++i)
+    {
+        auto output = f.encode(i, 0.f, true);
+        f.commit(output);
+        if (i == 1) CHECK(changes() == 0);
+    }
+    REQUIRE(changes() > 0);
+    unsigned frame = 5;
+    SECTION("camera cut")
+    {
+        for (auto& item : f.streams) item.scaler->invalidate();
+    }
+    SECTION("moving or reactive surface")
+    {
+        const bool moving = GENERATE(true, false);
+        CAPTURE(moving);
+        auto cmd = f.device->makeCommandBuffer("Reject stale detail", &f.error);
+        REQUIRE(cmd);
+        if (moving)
+        {
+            std::vector<std::array<__fp16, 2>> vectors(IW * IH, {.5f, 0.f});
+            REQUIRE(const_cast<ALMetalTexture*>(f.motion->colorTexture(0))->upload(
+                *cmd, 0, 0, {}, vectors.data(), IW * 4, &f.error));
+        }
+        else
+        {
+            std::vector<std::uint8_t> reactive(IW * IH, 255);
+            REQUIRE(const_cast<ALMetalTexture*>(f.motion->colorTexture(1))->upload(
+                *cmd, 0, 0, {}, reactive.data(), IW, &f.error));
+        }
+        REQUIRE(cmd->commitAndWait(&f.error));
+    }
+    SECTION("a second resolve may not write history twice")
+    {
+        auto output = f.encode(frame++, 0.f, true);
+        const float jitter[] = {-.25f, .125f};
+        CHECK_FALSE(f.world->resolveTemporalColor(*f.source, *stream.raw, *stream.resolved,
+            &f.error, jitter, 0.f, stream.scaler.get(), f.motion.get()));
+        CHECK_FALSE(f.world->commitCommandBatch(&f.error));
+        for (const auto& settler : output.settlements) CHECK(settler->abandoned == 1);
+    }
+    auto output = f.encode(frame, 0.f, true);
+    f.commit(output);
+    CHECK(changes() == 0);
+    f.checkUnfilteredHistory(0.f);
 }
 
 TEST_CASE("Invalid fused temporal strengths abandon history without changing retained output",

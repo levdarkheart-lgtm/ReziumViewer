@@ -3211,6 +3211,7 @@ struct ALMetalWorldGBufferRenderer::Impl
     std::array<MaterialRiggedPipelines, 2> material_pipelines;
     std::array<MaterialRiggedPipelines, 2> pbr_pipelines;
     std::unique_ptr<ALMetalRenderPipeline> temporal_resolve_pipeline;
+    std::unique_ptr<ALMetalRenderPipeline> temporal_detail_pipeline;
     std::shared_ptr<ALMetalRenderPipeline> temporal_motion_background, temporal_motion_reactive_background, temporal_motion_impostor;
     std::shared_ptr<ALMetalRenderPipeline> temporal_opaque_depth_copy;
     std::array<std::shared_ptr<ALMetalRenderPipeline>, 2> temporal_motion_geometry, temporal_motion_legacy_geometry;
@@ -4242,6 +4243,8 @@ ALMetalWorldGBufferRenderer::stageShaderReload(
                           next.spatial_presentation_pipeline) ||
         !rebuild_optional(rebuild_optional, mImpl->temporal_resolve_pipeline,
                           next.temporal_resolve_pipeline) ||
+        !rebuild_optional(rebuild_optional, mImpl->temporal_detail_pipeline,
+                          next.temporal_detail_pipeline) ||
         !rebuild_optional(rebuild_optional, mImpl->temporal_water_inputs_pipeline,
                           next.temporal_water_inputs_pipeline)) return {};
     if (!rebuild_optional(rebuild_optional, mImpl->edr_display_post_pipelines, next.edr_display_post_pipelines) ||

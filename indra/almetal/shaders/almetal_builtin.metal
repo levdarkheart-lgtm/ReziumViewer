@@ -24674,6 +24674,75 @@ fragment float4 almetal_world_temporal_color_fragment(
                   original.sample(color_sampler, input.texcoord + alpha_uv_offset.xy).a);
 }
 
+// One full-screen triangle, one invocation per output texel. The history
+// texture is private to this stream. No invocation reads a neighbour's state.
+fragment float4 almetal_world_temporal_detail_fragment(
+    ALMetalResampleVaryings input [[stage_in]],
+    texture2d<float> reconstructed [[texture(0)]],
+    texture2d<float> original [[texture(1)]],
+    texture2d<float> motion [[texture(2)]],
+    texture2d<float> reactive [[texture(3)]],
+    texture2d<half, access::read_write> history [[texture(4)]],
+    sampler color_sampler [[sampler(0)]],
+    constant float4& alpha_uv_offset [[buffer(0)]],
+    constant uint& reset [[buffer(1)]])
+{
+    const uint2 pixel = uint2(input.position.xy);
+    const float2 uv = input.texcoord + alpha_uv_offset.xy;
+    const float alpha = original.sample(color_sampler, uv).a;
+    const float3 native = reconstructed.read(pixel).rgb;
+    const float3 sharp = alpha_uv_offset.z == 0.0 ? native :
+        almetal_world_cas_filter(reconstructed, int2(pixel), alpha_uv_offset.z, alpha_uv_offset.w, true);
+
+    // Check both sides of silhouette edges. A moving or reactive contributor
+    // invalidates this output texel even when the nearest sample is clear sky.
+    const float4 mx = motion.gather(color_sampler, uv, int2(0), component::x);
+    const float4 my = motion.gather(color_sampler, uv, int2(0), component::y);
+    const float4 reject = reactive.gather(color_sampler, uv, int2(0), component::x);
+    if (reset || any(reject > 0.0) || any(max(abs(mx), abs(my)) > 1.0 / 1024.0))
+    {
+        history.write(half4(0.0h), pixel);
+        return float4(sharp, alpha);
+    }
+
+    // Subpixel samples are projected onto the unjittered output grid.
+    // A compact parabolic footprint favours samples near the output centre.
+    // Sum their *linear* radiance before display effects. Cap the confidence
+    // so old samples keep retiring even after a long stationary interval.
+    const uint2 size(original.get_width(), original.get_height());
+    const float2 position = uv * float2(size);
+    const uint2 nearest = uint2(clamp(floor(position), float2(0), float2(size - 1)));
+    const float2 delta = position - float2(nearest) - 0.5;
+    // Radius in input pixels. Stay within half an output pixel at 67/75%.
+    constexpr float radius = 0.3;
+    const float weight = saturate(1.0 - dot(delta, delta) / (radius * radius));
+    float4 state = float4(history.read(pixel));
+    if (weight > 0.0)
+    {
+        const float total = state.w + weight;
+        // An invalid input must never poison the next stationary frame.
+        const float3 sample = almetal_world_cas_bounded_hdr(original.read(nearest).rgb, 65504.0);
+        state.rgb = mix(state.rgb, sample, weight / total);
+        state.w = min(total, 6.0);
+    }
+    history.write(half4(state), pixel);
+    // Keep the correction within the local contrast of the current
+    // reconstruction. Flat fields (including cuts and exposure steps) use
+    // current RGB directly. Preserve the existing optional CAS contribution.
+    const int2 p = int2(pixel);
+    const float3 a = almetal_world_cas_load(reconstructed, p + int2(-1, 0));
+    const float3 b = almetal_world_cas_load(reconstructed, p + int2(1, 0));
+    const float3 c = almetal_world_cas_load(reconstructed, p + int2(0, -1));
+    const float3 d = almetal_world_cas_load(reconstructed, p + int2(0, 1));
+    const float3 lo = min(native, min(min(a, b), min(c, d)));
+    const float3 hi = max(native, max(max(a, b), max(c, d)));
+    const float3 span = hi - lo;
+    const float3 detail = clamp(state.rgb, lo - span * 2.0, hi + span * 2.0);
+    // Preserve at least one eighth of current MetalFX even at full confidence.
+    const float blend = 0.875 * smoothstep(0.0, 1.0, state.w);
+    return float4(almetal_world_cas_bounded_hdr(sharp + blend * (detail - native), 65504.0), alpha);
+}
+
 fragment ALMetalTemporalMotionOutput almetal_temporal_impostor_reactive_fragment(
     ALMetalWorldImpostorVaryings input [[stage_in]],
     texture2d<float> albedo [[texture(0)]], texture2d<float> depth_texture [[texture(32)]],

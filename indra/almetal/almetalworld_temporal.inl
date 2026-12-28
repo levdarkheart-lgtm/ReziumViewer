@@ -61,7 +61,7 @@ ALMetalWorldGBufferRenderer::prepareTemporalTarget(std::uint32_t width,
     std::uint32_t height, bool shader_write, std::string* error)
 {
     if (!mImpl || !mImpl->device || !width || !height) return nullptr;
-    if (!mImpl->temporal_resolve_pipeline)
+    if (!mImpl->temporal_resolve_pipeline || !mImpl->temporal_detail_pipeline)
     {
         ALMetalRenderPipelineDescriptor pipeline;
         pipeline.library = mImpl->library.get();
@@ -71,6 +71,10 @@ ALMetalWorldGBufferRenderer::prepareTemporalTarget(std::uint32_t width,
         pipeline.label = "Alchemy Temporal RGB and world glow-alpha resolve";
         mImpl->temporal_resolve_pipeline = ALMetalRenderPipeline::create(*mImpl->device, pipeline, error);
         if (!mImpl->temporal_resolve_pipeline) return nullptr;
+        pipeline.fragment_function = "almetal_world_temporal_detail_fragment";
+        pipeline.label = "Temporal stationary detail and glow-alpha resolve";
+        mImpl->temporal_detail_pipeline = ALMetalRenderPipeline::create(*mImpl->device, pipeline, error);
+        if (!mImpl->temporal_detail_pipeline) return nullptr;
     }
     ALMetalRenderTargetDescriptor descriptor;
     descriptor.width = width;
@@ -196,7 +200,8 @@ bool ALMetalWorldGBufferRenderer::encodeAuroraUpscale(ALMetalAuroraReconstructor
 
 bool ALMetalWorldGBufferRenderer::resolveTemporalColor(const ALMetalRenderTarget& original,
     const ALMetalRenderTarget& reconstructed, ALMetalRenderTarget& output,
-    std::string* error, const float* jitter_pixels, float output_sharpness)
+    std::string* error, const float* jitter_pixels, float output_sharpness,
+    ALMetalTemporalScaler* stream, const ALMetalRenderTarget* motion_inputs)
 {
     Impl::GBufferFailureScope transaction(mImpl.get(), error);
     if (!mImpl || !mImpl->command_batch || !mImpl->command_batch_valid ||
@@ -214,6 +219,22 @@ bool ALMetalWorldGBufferRenderer::resolveTemporalColor(const ALMetalRenderTarget
         setError(error, "Temporal output sharpening strength must be finite and in [0,1]");
         return false;
     }
+    const ALMetalTexture* history = nullptr;
+    bool reset = false;
+    if (stream || motion_inputs)
+    {
+        if (!stream || !motion_inputs || !motion_inputs->colorTexture(0) ||
+            !motion_inputs->colorTexture(1) || !mImpl->temporal_detail_pipeline)
+        {
+            setError(error, "Temporal detail needs the matching motion and confidence textures");
+            return false;
+        }
+        history = stream->claimDetailHistory(*mImpl->command_batch, *original.colorTexture(0),
+            *reconstructed.colorTexture(0), *motion_inputs->colorTexture(0),
+            *motion_inputs->colorTexture(1), jitter_pixels, reset, error);
+        if (!history) return false;
+    }
+    const std::uint32_t clear_history = reset;
     const auto& input_descriptor=original.descriptor();
     // Reuse the existing resolve constants/target/pass. Only the displayed HDR
     // resolve is filtered; the vendor output and its internal history are read-only.
@@ -234,7 +255,11 @@ bool ALMetalWorldGBufferRenderer::resolveTemporalColor(const ALMetalRenderTarget
     const ALMetalScissorRect scissor{0,0,desc.width,desc.height};
     const bool encoded = encoder && encoder->setViewport(viewport,error) &&
         encoder->setScissor(scissor,error) && encoder->setCullMode(ALMetalCullMode::none,error) &&
-        encoder->setPipeline(*mImpl->temporal_resolve_pipeline,error) &&
+        encoder->setPipeline(history ? *mImpl->temporal_detail_pipeline : *mImpl->temporal_resolve_pipeline,error) &&
+        (!history || (encoder->setFragmentTexture(2, motion_inputs->colorTexture(0), error) &&
+                      encoder->setFragmentTexture(3, motion_inputs->colorTexture(1), error) &&
+                      encoder->setFragmentTexture(4, history, error) &&
+                      encoder->setFragmentBytes(1, &clear_history, sizeof(clear_history), error))) &&
         encoder->setFragmentTexture(0,reconstructed.colorTexture(0),error) &&
         encoder->setFragmentTexture(1,original.colorTexture(0),error) &&
         encoder->setFragmentSampler(0,mImpl->linear_clamp_sampler.get(),error) &&

@@ -582,7 +582,7 @@ struct GlassFixture : Fixture
             frame.reset    = history.resetRequired();
             REQUIRE(renderer->encodeTemporalUpscale(*metalfx, { GW, GH, output_width, output_height }, *final->colorTexture(0), *motion, *reconstructed, frame,
                                                     mt, &error));
-            REQUIRE(renderer->resolveTemporalColor(*final, *reconstructed, *resolved, &error, jitter.data()));
+            REQUIRE(renderer->resolveTemporalColor(*final, *reconstructed, *resolved, &error, jitter.data(), 0.f, metalfx.get(), motion.get()));
         }
         else
         {
