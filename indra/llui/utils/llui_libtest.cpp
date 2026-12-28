@@ -45,6 +45,7 @@
 #include "lldir.h"
 #include "lldiriterator.h"
 #include "llerrorcontrol.h"
+#include "llbutton.h"
 #include "llfloater.h"
 #include "llfontfreetype.h"
 #include "llfontgl.h"
@@ -169,7 +170,9 @@ void init_llui(const std::string& skin)
 
     // Don't use real images as we don't have a GL context. LLUI's constructor
     // stands up LLRender2D with the same provider, and there is no audio here.
-    LLUI::createInstance(settings, &gTestImageProvider, nullptr, nullptr);
+    // Buttons and window collapse call the audio hook directly.
+    const LLUIAudioCallback silent = [](const LLUUID&) {};
+    LLUI::createInstance(settings, &gTestImageProvider, silent, silent);
 
     // Each widget's own static registrar already runs, so registering here as
     // well trips the duplicate-key check. This is only needed where the
@@ -273,6 +276,74 @@ namespace
     }
 }
 
+// Keep the real Build Tools frame and toolbar together. A root-only
+// floater check cannot see tools laid out beneath the window controls.
+static bool checkBuildToolsHeader(bool studio)
+{
+    const std::string file = "floater_tools.xml";
+    LLXMLNodePtr root;
+    if (!LLUICtrlFactory::getLayeredXMLNode(file, root)) return false;
+    // The remaining object editors depend on the viewer and an active selection.
+    bool past_status = false;
+    for (auto node = root->getFirstChild(); node; )
+    {
+        auto next = node->getNextSibling();
+        std::string name;
+        node->getAttributeString("name", name);
+        if (past_status) root->deleteChild(node);
+        else past_status = name == "text status";
+        node = next;
+    }
+    if (!past_status) return false;
+
+    std::string selected;
+    LLFloater tools{LLSD()};
+    tools.getCommitCallbackRegistrar().add("BuildTool.setTool",
+        [&](LLUICtrl*, const LLSD& tool) { selected = tool.asString(); });
+    if (!tools.buildFromXML(root, file)) return false;
+    const auto* status = tools.findChildView("text status");
+    if (!status) return false;
+    const auto check = [&]() {
+        S32 right = 0;
+        for (const char* action : {"Focus", "Move", "Edit", "Create", "Land"})
+        {
+            std::string name(action);
+            LLStringUtil::toLower(name);
+            auto* tool = tools.findChild<LLButton>("button " + name);
+            if (!tool || !tool->getVisible() || !tool->getEnabled()) return false;
+            const auto& rect = tool->getRect();
+            const auto inset = tools.getRect().getHeight() - rect.mTop;
+            LLRect pixels;
+            LLUI::instance().screenRectToGL(rect, &pixels);
+            if (!tools.getLocalRect().contains(rect) || rect.mLeft <= right ||
+                rect.mBottom <= status->getRect().mTop) return false;
+            for (const auto* control : {"llfloater_close_btn", "llfloater_minimize_btn", "llfloater_collapse_btn"})
+            {
+                auto* button = tools.findChildView(control);
+                if (!button || !button->getVisible()) return false;
+                LLRect frame;
+                LLUI::instance().screenRectToGL(button->getRect(), &frame);
+                if (pixels.overlaps(frame))
+                {
+                    std::cerr << action << " overlaps " << control << " at " << inset << " points from top\n";
+                    return false;
+                }
+            }
+            if (studio ? inset < tools.getHeaderHeight() + 4 : inset != 11) return false;
+            right = rect.mRight;
+            tool->onCommit();
+            if (selected != action) return false;
+        }
+        return tools.getCurrentTitle() == (studio ? "Build Tools" : "");
+    };
+    if (!check()) return false;
+    const auto height = tools.getRect().getHeight();
+    tools.setCollapsed(true);
+    if (!tools.isMinimized() || tools.getCurrentTitle() != "BUILD TOOLS") return false;
+    tools.setCollapsed(false);
+    return !tools.isMinimized() && tools.getRect().getHeight() == height && check();
+}
+
 static int checkAppearance(const std::string& theme)
 {
     const bool studio = ALViewerTheme::isStudio(theme);
@@ -336,7 +407,16 @@ static int checkAppearance(const std::string& theme)
     // Load through the real filename reference. Building panel_progress.xml
     // directly skips the parent layout pass that positions its children.
     struct MainPanel : LLPanel { MainPanel() : LLPanel() {} };
+    // The viewer also loads the collapse control from settings_alchemy.xml.
+    gSavedSettings.declareBOOL("ShowFloaterCollapseButton", true, "Include collapse in the frame test");
     LLFloater::initClass();
+    const auto original_scale = LLUI::getScaleFactor();
+    for (const F32 scale : {1.f, 1.5f, 2.f, 2.5f})
+    {
+        LLUI::setScaleFactor(LLVector2(scale, scale));
+        expect(checkBuildToolsHeader(studio), "Build Tools header and toolbar at " + std::to_string(scale));
+    }
+    LLUI::setScaleFactor(original_scale);
     MainPanel root;
     if (!root.buildFromFile("main_view.xml")) return 1;
     auto* progress = root.findChildView("progress_view");
