@@ -684,8 +684,9 @@ static void advance_metal_frame_capture(bool normal_display)
         }
         const auto before = capture->stats().state;
         std::string error;
+        const bool owner_display = capture->stats().trigger == ALMetalFrameCapture::Trigger::owner_display;
         if (!capture->advanceDisplayInterval(gFrameCount,
-                normal_display && world_ready && sMetalBenchmarkCompletedSuccessfully,
+                normal_display && world_ready && (owner_display || sMetalBenchmarkCompletedSuccessfully),
                 &error))
         {
             LL_WARNS("MetalCapture") << error << LL_ENDL;

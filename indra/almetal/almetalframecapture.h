@@ -58,7 +58,8 @@ public:
         legacy,
         quiet_early,
         quiet_late_decline,
-        quiet_late_fallback
+        quiet_late_fallback,
+        owner_display
     };
 
     struct Stats
@@ -84,12 +85,14 @@ public:
     // requires an absolute, existing, user-owned mode0700 directory and
     // MTL_CAPTURE_ENABLED=1 at PROCESS LAUNCH. A fixed child directory is
     // reserved exclusively; an existing child is never reused or overwritten.
-    // WAIT_READY=1 additionally gates selected-pass modes on an empty, owned,
+    // The explicit display-ready mode waits up to five minutes for an owner
+    // marker without arming timing. It accepts a queued display path and
+    // never certifies a benchmark. WAIT_READY=1 gates selected-pass modes on
+    // the same marker. The marker must be an empty, owned,
     // single-link mode0600 regular file named frame-capture/ready. Create it
     // only after the scene-ready cue. The helper never creates/deletes it.
-    // Unset/empty/0 retains legacy behavior; other values and display mode
-    // with an enabled gate are rejected. The marker cannot replace timing
-    // arm/disarm or the 60 eligible intervals, and cannot rearm a terminal helper.
+    // The original display mode still rejects WAIT_READY. Benchmark-driven
+    // modes keep their timing and 60-interval gates. No marker can rearm.
     // Capture uses the supplied device and ALL of its command queues.
     // The caller must retain exclusive ownership of this directory/path for
     // the helper's lifetime. Paths are revalidated before start, but Metal's
@@ -110,9 +113,10 @@ public:
     ALMetalFrameCapture& operator=(const ALMetalFrameCapture&) = delete;
 
     // Call on the main CPU owner, BEFORE new commands at each display entry.
-    // Timing is observed even when eligible=false: true -> false arms a
+    // In benchmark modes timing is observed even when eligible=false: true -> false arms a
     // 60-eligible-interval cooldown. The caller must make eligibility require
-    // SUCCESSFUL benchmark completion, a normal main display and no snapshot.
+    // a normal main display and no snapshot. Require SUCCESSFUL benchmark
+    // completion except for the independent owner_display trigger.
     // Capture starts once, then stops at the NEXT eligible display entry.
     // Ineligible/nested entries neither advance nor truncate the interval.
     //
