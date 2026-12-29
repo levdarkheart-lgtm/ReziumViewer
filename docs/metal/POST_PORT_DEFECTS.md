@@ -19569,7 +19569,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 - Next action: Review bright uniform colors and fine edges in 70507 with Spatial and HDR enabled. Keep the vendor result separate from the corrected output.
 - Verification: The [issue 204](work/active/issue-204-metal.md) final linear presentation passes the original 0.4% or 0.004 RGB criterion. All 2,640 uncorrected misses remain visible in the raw measurement. Odd and even ramp controls pass. Earlier measurements follow. Actual GPU/API/Shader-validated numerical result, not a live viewer regression. The wrapper matches direct vendor output, so its parity alone is insufficient quality proof. Alternative processing has now been measured privately; fixed64 Linear lowers worst tested highlight loss to about0.65% but still fails the original criterion. Root integration is functional source, not a qualified viewer result.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -20629,7 +20629,7 @@ The following811–824 histories are carried forward from published issue68/PR93
 - Next action: Review the [HDR test repair and results](work/active/issue-203-hdr.md). Keep the separate Spatial quality failure PPD-800 open.
 - Verification: Earlier almetal_tests binary SHA2563282b5eff8cbf459efa1a4f7f06b6068621911dbfd9d9b586d3e2fa8cb1e4b2a reproduces exactly the same four cases/eight failures with Metal API/GPU validation. Main explicitly permits these HDR formats; the failing capture uses a texture copy rather than promoted shader math. No assertions were relaxed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -21820,7 +21820,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Preserve the successful cold arrival. Check a repeat Home round trip on 70515 when available and keep stream latency separate from the corrected world rejection.
 - Verification: Owner reported no freeze on a cold 70515 visit. Across 136 water updates with pending textures, zero lacked a usable map. All 331 UI updates over arrival selected fresh world outputs. Warm revisit on this build remains outstanding.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22062,7 +22062,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review the [per-file registration and guard results](work/active/issue-203-hdr.md).
 - Verification: Local 71320d7933 passed 617 assertions across all three direct cases. The original included fragment groups and the empty stray guard passed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22080,7 +22080,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review the measured positive reference and ordered presentation results. Retain the foreground requirement.
 - Verification: A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. Seven cases initially skipped while locked. With verified layer mapping, all 19 cases passed three consecutive foreground runs with no skips.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22099,7 +22099,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review the graphics status fixture alongside the HDR output checks.
 - Verification: The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22117,7 +22117,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse.
 - Verification: The previous layout reproduces Focus overlapping Close at four scales in both Studio palettes. The fixed appearance, overlay and Studio resource checks passed. A separate local layout probe passed all 36 language and skin pairs. In-world appearance remains unverified.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22152,7 +22152,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Compare equivalent mirror visibility and refresh activity. Isolate remaining shadow submission, main lighting and probe costs with all rendering and display deadlines unchanged.
 - Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22180,7 +22180,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity.
 - Verification: The normal pair waited for 136 field updates. No water rejection. Individual request stage timings remain unknown.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22199,7 +22199,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion.
 - Verification: Native regression, scalar versus packet draws, cancellation and repeated slot reuse passed on M1 Max.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22217,7 +22217,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Trace event polling, dispatch and simulator state. Compare a working trip. Preserve safe disconnect, attachment allowance, user cancellation and late valid handoffs.
 - Verification: Log verified through normal Quit. No server attribution or verified fix.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22235,7 +22235,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals.
 - Verification: Alignment visible in owner evidence. Missing-display cause remains open.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22253,7 +22253,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic.
 - Verification: Source-only risk. No evidence that this caused the PPD-921 handoff failure.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22271,7 +22271,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm.
 - Verification: No frame from 70524. Timing stream survived.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22290,7 +22290,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check the same world view on the candidate. Verify actual motion, legacy glass, pre-water fullbright and above-water probe spill rows with the same variant identities. Inspect water and animated disocclusion edges. Keep the near-depth and full coverage tests.
 - Verification: Owner profile and saved command constants agree. PPD-343 still applies to missing values.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22309,7 +22309,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Review 70537 reflection edges and movement in the owner scene. Compare slow and turned views with the same settings. Preserve serial and tile parity checks.
 - Verification: Private M1 Max screening on 2592 × 1626 frozen inputs compares the same bounded pass before, during and after a candidate. The centered variant matched both HDR outputs. A variant including projection offsets in the reduced expression changed 506 pixels on one input and is excluded.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22327,7 +22327,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Check live shadow submission costs with comparable probe activity. Preserve separate packet and scalar evidence.
 - Verification: Production-plan grouped reads passed 32 assertions and a standalone harness covered 273 allocation failures. The [isolated comparison](work/active/issue-207-frame.md) favored grouping in 12 of 12 pairs with one and four workers. No live speedup established.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22346,7 +22346,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks.
 - Verification: [Local comparison](work/active/issue-207-frame.md) improved all three overlapping four-worker medians. No benefit established for disjoint buffers. All injected allocation faults and four ThreadSanitizer workloads passed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22365,7 +22365,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Owner review of reflection continuity and pacing on 70545 or its descendant. Preserve all admission and ordering gates.
 - Verification: [70545 checks](work/active/issue-207-frame.md) passed 50 focused entries. The live route showed 750 recorded large final probe cascades encoded and submitted on the worker. Overall speedup remains unproved.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -22383,7 +22383,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - Next action: Owner review of build 70547 or descendant on a dense scene. Preserve the separate PPD-857 fault case.
 - Verification: [70547 evidence](work/active/issue-207-frame.md). All 105 isolated pairs matched results and improved elapsed time, 600,000 operations matched at every checkpoint, 470 allocation fault retries passed, 31 sanitizer cases passed, 74 focused groups passed. Overall FPS benefit remains unproved.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 

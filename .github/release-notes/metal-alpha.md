@@ -3,6 +3,14 @@ on **macOS 26 or later**. It uses native Metal rendering.
 
 ## What’s new in this build
 
+- Water keeps rendering during a teleport while the destination’s normal
+  maps load. The viewer also clears stale progress when a trip disconnects.
+- Studio gives the Build Tools buttons their own row and centers the
+  teleport indicator. Short trips still finish without a forced delay.
+- Spatial upscaling preserves flat HDR highlights more accurately.
+  Temporal upscaling keeps more detail in stationary foliage.
+- Reduced repeated work when preparing shadows, lighting and reflections.
+  Dense scenes with complex reflections can still run slowly.
 - Fixed a memory leak in the embedded browser when the viewer falls behind
   on incoming frames. Hardware acceleration stays enabled. In a controlled
   test, memory returned to its starting range after three extended stalls.
