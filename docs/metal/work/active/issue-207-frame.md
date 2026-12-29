@@ -484,3 +484,69 @@ All five autonomous sessions had independent byte-zero continuous watchers and m
 ### CPU publication traffic
 
 70543 and 70545 timing logs respectively reached 998,211 and 1,031,149 covered shadow restores. Source residency attempted 2,600,944 and 2,665,281 retains with 820,730 and 849,298 capacity evictions. All capacity pressure in these samples was by entry count. There was no byte pressure. Existing 70543 trace stacks include restoreShadowRecipe and publish during ordinary shadow capture. This does not isolate a duration for the underlying residency searches. Investigate redundant allocation-owner comparisons separately under the identical 8,192-entry, byte and age controls.
+
+## Resource bookkeeping on 70547
+
+Source 1705de022a2da7bf73c3dd8e6a43056554240650 on codex/issue-207-frame. ALNativeSourceWorkingSet uses the ordered map's allocation control-block comparison once to find the accounting node or insertion hint. Each capacity withdrawal can run owner callbacks, so the candidate resolves every resource again before reusing a result. Admitted references keep the accounting node valid through other insertions, rotations and erasures. The last reference erases its node directly. Clearing detaches the old list before notifications and never consults detached node iterators. Native wrappers retain the original weak ownership and all charge, pressure, age, reuse, invalidation and retirement rules. No added switch. The ARM64 record layout for a resource slot grows from 32 to 40 bytes of CPU metadata. Neither viewer draw selection nor retained pixel data changes.
+
+### Isolated comparison and failure tests
+
+A private C++23 ARM64 -O3 driver linked the same release publication implementation against the ce62b85de7 working set and the candidate. Each pair used the same seeded visit order over 12,000 producers, 13 scans, two geometry resources and two texture references unless otherwise stated. The normal bound was 8,192 entries and age two. Each timing included publication, hits, rejection, pressure, retirement and a final clear. Fifteen seeds per workload, alternating execution order. All 105 pairs matched the running result checksum, retain calls, successful retains, capacity evictions and touch hits. Every pair was faster for this isolated workload. A preliminary C++20 run of seven seeds per workload had the same direction. Do not extrapolate these times to the full renderer.
+
+| Workload | Previous median ms | Candidate median ms |
+| --- | ---: | ---: |
+| Rotating full scan | 40.39 | 28.01 |
+| Geometry and textures shared across 512 owners | 23.74 | 15.81 |
+| 4 MiB byte limit | 87.68 | 63.13 |
+| Nine texture references and a duplicate geometry reference | 84.39 | 60.20 |
+| Repeating 4,096 producers | 5.09 | 3.27 |
+| 9,100 visits with randomized retirement | 64.56 | 38.33 |
+| Rotating disjoint sets of 4,000 | 79.32 | 43.99 |
+
+A separate differential driver compared 600,000 operations at six entry limits including zero, frame wrap, aliases, conflicts, invalid/oversized resources, withdrawals, clear, trim, replacement and budget changes. All 6,000 cumulative checkpoints matched. A private fault driver threw on each successive admission allocation for 18 initial population sizes. All 470 injected exceptions left empty accounting and allowed a fresh retry. This does not cover the separate same-owner reentrant rescue defect PPD-857. The focused Catch2 suite passed 8,118 assertions in 31 cases natively and under AddressSanitizer plus UndefinedBehaviorSanitizer. Added cases clear the map inside a withdrawal callback, change a previously absent owner into a resident with matching or conflicting capacity, and interleave removal of 1,024 sources with shared aliased images and distinct geometry.
+
+### Build and checks
+
+M1 Max doctor, tests-mode configure and the canonical alchemy-bin, almetal_tests, llcommon_tests and llrender_tests build passed. Existing duplicate library warnings. Both built and copied apps passed verify_app with 12 ARM64 slices, recursive diff matched, strict deep signature and local verify_release passed with the PNJ2K receipt. Binary SHA-256 5a5e52c492ade484175aff02e8cf3e25b3fc0bfb82db7b56967174bc10843a56. Metallib unchanged from 70545. Local review only.
+
+```sh
+MTL_DEBUG_LAYER=1 MTL_SHADER_VALIDATION=1 tools/metal/build.sh test --parallel 1 -R '^(almetal_tests/almetal_(resource_plan.*|avatar_resources|completion|encoder_cache|submission_owner|surface_resource_native|surface_handoff|world_resources|world_source_owner|world_draws|world_material_source|command_timing|frame_admission|main_frame_admission|ui_submission_transaction|gpu|temporal_motion|temporal_history|main_lighting_.*|hero_overwrite|shadow_.*|.*probe.*|reflection_policy|world_visibility|world.*shadow.*|world.*gbuffer.*|world_cohort.*|terrain_pass_publication|world.*lighting.*)_test|llcommon_tests/alnative.*_test|llrender_tests/(alpipeline_.*_native|alnative_texture_publication_test|alnative_vertex_publication_test|alvertex_publication_metal_test|alpipeline_buffer_publication_metal_test))$' --output-on-failure --output-junit "$R47/results.xml"
+```
+
+All 74 focused CTest entries passed in 318.58 s (53 almetal, 3 llcommon and 18 llrender). None skipped or disabled. Both validation flags set, with 61 explicit Metal API startup messages and no separate shader startup log. Coverage includes actual pipeline buffer publication, cache lifetime, source recipes, producer drain, static restoration, cohorts, native texture and vertex publication, shadow membership and worker output. No full release qualification.
+
+### Autonomous route on 29 December 2026 UTC
+
+The timing session began 23:59 UTC the preceding day. Same normal profile and live gates as 70545, including the same Midday command and unavailable independent environment readback. The session-local follow camera targeted the prior two poses. The recorded eyes matched with angle component errors below 0.000001. Each hold was 45 seconds. Both had only focused visible active flags on recorded iterations at 3456×2168. The arrival warning pointed to one incomplete mirror terrain capture at 00:00:06, followed by complete publication at 00:00:07. No additional main admission waits in either hold. All 47 waits (518.004 ms combined) had accrued by arrival. No new Instruments or GPU capture.
+
+| Timing view | Main / mirror shadow invocations | Large final cascades | Median main batches | Frame counter advances per second | p95 consecutive interval ms | Above 98 ms / consecutive intervals |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Entrance | 647 / 345 | 338 worker | 11,344 | 14.40 | 104.14 | 54 / 643 |
+| Reverse | 639 / 0 | 418 worker | 10,678 | 14.22 | 117.22 | 83 / 635 |
+
+Every observed large final cascade encoded and submitted. No shadow accounting declines. No failed command completion in recorded events. Telemetry dropped 203 events to contention, no full-ring, byte-budget, I/O or pending committed commands at cutoff. Final periodic counters recorded 3,034 independent and 784 borrowed probe encodes for the same numbers of calls, no failed or canceled main shadow worker jobs, 1,138,822 recipe restores, 2,911,355 residency attempts including 2,261,306 successes and zero exceptions. Three optional cohort attempts failed to publish. Do not equate this with a missing required draw.
+
+Using the same approximate matching method against 70545, 165 entry and 232 reverse pairs had median final cascade CPU capture of 5.22 → 5.16 ms and 6.12 → 4.75 ms. The full ordinary probe span moved from 16.29 to 15.95 ms and 17.13 to 15.73 ms. No exact count matches. In the 70547 intervals between display ends above 98 ms with one recorded main shadow invocation, 35 of 39 entrance and 61 of 63 reverse intervals contained a large probe tail. The respective ordinary update medians were 31.62 and 42.19 ms compared with 5.69 and 9.17 ms in shorter intervals. Main shadow owner medians were 19.68 and 15.08 ms compared with 20.31 and 16.59 ms. Large probe geometry remains costly even with encoding overlapped.
+
+The 70547 driver allocation peaks sampled in the two holds were 16,243 and 14,501 MiB, versus 16,583 and 14,747 on 70545. The retained charged source estimates peaked at 416 and 484 MiB with at most 8,192 entries. These are overlapping allocation views, not process RSS or a leak test. Periodic samples cannot establish the true maximum or attribute a memory change to this patch.
+
+For a second pacing measure, the first and last periodic reports wholly inside each timing hold give the following deltas. Timestamps have one-second resolution. These are counts reported by the viewer, not a hardware display measurement. The dropped counter did not advance in any of these spans.
+
+| Build | Entrance real / generated presented | Reverse real / generated presented | Midpoints withheld at entrance / reverse |
+| --- | ---: | ---: | ---: |
+| 70543 | 584 / 413 over 40 s | 568 / 374 over 40 s | 25 / 48 |
+| 70545 | 579 / 412 over 40 s | 571 / 388 over 40 s | 12 / 37 |
+| 70547 | 581 / 437 over 40 s | 573 / 395 over 41 s | 13 / 25 |
+
+The 70547 timing run reported a full deferred display and a previous-epoch interruption during arrival. One drop was already counted by the end. Both holds still reported intermittent history ingestion when a generated midpoint exceeded the real-copy hold budget. No threshold was changed. The repeated last failure during the holds is marked old epoch with native status 4 and error 0. No new main command failure, cancellation or worker failure observed.
+
+A second 70547 session used ordinary logs and the same camera setup. It reached the intended destination at 00:02:52 UTC. Four terrain handler exits on arrival preceded complete mirror publication at 00:02:54. The 46 main waits totaling 363.075 ms were unchanged throughout the holds. All recorded camera positions and orientations matched the 70545 fixed-view run. Both 70547 runs reported the same 12 graphics controls and effective Spatial path as the previous pair.
+
+| 70547 | Entrance original / displayed FPS (5 samples) | Reverse original / displayed FPS (4 samples) |
+| --- | ---: | ---: |
+| Local timing enabled | 14.22 / 23.76 | 13.54 / 21.30 |
+| Ordinary log | 13.93 / 23.62 | 14.07 / 23.57 |
+
+Each snapshot covers approximately one second. The ordinary-log entrance mean is slightly lower for original frames and nearly unchanged for displayed frames versus 70545. The reverse mean is higher for both. Overall improvement remains unproved. Timing and ordinary sessions both ended with normal Quit and process exit. Single-segment watcher copies matched all 838,486 and 356,280 bytes (3,360 / 2,097 lines, 154 / 147 warnings). No critical watcher, error or crash indicator. Both had 26 material failures, 14 / 13 texture HTTP failures and 11 / 7 unattributed timeouts. The ordinary session also logged a dropped plugin shutdown message when LLPluginMessagePipeOwner had no pipe during media startup. The embedded NULs were preserved in the raw log. Its user-visible significance is unconfirmed. No blanket waiver.
+
+Keep PPD-918 open. The next comparison needs equivalent mirror visibility, ordinary probe geometry and environment verification. The measured remaining long intervals concentrate in the preparation of heavy faces, including geometry and material capture before the worker can start. Do not trade away coverage or raise the display budget. Verify spill counts for the live draw variants when a suitable owner-approved replay is available. The branch and all review builds remain local.

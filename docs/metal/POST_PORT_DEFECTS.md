@@ -22167,6 +22167,7 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · The [70543 slow view](work/active/issue-207-frame.md) averaged 13.64 original and 20.14 displayed FPS over four snapshots. Much less mirror activity than 70541. Hold admission waits stayed flat. No speedup claim.
 - 2026-12-28 · Both [70543 follow-up intervals](work/active/issue-207-frame.md) had slow frames without hero updates. Ordinary face sun shadows account for much of the main-thread difference. See PPD-929.
 - 2026-12-28 · The [70545 route](work/active/issue-207-frame.md) showed lower probe owner time in approximate workload pairs. Ordinary-log means were lower for both views on 70545 with different mirror activation. Keep PPD-918 open. See PPD-929 and PPD-930.
+- 2026-12-29 · [70547](work/active/issue-207-frame.md) verified both views twice. Ordinary entrance 13.93 original / 23.62 displayed, reverse 14.07 / 23.57 FPS across five and four snapshots. Capture work on large ordinary faces still dominates long intervals. No uniform FPS gain established.
 
 ## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
 
@@ -22373,17 +22374,19 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-930 — Repeated allocation-owner searches in source admission and retirement
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: source_confirmed
 - Owner: Native source residency
 - Discovered: 2026-12-28
 - Original reference: PPD-918 entrance scene and PPD-929 capture costs. Preserve PPD-295 and PPD-857 evidence and all residency limits.
 - Evidence: [70545 timing log](work/active/issue-207-frame.md) shows over two million successful source admissions. ALNativeSourceWorkingSet searches the ordered resource map during validation, incremental charge calculation, revalidation, accounting and retirement.
-- Next action: Measure stable allocation-node reuse against the existing implementation with matching outcomes and reentrant callbacks. Reject a change that weakens ownership or pressure accounting.
-- Verification: Pending
+- Next action: Owner review of build 70547 or descendant on a dense scene. Preserve the separate PPD-857 fault case.
+- Verification: [70547 evidence](work/active/issue-207-frame.md). All 105 isolated pairs matched results and improved elapsed time, 600,000 operations matched at every checkpoint, 470 allocation fault retries passed, 31 sanitizer cases passed, 74 focused groups passed. Overall FPS benefit remains unproved.
 - Owner verification: pending
 - Push approval: not_granted
 
 ### History
 
 - 2026-12-28 · Registered from source, live residency counts and prior publication samples before implementation. This investigation changes neither the resident set policy nor its bounds.
+- 2026-12-28 · Source 1705de022a reuses ordered map nodes, refreshing staged lookups after every capacity withdrawal. Each resource slot adds eight bytes of metadata. Original admission and retirement limits preserved.
+- 2026-12-29 · Two fullscreen normal-profile trips with fixed viewpoints finished through normal Quit. Observed 2,911,355 retains and no residency exceptions during the timing run. The owner has not reviewed this change.
