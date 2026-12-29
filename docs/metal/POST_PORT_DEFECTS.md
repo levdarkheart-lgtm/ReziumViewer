@@ -22389,4 +22389,4 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 - 2026-12-28 · Registered from source, live residency counts and prior publication samples before implementation. This investigation changes neither the resident set policy nor its bounds.
 - 2026-12-28 · Source 1705de022a reuses ordered map nodes, refreshing staged lookups after every capacity withdrawal. Each resource slot adds eight bytes of metadata. Original admission and retirement limits preserved.
-- 2026-12-29 · Two fullscreen normal-profile trips with fixed viewpoints finished through normal Quit. Observed 2,911,355 retains and no residency exceptions during the timing run. The owner has not reviewed this change.
+- 2026-12-29 · Two fullscreen normal-profile trips with fixed viewpoints finished through normal Quit. Observed 2,911,355 residency attempts including 2,261,306 successes and zero exceptions during the timing run. The owner has not reviewed this change.
