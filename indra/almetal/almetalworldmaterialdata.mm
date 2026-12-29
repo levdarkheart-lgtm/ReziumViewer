@@ -1,6 +1,6 @@
 /**
  * @file almetalworldmaterialdata.mm
- * @brief Owner-only weak material-data publication without retained CPU copies.
+ * @brief Bounded scene-owner material publication without retained CPU copies.
  * SPDX-License-Identifier: LGPL-2.1-or-later
  */
 #include "almetalworldmaterialdata.h"
@@ -31,18 +31,45 @@ struct ALMetalWorldMaterialDataCache::Impl
     const ALMetalDevice* const device;
     void* const native_device;
     const std::size_t max_entries;
-    std::unordered_multimap<std::uint64_t, std::weak_ptr<const ALMetalBuffer>> entries;
+    struct Entry
+    {
+        std::weak_ptr<const ALMetalBuffer> weak;
+        std::shared_ptr<const ALMetalBuffer> resident;
+        std::uint32_t frame = 0;
+    };
+    bool scene = false;
+    std::uint32_t frame = 0;
+    std::unordered_multimap<std::uint64_t, Entry> entries;
     Stats statistics;
+
+    void touch(Entry& entry, const std::shared_ptr<const ALMetalBuffer>& buffer) noexcept
+    {
+        if (!scene || buffer->length() > 4096) return;
+        entry.frame = frame;
+        if (entry.resident) return;
+        entry.resident = buffer;
+        ++statistics.resident_buffers;
+        statistics.resident_bytes += buffer->length();
+    }
 
     void pruneExpired() noexcept
     {
         for (auto at = entries.begin(); at != entries.end();)
-            if (at->second.expired())
+        {
+            auto& entry = at->second;
+            if (entry.resident && std::uint32_t(frame - entry.frame) > 1)
+            {
+                --statistics.resident_buffers;
+                statistics.resident_bytes -= entry.resident->length();
+                entry.resident.reset();
+            }
+            if (entry.weak.expired())
             {
                 at = entries.erase(at);
                 ++statistics.pruned;
             }
             else ++at;
+        }
     }
 };
 
@@ -50,6 +77,15 @@ ALMetalWorldMaterialDataCache::ALMetalWorldMaterialDataCache(
     const ALMetalDevice& device, std::size_t max_entries)
     : mImpl(std::make_unique<Impl>(device, max_entries)) {}
 ALMetalWorldMaterialDataCache::~ALMetalWorldMaterialDataCache() = default;
+
+void ALMetalWorldMaterialDataCache::beginSceneFrame(std::uint32_t frame) noexcept
+{
+    if (mImpl->scene && mImpl->frame == frame) return;
+    mImpl->scene = true;
+    mImpl->frame = frame;
+    // Once per frame. Never rescan the entire table for every overflow miss.
+    mImpl->pruneExpired();
+}
 
 std::shared_ptr<const ALMetalBuffer> ALMetalWorldMaterialDataCache::getOrPublish(
     std::span<const std::byte> bytes, const char* label, std::string* error)
@@ -69,7 +105,7 @@ try
     {
         // A weak control block, never an address, establishes allocation
         // identity even when a later wrapper occupies the same memory.
-        auto buffer = at->second.lock();
+        auto buffer = at->second.weak.lock();
         if (!buffer)
         {
             at = impl.entries.erase(at);
@@ -80,12 +116,13 @@ try
         if (buffer->length() == bytes.size() && mapped &&
             std::memcmp(mapped, bytes.data(), bytes.size()) == 0)
         {
+            impl.touch(at->second, buffer);
             ++impl.statistics.hits;
             return buffer;
         }
         ++at; // A live hash collision is not a match.
     }
-    if (impl.max_entries && impl.entries.size() >= impl.max_entries)
+    if (!impl.scene && impl.max_entries && impl.entries.size() >= impl.max_entries)
     {
         impl.pruneExpired();
         if (impl.entries.size() >= impl.max_entries)
@@ -107,7 +144,17 @@ try
         return {};
     }
     std::shared_ptr<const ALMetalBuffer> published = std::move(buffer);
-    if (impl.max_entries) impl.entries.emplace(hash, published);
+    if (impl.entries.size() < impl.max_entries)
+    {
+        const auto at = impl.entries.emplace(hash, Impl::Entry{published, {}, impl.frame});
+        impl.touch(at->second, published);
+    }
+    else if (impl.max_entries)
+    {
+        // Preserve the hot subset when a larger view streams through. The
+        // caller still gets the complete, newly published immutable table.
+        ++impl.statistics.bypasses;
+    }
     ++impl.statistics.publications;
     impl.statistics.published_bytes += bytes.size();
     return published;
@@ -135,4 +182,5 @@ ALMetalWorldMaterialDataCache::Stats ALMetalWorldMaterialDataCache::stats() cons
 void ALMetalWorldMaterialDataCache::clear() noexcept
 {
     mImpl->entries.clear();
+    mImpl->statistics.resident_buffers = mImpl->statistics.resident_bytes = 0;
 }

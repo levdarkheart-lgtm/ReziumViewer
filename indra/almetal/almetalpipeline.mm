@@ -37,10 +37,15 @@ namespace
         ~ResourcePassGuard() { if (command) command->endResourcePass(pass); }
     };
     bool graphUse(const std::shared_ptr<RP::Command>& plan, const RP::View& view,
-                  RP::Access access, std::string* error)
+                  RP::Access access, std::string* error, RP::Command::UseCache* cache = nullptr)
     {
         if (!plan) return true;
-        try { if (plan->use(view, access)) return true; } catch (...) {}
+        try
+        {
+            if (cache ? plan->useCached(view, access, *cache) != RP::Command::UseResult::failed
+                      : plan->use(view, access)) return true;
+        }
+        catch (...) {}
         plan->invalidate();
         if (error) *error = "Metal encoder could not retain the declared resource generation";
         return false;
@@ -976,6 +981,10 @@ struct ALMetalRenderEncoder::Impl
     std::shared_ptr<RP::Command> resources;
     std::uint64_t resource_pass = 0;
     RP::Command::ReadUseCache index_read;
+    // Covered shadow draws bind multiple ranges of the same geometry and
+    // repeat the final texture across padding slots. Keep every Metal bind
+    // and only coalesce identical declarations within this encoder pass.
+    RP::Command::UseCache vertex_use, fragment_texture_use;
     struct BufferBinding
     {
         void* handle = nullptr;
@@ -1261,7 +1270,7 @@ bool ALMetalRenderEncoder::setVertexBuffer(std::uint32_t index, const ALMetalBuf
         setError(error, "Metal vertex buffer belongs to another device");
         return false;
     }
-    if (!graphUse(mImpl->resources, buffer.resourceView(), RP::Access::read_write, error)) return false;
+    if (!graphUse(mImpl->resources, buffer.resourceView(), RP::Access::read_write, error, &mImpl->vertex_use)) return false;
     [mImpl->encoder setVertexBuffer:native_buffer offset:offset atIndex:index];
     mImpl->vertex_buffers[index] = {handle, offset};
     return true;
@@ -1368,7 +1377,7 @@ bool ALMetalRenderEncoder::setFragmentTexture(std::uint32_t index, const ALMetal
     }
     if (texture && !graphUse(mImpl->resources, texture->resourceView(),
         alMetalHasUsage(texture->descriptor().usage, ALMetalTextureUsage::shader_write)
-            ? RP::Access::read_write : RP::Access::read, error)) return false;
+            ? RP::Access::read_write : RP::Access::read, error, &mImpl->fragment_texture_use)) return false;
     [mImpl->encoder setFragmentTexture:native_texture atIndex:index];
     mImpl->fragment_textures[index] = native_handle;
     return true;
@@ -1401,7 +1410,7 @@ bool ALMetalRenderEncoder::setFragmentTextureLinear(std::uint32_t index,
     }
     if (texture && !graphUse(mImpl->resources, texture->resourceView(),
         alMetalHasUsage(texture->descriptor().usage, ALMetalTextureUsage::shader_write)
-            ? RP::Access::read_write : RP::Access::read, error)) return false;
+            ? RP::Access::read_write : RP::Access::read, error, &mImpl->fragment_texture_use)) return false;
     [mImpl->encoder setFragmentTexture:native_texture atIndex:index];
     mImpl->fragment_textures[index] = native_handle;
     return true;
@@ -1804,6 +1813,20 @@ bool ALMetalRenderEncoder::declareResourceUse(const RP::View& view, RP::Access a
 {
     if (!mImpl || mImpl->ended) return false;
     return graphUse(mImpl->resources, view, access, error);
+}
+
+bool ALMetalRenderEncoder::declareResourceReads(std::span<const RP::View> views, std::string* error)
+{
+    if (!mImpl || mImpl->ended) return false;
+    if (!mImpl->resources) return true;
+    try
+    {
+        if (mImpl->resources->useReads(views)) return true;
+    }
+    catch (...) {}
+    mImpl->resources->invalidate();
+    setError(error, "Metal encoder could not retain the declared resource generation");
+    return false;
 }
 
 void* ALMetalRenderEncoder::nativeHandleForDeclaredResources() const noexcept

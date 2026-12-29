@@ -7,9 +7,19 @@
 
 #include "almetalshadowcpu.h"
 #include <algorithm>
+#include <cstddef>
 
 namespace ALMetalShadowCPU
 {
+// After the final sun cascade a cube face has no projector pass. Its
+// independent CPU work ends at G-buffer submission. Never carry visibility
+// queries or a possible subsequent map across that boundary.
+constexpr bool isProbeTail(bool directional, unsigned map, unsigned cascades,
+                           std::size_t visibility_queries) noexcept
+{
+    return directional && cascades != 0 && map == cascades - 1 && visibility_queries == 0;
+}
+
 // Only the submission owner touches this record. The original scope supplies
 // its measured work at handoff; later settlements add their own measured work,
 // never the intervening main-thread work or time spent waiting in a queue.

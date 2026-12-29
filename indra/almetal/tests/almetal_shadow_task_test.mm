@@ -345,6 +345,68 @@ TEST_CASE("almetal: production shadow task adopts one command while the owner ca
     }
 }
 
+TEST_CASE("almetal: final streamed probe cascade preserves both depth slices through owner preparation",
+          "[almetal][shadow-view-task]")
+{
+    @autoreleasepool
+    {
+        Fixture f;
+        Plan plan(f, 1800);
+        auto task = f.task();
+        auto target = f.target(4), reference = f.target(4);
+        ALNativeFrameBudget budget;
+        ALNativeFrameBudget::FrameInputs inputs;
+        Capture capture;
+        for (bool reverse : {false, true})
+        {
+            inputs.frame = reverse ? 201 : 200;
+            budget.beginFrame(inputs);
+            const auto group = inputs.frame + 100;
+            for (unsigned map : {0u, 1u})
+            {
+                plan.produce(capture, map, false);
+                auto scene = capture.scene();
+                scene.depth_clamp = true;
+                scene.reverse_z = reverse;
+                REQUIRE(f.renderer->renderSpotShadow(*reference, map, scene, &f.error));
+                REQUIRE(f.renderer->beginShadowFrameBatch(group, "Scheduled face cascade", &f.error));
+                if (!map)
+                {
+                    REQUIRE(f.renderer->renderSpotShadow(*target, map, scene, &f.error));
+                    REQUIRE(f.renderer->commitCommandBatch(&f.error));
+                    continue;
+                }
+                REQUIRE(scene.batch_count >= alMetalShadowViewMinimumBatches);
+                auto packet = Packet::take(scene, capture.batches, capture.bodies, capture.queries, &f.error);
+                REQUIRE(packet);
+                capture.owners.reset();
+                const auto completion = f.renderer->commandBatchCompletion();
+                unsigned settlements = 0;
+                REQUIRE(f.renderer->observeCommandBatchSettlement([&](bool submitted)
+                    { CHECK(submitted); ++settlements; }, &f.error));
+                REQUIRE(task->start(*f.renderer, inputs.frame, packet, target, map, &budget, &f.error));
+                // Refill producer storage against the same source records
+                // without opening another Metal command on this renderer.
+                plan.produce(capture, 2, false);
+                CHECK_FALSE(f.renderer->commandBatchActive());
+                CHECK(f.renderer->shadowEncodingActive());
+                CHECK(settlements == 0);
+                auto result = task->finish(true, &f.error);
+                REQUIRE(result.encoded);
+                REQUIRE(result.submitted);
+                CHECK(result.completion == completion);
+                CHECK_FALSE(result.visibility_results);
+                CHECK(settlements == 1);
+                result.packet.reset();
+                CHECK(budget.snapshot().preparation_in_flight == 0);
+                settle(completion);
+            }
+            for (unsigned map : {0u, 1u})
+                CHECK(f.read(*target, map) == f.read(*reference, map));
+        }
+    }
+}
+
 TEST_CASE("almetal: shadow task CPU observations follow captured diagnostic gates and preserve output",
           "[almetal][shadow-view-task]")
 {

@@ -3023,6 +3023,9 @@ void process_teleport_progress(LLMessageSystem* msg, void**)
     msg->getStringFast(_PREHASH_Info, _PREHASH_Message, buffer);
     LL_DEBUGS("Messaging") << "teleport progress: " << buffer << " flags: " << teleport_flags << LL_ENDL;
 
+    // Record a validated source response without including simulator text.
+    LL_INFOS("Teleport") << "Received TeleportProgress, sending_dest=" << (buffer == "sending_dest")
+                         << ", state=" << gAgent.getTeleportStateName() << LL_ENDL;
     gAgent.setTeleportMessage(ALTeleportProgress::text(LLAgent::sTeleportProgressMessages, buffer));
 }
 

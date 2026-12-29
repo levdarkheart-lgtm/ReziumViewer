@@ -72,6 +72,7 @@ namespace
             case Trigger::quiet_early: return "quiet_early";
             case Trigger::quiet_late_decline: return "quiet_late_decline";
             case Trigger::quiet_late_fallback: return "quiet_late_fallback";
+            case Trigger::owner_display: return "owner_display";
             default: return "legacy";
         }
     }
@@ -98,6 +99,7 @@ struct ALMetalFrameCapture::Impl
     Mode mode = Mode::display;
     unsigned records = 0;
     std::uint64_t last_frame = 0;
+    std::uint64_t armed_ns = 0;
     struct stat ready_marker{};
 
     ~Impl()
@@ -218,7 +220,7 @@ struct ALMetalFrameCapture::Impl
             return fail("Frame capture output path changed during warm-up; no capture attempted",
                         "path_changed", frame, error);
         if (stats.ready_marker_required && readyMarker() != ReadyMarker::valid)
-            return fail("Selected-pass ready marker changed; no capture attempted",
+            return fail("Frame capture ready marker changed; no capture attempted",
                         "ready_marker_invalid", frame, error);
         struct stat existing{};
         if (fstatat(directory, trace_name, &existing, AT_SYMLINK_NOFOLLOW) == 0 || errno != ENOENT)
@@ -300,12 +302,13 @@ std::unique_ptr<ALMetalFrameCapture> ALMetalFrameCapture::createIfRequested(
     const char* path = std::getenv(directory_environment);
     if (!path || !*path) return nullptr;
     const char* mode = std::getenv(mode_environment);
+    const bool owner_display = mode && std::strcmp(mode, "display-ready") == 0;
     const bool hero_forward = mode && std::strcmp(mode, "hero-forward") == 0;
     const bool selected_pass = hero_forward ||
         (mode && std::strcmp(mode, "main-base") == 0);
-    if (mode && *mode && !selected_pass && std::strcmp(mode, "display") != 0)
+    if (mode && *mode && !selected_pass && !owner_display && std::strcmp(mode, "display") != 0)
     {
-        setError(error, "Frame capture mode must be display, main-base or hero-forward");
+        setError(error, "Frame capture mode must be display, display-ready, main-base or hero-forward");
         return nullptr;
     }
     const char* wait = std::getenv(wait_ready_environment);
@@ -314,6 +317,17 @@ std::unique_ptr<ALMetalFrameCapture> ALMetalFrameCapture::createIfRequested(
     {
         setError(error, "Frame capture WAIT_READY must be unset, empty, 0 or 1");
         return nullptr;
+    }
+    if (owner_display)
+    {
+        const char* benchmark = std::getenv("ALCHEMY_METAL_BENCHMARK_CSV");
+        const char* quiet = std::getenv("ALCHEMY_METAL_QUIET_CAPTURE");
+        if ((benchmark && *benchmark) || (quiet && *quiet && std::strcmp(quiet, "off") != 0))
+        {
+            setError(error, "Display-ready capture conflicts with benchmark or automatic capture");
+            return nullptr;
+        }
+        return create(device, path, session_directory, Mode::display, Trigger::owner_display, true, error);
     }
     if (wait_ready && !selected_pass)
     {
@@ -426,7 +440,12 @@ std::unique_ptr<ALMetalFrameCapture> ALMetalFrameCapture::create(
                 impl->mode = mode;
                 impl->stats.trigger = trigger;
                 impl->stats.ready_marker_required = wait_ready;
-                if (trigger != Trigger::legacy) impl->stats.state = State::ready_for_display;
+                if (trigger == Trigger::owner_display)
+                {
+                    impl->stats.state = State::waiting_for_ready;
+                    impl->armed_ns = monotonicNanoseconds();
+                }
+                else if (trigger != Trigger::legacy) impl->stats.state = State::ready_for_display;
                 impl->registry_id = device.info().registry_id;
                 // Atomic exclusive reservation: even two helpers targeting
                 // the same directory cannot supply an existing trace to Metal.
@@ -461,7 +480,8 @@ std::unique_ptr<ALMetalFrameCapture> ALMetalFrameCapture::create(
                 impl->directory = session.release();
                 impl->parent_directory = directory.release();
                 impl->metadata = metadata.release();
-                if (!impl->record(trigger == Trigger::legacy ? "waiting_for_timing"
+                if (!impl->record(trigger == Trigger::owner_display ? "waiting_for_ready"
+                                : trigger == Trigger::legacy ? "waiting_for_timing"
                                                             : "quiet_ready_for_display", 0))
                 {
                     setError(error, "Could not write initial frame capture metadata");
@@ -499,6 +519,25 @@ bool ALMetalFrameCapture::advanceDisplayInterval(
                     return !eligible ||
                         (mImpl->stats.trigger != Trigger::legacy && frame <= mImpl->stats.start_frame) ||
                         mImpl->stop(frame, mImpl->selected_pass, error);
+                if (mImpl->stats.trigger == Trigger::owner_display)
+                {
+                    if (monotonicNanoseconds() - mImpl->armed_ns >= 300'000'000'000ull)
+                        return mImpl->fail("Display-ready capture expired without a frame",
+                                           "expired", frame, error);
+                    if (ALMetalDevice::commandTimingEnabled())
+                        return mImpl->fail("Display-ready capture conflicts with command timing",
+                                           "timing_conflict", frame, error);
+                    if (!eligible) return true;
+                    struct stat marker{};
+                    const auto ready = mImpl->readyMarker(&marker);
+                    if (ready == Impl::ReadyMarker::missing) return true;
+                    if (ready != Impl::ReadyMarker::valid)
+                        return mImpl->fail("Invalid display-ready marker",
+                                           "ready_marker_invalid", frame, error);
+                    mImpl->ready_marker = marker;
+                    mImpl->stats.ready_marker_observed = true;
+                    return mImpl->start(frame, error);
+                }
                 if (mImpl->stats.trigger != Trigger::legacy) return true;
 
                 // Observe timing even during warm-up/ineligible main entries.

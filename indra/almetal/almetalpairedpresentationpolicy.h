@@ -97,12 +97,21 @@ struct ALMetalPairedPresentationPolicy
         return true;
     }
 
+    // Even an immediately ready pair needs the native scheduling lead
+    // followed by a true half interval. This is a necessary condition
+    // only. Real-copy completion and the irreversible tail still govern issue.
+    static bool canFitCopyReadyInterval(double half_interval) noexcept
+    {
+        return std::isfinite(half_interval) && half_interval > 0. &&
+            half_interval <= maximum_half_interval &&
+            half_interval <= real_latency_budget - scheduling_lead;
+    }
+
     // Deferred late-copy opportunity: this clock is the successful R-copy
     // completion observation, not UI submission or a whole-frame timestamp.
     static double copyReadyDecisionTime(double real_ready, double half_interval) noexcept
     {
-        if (!std::isfinite(real_ready) || real_ready <= 0. || !std::isfinite(half_interval) ||
-            half_interval <= 0. || half_interval > maximum_half_interval) return 0.;
+        if (!std::isfinite(real_ready) || real_ready <= 0. || !canFitCopyReadyInterval(half_interval)) return 0.;
         return real_ready + real_latency_budget - half_interval - scheduling_lead;
     }
     static bool planCopyReady(double now, double real_ready,
@@ -121,8 +130,7 @@ struct ALMetalPairedPresentationPolicy
         if (generated_copied && !schedule.retained_ui_redraw && schedule.content_epoch &&
             schedule.content_epoch == issued.content_epoch && issued.source_frame &&
             schedule.previous_encoded_source_frame == issued.source_frame &&
-            schedule.current_source_frame > issued.source_frame && std::isfinite(half_interval) &&
-            half_interval > 0. && half_interval <= maximum_half_interval)
+            schedule.current_source_frame > issued.source_frame && canFitCopyReadyInterval(half_interval))
         {
             const double real = result.real + half_interval;
             if (std::isfinite(real) && real <= result.requested_real)

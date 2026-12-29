@@ -545,6 +545,14 @@ void LLAgent::init()
 //-----------------------------------------------------------------------------
 void LLAgent::cleanup()
 {
+    // Disconnected frames still run the display loop. Retire the trip with
+    // its request before the avatar and its attachment allowance disappear.
+    // Do not send a cancel or reactivate voice while tearing the agent down.
+    mTeleportState = TELEPORT_NONE;
+    mTeleportMessage.clear();
+    mbTeleportKeepsLookAt = false;
+    mTPNeedsNeabyChatSeparator = false;
+    mIsMaturityRatingChangingDuringTeleport = false;
     mRegionp = NULL;
     mTeleportRequest = NULL;
     mTeleportCanceled = NULL;

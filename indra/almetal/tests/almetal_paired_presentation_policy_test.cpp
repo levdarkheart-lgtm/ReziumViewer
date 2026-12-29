@@ -404,3 +404,32 @@ TEST_CASE("Late-copy generated selection preserves content order and irreversibl
     CHECK_FALSE(Policy::planCopyReady(10., std::numeric_limits<double>::quiet_NaN(), schedule, issued, false, .02, result));
     CHECK_FALSE(Policy::planCopyReady(1.e20, 1.e20, schedule, issued, false, .02, result));
 }
+
+TEST_CASE("Deferred UI replay can be excluded only for intervals that cannot fit",
+          "[paired-presentation-policy][copy-ready]")
+{
+    using Policy = ALMetalPairedPresentationPolicy;
+    const auto limit = Policy::real_latency_budget - Policy::scheduling_lead;
+    CHECK(Policy::canFitCopyReadyInterval(limit));
+    CHECK_FALSE(Policy::canFitCopyReadyInterval(std::nextafter(limit, 1.)));
+    ALMetalRealPresentationSchedule schedule{1., 7, 11, 10, false};
+    Policy::IssuedState issued{9.99, 7, 10};
+    Policy::RealFirstDeadlines result;
+    for (double half : {0., -.01, .0525, .0565, .1, std::numeric_limits<double>::quiet_NaN()})
+    {
+        CHECK_FALSE(Policy::canFitCopyReadyInterval(half));
+        REQUIRE(Policy::planCopyReady(10., 10., schedule, issued, true, half, result));
+        CHECK_FALSE(result.generated_selected);
+        CHECK(result.real == 10. + Policy::scheduling_lead);
+        CHECK(Policy::copyReadyDecisionTime(10., half) == 0.);
+    }
+    for (unsigned ms = 1; ms < 49; ++ms)
+    {
+        const double half = ms / 1000.;
+        REQUIRE(Policy::canFitCopyReadyInterval(half));
+        REQUIRE(Policy::planCopyReady(10., 10., schedule, issued, true, half, result));
+        REQUIRE(result.generated_selected);
+        CHECK(std::abs(result.real - result.generated - half) < 1.e-12);
+        CHECK(result.real <= result.requested_real);
+    }
+}

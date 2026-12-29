@@ -5,6 +5,7 @@
  * Licensed under the GNU Lesser General Public License version 2.1 only.
  */
 #include "almetalworld.h"
+#include "../../alrender/alwaternormalpair.h"
 #include <Foundation/Foundation.h>
 #include <catch2/catch_test_macros.hpp>
 #include <array>
@@ -61,10 +62,14 @@ struct Fixture
         background.resize(SIDE * SIDE);
         for (unsigned y = 0; y < SIDE; ++y) for (unsigned x = 0; x < SIDE; ++x)
             background[y * SIDE + x] = half({float(x) / (SIDE - 1), float(y) / (SIDE - 1), .25f, .75f});
+        uploadBackground();
+    }
+    void uploadBackground()
+    {
         ALMetalTextureDescriptor texture;
         texture.width = texture.height = SIDE; texture.format = ALMetalPixelFormat::rgba16_float;
         auto upload = ALMetalTexture::create(*device, texture, &error); REQUIRE(upload);
-        command = device->makeCommandBuffer("Water authored refraction gradient", &error); REQUIRE(command);
+        auto command = device->makeCommandBuffer("Water authored refraction gradient", &error); REQUIRE(command);
         REQUIRE(upload->upload(*command, 0, 0, {}, background.data(), SIDE * sizeof(Pixel), &error));
         REQUIRE(lighting->copyColorFrom(*command, 0, *upload, {}, &error));
         REQUIRE(command->commitAndWait(&error));
@@ -211,5 +216,69 @@ TEST_CASE("Native water normal point policy also preserves original magnificatio
         water.normal_maps_mipped = true;
         CHECK(bool(f.render(*input, water, false, false) == constant_point));
         CHECK(bool(constant_point != f.background));
+    }
+}
+
+TEST_CASE("A pending water normal keeps drawing the current world and adopts the new image on publication",
+          "[almetal][water-normal-filter]")
+{
+    @autoreleasepool
+    {
+        Fixture f;
+        auto a = f.normals(4, false);
+        auto b = f.normals(4, false, true);
+        struct Map { const ALMetalTexture* published; };
+        Map home{a.get()}, destination{nullptr};
+        const auto ready = [](const Map* map) { return map && map->published; };
+        for (bool hdr : {false, true}) for (bool reverse : {false, true})
+        {
+            CAPTURE(hdr, reverse);
+            auto input = f.gbuffer(hdr, reverse);
+            auto water = f.water(*a, reverse, 1024.f);
+            const auto render = [&](const ALMetalTexture* first, const ALMetalTexture* second, float blend)
+            {
+                water.normal_maps = {first, second};
+                water.parameters[0] = blend;
+                return f.render(*input, water, hdr, reverse);
+            };
+            ALWaterNormalPair<const Map*> maps;
+            const auto render_pair = [&]()
+            {
+                REQUIRE(ready(maps.current));
+                REQUIRE(ready(maps.next));
+                return render(maps.current->published, maps.next->published, maps.blend);
+            };
+
+            destination.published = nullptr;
+            maps.update(&home, &home, 0.f, ready);
+            const auto original = render_pair();
+            maps.update(&destination, &destination, 0.f, ready);
+
+            // Change the refraction source while the new map has no GPU image.
+            // Replaying the previous world or omitting water must both fail.
+            const auto bright = half({0.f, 0.f, hdr ? 2.f : .75f, 0.f})[2];
+            const auto blue = f.background.front()[2] == bright ? half({0.f, 0.f, .25f, 0.f})[2] : bright;
+            for (auto& pixel : f.background)
+            {
+                pixel[2] = blue;
+            }
+            f.uploadBackground();
+            const auto pending = render_pair();
+            CHECK(bool(pending != original));
+            CHECK(bool(pending != f.background));
+            CHECK(bool(pending == render(a.get(), a.get(), 0.f)));
+
+            destination.published = b.get();
+            maps.update(&home, &destination, .375f, ready);
+            const auto transition = render_pair();
+            CHECK(bool(transition == render(a.get(), b.get(), .375f)));
+            maps.update(&destination, &destination, 1.f, ready);
+            const auto arrived = render_pair();
+            CHECK(bool(arrived == render(b.get(), b.get(), 0.f)));
+            CHECK(bool(arrived != pending));
+            CHECK(bool(transition != arrived));
+            CHECK(bool(transition != pending));
+            CHECK(bool(f.read(*f.lighting) == f.background));
+        }
     }
 }

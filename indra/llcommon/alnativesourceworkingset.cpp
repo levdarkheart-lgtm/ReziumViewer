@@ -9,6 +9,7 @@
 #include <list>
 #include <limits>
 #include <map>
+#include <optional>
 #include <boost/unordered/unordered_flat_map.hpp>
 
 #include <functional>
@@ -30,11 +31,19 @@ bool sameOwner(const A& a, const B& b) noexcept
 struct ALNativeSourceWorkingSet::Impl
 {
     using Charge = ALNativeSourceWorkingSet::Resource::Charge;
-    struct Resource { Weak allocation; std::uint64_t bytes; Charge charge; };
     struct Accounting
     {
         std::size_t references = 0, full_references = 0;
         std::uint64_t bytes = 0;
+    };
+    using ResourceMap = std::map<Weak, Accounting, std::owner_less<Weak>>;
+    struct Resource
+    {
+        Weak allocation;
+        std::uint64_t bytes;
+        Charge charge;
+        bool present;
+        ResourceMap::iterator node;
     };
     struct Entry
     {
@@ -43,6 +52,7 @@ struct ALNativeSourceWorkingSet::Impl
         Serial serial;
         std::uint32_t frame;
         std::vector<Resource> resources;
+        bool reused = false;
     };
     using Entries = std::list<Entry>;
     Entries entries;
@@ -66,13 +76,14 @@ struct ALNativeSourceWorkingSet::Impl
     static_assert(std::is_nothrow_copy_constructible_v<Entries::iterator>);
     static_assert(std::is_nothrow_move_constructible_v<Entries::iterator>);
     boost::unordered_flat_map<Identity, Entries::iterator, IdentityHash, IdentityEqual> lookup;
-    std::map<Weak, Accounting, std::owner_less<Weak>> resources;
+    ResourceMap resources;
     std::size_t max_entries;
     std::uint64_t max_bytes;
     std::uint32_t max_age;
     std::uint64_t bytes = 0;
     std::uint64_t referenced_bytes = 0;
     Stats statistics;
+    std::optional<std::uint32_t> last_entry_overflow, last_hit;
 
     unsigned capacityMask(std::uint64_t additional) const noexcept
     {
@@ -89,17 +100,15 @@ struct ALNativeSourceWorkingSet::Impl
         if (owns_identity) lookup.erase(found_identity);
         for (const auto& resource : at->resources)
         {
-            const auto found = resources.find(resource.allocation);
-            if (found != resources.end())
+            // An admitted reference pins the accounting node, never the
+            // allocation. Other insertions and erasures preserve its iterator.
+            auto& accounting = resource.node->second;
+            if (resource.charge == Charge::full && --accounting.full_references == 0)
+                bytes -= accounting.bytes;
+            if (--accounting.references == 0)
             {
-                auto& accounting = found->second;
-                if (resource.charge == Charge::full && --accounting.full_references == 0)
-                    bytes -= accounting.bytes;
-                if (--accounting.references == 0)
-                {
-                    referenced_bytes -= accounting.bytes;
-                    resources.erase(found);
-                }
+                referenced_bytes -= accounting.bytes;
+                resources.erase(resource.node);
             }
         }
         entries.erase(at);
@@ -108,16 +117,21 @@ struct ALNativeSourceWorkingSet::Impl
         if (owns_identity && sameOwner(publication, state->publication())) state->evict();
     }
 
-    std::uint64_t additionalBytes(const std::vector<Resource>& values) const noexcept
+    // Before admission, node is either the exact control block or an
+    // insertion hint. Never consume a candidate lookup across a withdrawal.
+    void resolve(Resource& value) noexcept
+    {
+        value.node = resources.lower_bound(value.allocation);
+        value.present = value.node != resources.end() && !value.allocation.owner_before(value.node->first);
+    }
+
+    static std::uint64_t additionalBytes(const std::vector<Resource>& values) noexcept
     {
         std::uint64_t additional = 0;
         for (const auto& resource : values)
-            if (resource.charge == Charge::full)
-            {
-                const auto existing = resources.find(resource.allocation);
-                if (existing == resources.end() || existing->second.full_references == 0)
-                    additional += resource.bytes;
-            }
+            if (resource.charge == Charge::full &&
+                (!resource.present || !resource.node->second.full_references))
+                additional += resource.bytes;
         return additional;
     }
 };
@@ -248,19 +262,20 @@ bool ALNativeSourceWorkingSet::retain(
             referenced_source_bytes += resource.bytes;
             if (resource.charge == Charge::full && !charge_source(resource.bytes))
                 return result(reject());
-            const auto existing = mImpl->resources.find(weak);
+            Impl::Resource item{weak, resource.bytes, resource.charge, false, {}};
+            mImpl->resolve(item);
             // Native wrapper allocations have immutable capacity. An
             // inconsistent estimate must not silently under-account residency.
-            if (existing != mImpl->resources.end() && existing->second.bytes != resource.bytes)
+            if (item.present && item.node->second.bytes != resource.bytes)
             { ++mImpl->statistics.resource_size_conflicts; return result(reject()); }
-            if (existing == mImpl->resources.end())
+            if (!item.present)
             {
                 if (resource.bytes > maximum - mImpl->referenced_bytes - unreferenced_bytes)
                 { ++mImpl->statistics.invalid_resources; return result(reject()); }
                 unreferenced_bytes += resource.bytes;
             }
             if (candidate.resources.empty()) candidate.resources.reserve(resources.size());
-            candidate.resources.push_back({weak, resource.bytes, resource.charge});
+            candidate.resources.push_back(std::move(item));
         }
         if (!mImpl->max_entries)
         { ++mImpl->statistics.entry_disabled_rejections; return result(reject()); }
@@ -270,9 +285,24 @@ bool ALNativeSourceWorkingSet::retain(
             ++mImpl->statistics.capacity_events[mask];
             // Preserve the current-frame working subset instead of making a
             // repeated overflow scan reconstruct every source on every view.
-            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame)
+            // Cascades and mirror faces visit overlapping sources in different
+            // orders. Protect a verified reuse for one more traversal only
+            // after actual entry overflow. A full but stable view must still
+            // admit its replacement immediately on a camera cut. Byte pressure,
+            // invalidation and age expiry take precedence.
+            // Before the first hit in a saturated scan, avoid filling cold
+            // slots with the entire one-off prefix again. After that hit the
+            // previous traversal's single-use entries are eligible as usual.
+            const bool protect_scan = mask == 1 && mImpl->last_entry_overflow &&
+                std::uint32_t(frame - *mImpl->last_entry_overflow) <= 1 &&
+                !mImpl->entries.empty() &&
+                (mImpl->entries.front().reused ||
+                 (mImpl->last_hit && std::uint32_t(frame - *mImpl->last_hit) == 1)) &&
+                std::uint32_t(frame - mImpl->entries.front().frame) == 1;
+            if (mImpl->entries.empty() || mImpl->entries.front().frame == frame || protect_scan)
             {
                 ++mImpl->statistics.capacity_rejections[mask];
+                if (mask == 1) mImpl->last_entry_overflow = frame;
                 return result(reject());
             }
             ++mImpl->statistics.capacity_evictions;
@@ -282,6 +312,9 @@ bool ALNativeSourceWorkingSet::retain(
             if (status) return result(status > 0);
             if (source_bytes > mImpl->max_bytes)
             { ++mImpl->statistics.oversized_sources; return result(reject()); }
+            // remove() may have erased a node, cleared the map, or invoked
+            // an observer that republished any subset with different charges.
+            for (auto& resource : candidate.resources) mImpl->resolve(resource);
             additional = mImpl->additionalBytes(candidate.resources);
         }
         const auto status = resume();
@@ -291,19 +324,23 @@ bool ALNativeSourceWorkingSet::retain(
         unreferenced_bytes = 0;
         for (const auto& resource : candidate.resources)
         {
-            const auto existing = mImpl->resources.find(resource.allocation);
-            if (existing != mImpl->resources.end() && existing->second.bytes != resource.bytes)
+            if (resource.present && resource.node->second.bytes != resource.bytes)
             { ++mImpl->statistics.resource_size_conflicts; return result(reject()); }
-            if (existing == mImpl->resources.end())
+            if (!resource.present)
             {
                 if (resource.bytes > maximum - mImpl->referenced_bytes - unreferenced_bytes)
                 { ++mImpl->statistics.invalid_resources; return result(reject()); }
                 unreferenced_bytes += resource.bytes;
             }
         }
-        for (const auto& resource : candidate.resources)
+        for (auto& resource : candidate.resources)
         {
-            auto& accounting = mImpl->resources[resource.allocation];
+            if (!resource.present)
+            {
+                resource.node = mImpl->resources.try_emplace(resource.node, resource.allocation);
+                resource.present = true;
+            }
+            auto& accounting = resource.node->second;
             if (accounting.references++ == 0)
             { accounting.bytes = resource.bytes; mImpl->referenced_bytes += resource.bytes; }
             if (resource.charge == Charge::full && accounting.full_references++ == 0)
@@ -340,6 +377,8 @@ bool ALNativeSourceWorkingSet::touch(Identity identity, Serial serial, std::uint
     auto at = found->second;
     if (!sameOwner(at->publication, at->state->publication()))
     { ++mImpl->statistics.touch_publication_mismatch; mImpl->remove(at); return false; }
+    mImpl->last_hit = frame;
+    at->reused = true;
     at->frame = frame;
     mImpl->entries.splice(mImpl->entries.end(), mImpl->entries, at);
     ++mImpl->statistics.touch_hits;
@@ -371,6 +410,10 @@ void ALNativeSourceWorkingSet::clear() noexcept
     Impl::Entries previous;
     previous.splice(previous.end(), mImpl->entries);
     mImpl->lookup.clear();
+    mImpl->last_entry_overflow.reset();
+    mImpl->last_hit.reset();
+    // Detached entries are never removed individually. Their resource
+    // iterators are now obsolete and are only destroyed with the list.
     mImpl->resources.clear();
     mImpl->bytes = 0;
     mImpl->referenced_bytes = 0;

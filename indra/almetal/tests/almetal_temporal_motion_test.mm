@@ -384,6 +384,111 @@ TEST_CASE("Temporal attachment and avatar palettes produce independent deformati
     }
 }
 
+TEST_CASE("Unmasked opaque motion matches full coverage for every output pixel",
+    "[almetal][temporal][motion][solid-motion]")
+{
+    Fixture f;
+    for (unsigned family : {0u, 1u, 2u, 4u})
+    for (bool reverse : {false, true})
+    for (bool animated : {false, true})
+    {
+        CAPTURE(family, reverse, animated);
+        auto batch = f.batch(family);
+        auto previous = previousDraw(batch);
+        batch.modelview_projection[12] = .125f;
+        if (animated) previous.texture_matrix[12] += .25f;
+        const auto run = [&] {
+            return motionPixels(f, batch, previous, 0.f, .25f, -.125f, nullptr, 0.f, reverse);
+        };
+        const auto solid = run();
+        // Force alpha evaluation with identical geometry and fully covered texels.
+        if (family == 1)
+        {
+            batch.material_alpha_mode = 2;
+            batch.materialSlots()[0].alpha_cutoff = .25f;
+        }
+        else
+        {
+            batch.alpha_mask = true;
+            batch.alpha_cutoff = .25f;
+            if (family == 2) batch.pbrSlots()[0].alpha_cutoff = .25f;
+        }
+        const auto masked = run();
+        REQUIRE(std::abs(solid.x(16, 16) + 2.f) < .02f);
+        CHECK(solid.reactive[16 * side + 16] == (animated ? 255 : 0));
+        CHECK(solid.motion == masked.motion);
+        CHECK(solid.reactive == masked.reactive);
+        CHECK(solid.depth == masked.depth);
+    }
+}
+
+TEST_CASE("Masked motion samples the selected texture across the entire diffuse table",
+    "[almetal][temporal][motion][solid-motion]")
+{
+    Fixture f;
+    const std::uint8_t empty[4]{255, 255, 255, 0};
+    const auto* transparent = f.texture(ALMetalPixelFormat::rgba8_unorm_srgb, 1, empty, 4);
+    for (std::uint32_t slot = 0; slot < 32; ++slot)
+    {
+        CAPTURE(slot);
+        auto geometry = f.geometry;
+        for (auto& vertex : geometry.positions)
+            std::memcpy(&vertex[3], &slot, sizeof(slot));
+        auto batch = f.batch(0);
+        batch.vertices = f.buffer(&geometry, sizeof(geometry));
+        batch.alpha_mask = true;
+        batch.alpha_cutoff = .5f;
+        batch.texture_count = 32;
+        // The selected texel is the only one with coverage. Returning the
+        // wrong handle would leave background motion at the center.
+        batch.diffuse_textures.fill(transparent);
+        batch.diffuse_textures[slot] = f.color;
+        auto previous = previousDraw(batch);
+        previous.modelview_projection[12] = .125f;
+        const auto pixels = motionPixels(f, batch, previous);
+        REQUIRE(pixels.x(16, 16) == 2.f);
+        CHECK(pixels.reactive[16 * side + 16] == 0);
+    }
+}
+
+TEST_CASE("Solid motion preserves later near-depth layers within the visibility tolerance",
+    "[almetal][temporal][motion][solid-motion]")
+{
+    Fixture f;
+    for (bool reverse : {false, true})
+    for (float separation : {1.e-6f, 4.e-6f})
+    {
+        CAPTURE(reverse, separation);
+        auto layers = std::array{f.batch(0), f.batch(0)};
+        layers[1].modelview_projection[14] = reverse ? -separation : 2.f * separation;
+        auto poses = std::array{previousDraw(layers[0]), previousDraw(layers[1])};
+        poses[1].modelview_projection[12] = .125f;
+        auto world = f.scene();
+        world.batches = layers.data();
+        world.batch_count = layers.size();
+        world.reverse_z = reverse;
+        auto target = f.renderer->render(world, &f.error);
+        INFO(f.error);
+        REQUIRE(target);
+        ALMetalWorldTemporalMotionScene scene;
+        scene.width = scene.height = side;
+        scene.opaque_scene = &world;
+        scene.depth = target->depthStencilTexture();
+        scene.reverse_z = reverse;
+        scene.reset = false;
+        scene.previous_opaque = poses.data();
+        scene.previous_opaque_count = poses.size();
+        identity(scene.clip_to_previous_clip);
+        identity(scene.inverse_projection);
+        auto output = f.renderer->renderTemporalMotion(scene, &f.error);
+        REQUIRE(output);
+        MotionPixels pixels;
+        pixels.motion.resize(side * side);
+        REQUIRE(output->colorTexture(0)->readback(*f.device, 0, 0, {}, pixels.motion.data(), side * 4, &f.error));
+        CHECK(pixels.x(16, 16) == (separation < 2.e-6f ? 2.f : 0.f));
+    }
+}
+
 TEST_CASE("Temporal alpha-tested legacy and PBR coverage agrees with production depth", "[almetal][temporal][motion][alpha]")
 {
     for (unsigned family : {0u, 1u, 2u})

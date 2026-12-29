@@ -219,6 +219,26 @@ Future extensions may include `cpu_scene_ms,cpu_encode_ms,gpu_ms,dispatches,psos
 ## Programmatic Metal capture
 On supported macOS versions use `MTLCaptureManager` with an explicit request (scene/time/frame) to capture a controlled frame; provide a user-visible opt-in only in development builds. `MTL_CAPTURE_ENABLED=1` can allow developer capture. Store `.gputrace` locally and record frame indexes, shader variants and draw/pass labels. Do not commit large captures or user-identifying textures.
 
+### One complete display after an owner cue
+
+For a single local frame in a world using deferred presentation, launch with
+`MTL_CAPTURE_ENABLED=1`, `ALCHEMY_METAL_FRAME_CAPTURE_MODE=display-ready`
+and `ALCHEMY_METAL_FRAME_CAPTURE_DIRECTORY` set to a new, empty, owned,
+absolute mode 0700 directory. Leave command timing, benchmarks, automatic
+capture and validation layers off. Use the existing log watcher. Confirm
+the requested scene and actual decoder before creating the empty mode 0600
+regular file `frame-capture/ready` in the reserved directory. The controller
+requires the same owner, one link and a stable private directory. The cue
+expires five minutes after arming. Create it only while the intended view
+is active. The next eligible world display begins one all-queue interval.
+The next distinct eligible display ends it. No marker is needed for normal
+use. No directory means no capture controller.
+
+The trigger records a diagnostic frame independently of exact benchmark
+eligibility. A queued frame cannot certify a drawable submission in the
+initiating call. The regular benchmark and selected-pass gates remain intact.
+Verify the saved package, native commands and replay separately.
+
 ### Isolating the main base-light pass
 
 Set `ALCHEMY_METAL_FRAME_CAPTURE_DIRECTORY` to an existing absolute, user-owned

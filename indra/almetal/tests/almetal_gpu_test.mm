@@ -17122,6 +17122,10 @@ TEST_CASE("almetal: world simple pass writes the native four-attachment G-buffer
                 CHECK(observed.source_view_index == local_scene.diagnostic_view_index);
                 CHECK(observed.mirror_clip == local_scene.mirror_clip);
                 CHECK(observed.underwater == local_water.underwater);
+                const bool probe_only = expected_probe &&
+                    !local_scene.hero_probe && !local_scene.screen_space_reflections;
+                const auto draws = local_water.field.draw_count + (local_water.waves ? 1u : 0u);
+                CHECK(observed.probe_only_draws == (probe_only ? draws : 0u));
                 const std::size_t state = expected_probe ? 2u : 0u;
                 for (std::size_t bucket = 0; bucket < observed.draws.size(); ++bucket)
                 {
@@ -17167,6 +17171,20 @@ TEST_CASE("almetal: world simple pass writes the native four-attachment G-buffer
                     local_shadows.constants.config[3] = 3u |
                         ALMetalWorldDirectionalShadowConstants::probe_single_tap;
                     const auto cube = compare_water(true);
+                    if (!reverse && !mirror)
+                    {
+                        // Alternate between otherwise identical single-tap
+                        // water draws to catch either cache key aliasing.
+                        REQUIRE_FALSE(local_scene.hero_probe);
+                        REQUIRE_FALSE(local_scene.screen_space_reflections);
+                        local_scene.hero_probe = &hero_probe;
+                        compare_water(true);
+                        local_scene.screen_space_reflections = &screen_space_reflections;
+                        compare_water(true);
+                        local_scene.hero_probe = nullptr;
+                        compare_water(true);
+                        local_scene.screen_space_reflections = nullptr;
+                    }
                     CHECK(render_water(false, false) == cube);
                     CHECK(render_water(true, true) == cube);
                     if (!mirror) unclipped = cube;
@@ -25478,6 +25496,52 @@ TEST_CASE("almetal: world legacy glow owns non-HDR extract blur and combine", "[
         INFO(error);
         CHECK(batched_pixels == combined_pixels);
 
+        // The legacy effect adds in encoded display space, even with linear
+        // float storage. Exercise the sRGB toe, nonlinear range and saturation.
+        using Row = std::array<_Float16, 8>;
+        const auto float_row = [&](const Row& row)
+        {
+            ALMetalRenderTargetDescriptor desc;
+            desc.width = 2;
+            desc.height = 1;
+            desc.colors[0].format = ALMetalPixelFormat::rgba16_float;
+            auto target = ALMetalRenderTarget::create(*device, desc, &error);
+            REQUIRE(target);
+            auto command = device->makeCommandBuffer("Legacy glow test row", &error);
+            REQUIRE(command);
+            auto* texture = const_cast<ALMetalTexture*>(target->colorTexture(0));
+            REQUIRE(texture);
+            REQUIRE(texture->upload(*command, 0, 0, {}, row.data(), sizeof(row), &error));
+            REQUIRE(command->commitAndWait(&error));
+            return target;
+        };
+        auto linear = float_row({0.25f, 0.0625f, 2.f, 0.5f,
+                                 1.f / 1024.f, 0.5f, 0.125f, 0.875f});
+        auto bloom = float_row({0.125f, 0.25f, 0.0625f, 0.25f,
+                                0.015625f, 0.0625f, 0.25f, 0.25f});
+        auto result = renderer->combineLegacyGlow(*linear, *bloom, &error);
+        INFO(error);
+        REQUIRE(result);
+        REQUIRE(result->descriptor().colors[0].format == ALMetalPixelFormat::rgba16_float);
+        REQUIRE(result->descriptor().width == 2);
+        REQUIRE(result->descriptor().height == 1);
+        Row actual{};
+        REQUIRE(result->colorTexture(0)->readback(
+            *device, 0, 0, {}, actual.data(), sizeof(actual), &error));
+
+        // Independent sRGB reference: decode(min(encode(base) + glow, 1)).
+        // Alpha adds directly. Allow one adjacent half value for the two
+        // transfer functions, but require exact alpha and highlight clipping.
+        const Row expected{0.39589825f, 0.24018942f, 1.f, 0.75f,
+                           0.002185928f, 0.60020139f, 0.36543918f, 1.f};
+        for (std::size_t i = 0; i < actual.size(); ++i)
+        {
+            CAPTURE(i, static_cast<float>(actual[i]), static_cast<float>(expected[i]));
+            const int tolerance = i % 4 == 3 || expected[i] == 1.f ? 0 : 1;
+            CHECK(std::abs(std::bit_cast<std::uint16_t>(actual[i]) -
+                           std::bit_cast<std::uint16_t>(expected[i])) <= tolerance);
+        }
+
         ALMetalWorldLegacyGlowScene invalid;
         error.clear();
         CHECK_FALSE(renderer->renderLegacyGlow(invalid, &error));
@@ -25493,9 +25557,10 @@ TEST_CASE("almetal: world legacy glow owns non-HDR extract blur and combine", "[
         CHECK_FALSE(renderer->renderLegacyGlow(invalid, &error));
         CHECK(error == "Metal world legacy glow noise is missing");
 
+        error.clear();
         ALMetalRenderTargetDescriptor wrong_descriptor = source_descriptor;
         wrong_descriptor.colors[0].format =
-            ALMetalPixelFormat::rgba16_float;
+            ALMetalPixelFormat::rg16_float;
         auto wrong_source = ALMetalRenderTarget::create(
             *device, wrong_descriptor, &error);
         INFO(error);
@@ -28701,9 +28766,57 @@ TEST_CASE("almetal: world display post owns the real post target formats", "[alm
         CHECK_FALSE(renderer->renderDisplaySample(
             *hdr_output, 0, 1, &error));
         CHECK(error == "Metal world display sample is incomplete");
+
+        // The scopes use an RGBA8 sample. Headroom scales linear RGB before
+        // sRGB encoding. Reference white, two highlights and the ceiling
+        // must remain distinguishable, with unscaled coverage.
+        const std::array<_Float16, 8> levels{0.f, 1.f, 2.f, 0.25f,
+                                            3.f, 4.f, 0.5f, 0.75f};
+        error.clear();
+        auto linear = make_source(ALMetalPixelFormat::rgba16_float, 2, 1,
+                                  levels.data(), sizeof(levels), "HDR scope levels");
+        const auto check_levels = [&](const ALMetalRenderTarget& sample, float range)
+        {
+            REQUIRE(sample.descriptor().colors[0].format == ALMetalPixelFormat::rgba8_unorm);
+            REQUIRE(sample.descriptor().width == 2);
+            REQUIRE(sample.descriptor().height == 1);
+            std::array<std::uint8_t, 8> bytes{};
+            REQUIRE(sample.colorTexture(0)->readback(
+                *device, 0, 0, {}, bytes.data(), sizeof(bytes), &error));
+            for (std::size_t i = 0; i < bytes.size(); ++i)
+            {
+                const float value = levels[i];
+                const float encoded = i % 4 == 3 ? value : srgb(std::min(value / range, 1.f));
+                const int expected = static_cast<int>(std::lround(255.f * encoded));
+                CAPTURE(range, i, value, expected);
+                CHECK(std::abs(bytes[i] - expected) <= (expected == 0 || expected == 255 ? 0 : 1));
+            }
+        };
+        auto normalized = renderer->renderDisplaySample(*linear, 2, 1, &error);
+        REQUIRE(normalized);
+        check_levels(*normalized, 1.f);
+        auto extended = renderer->renderDisplaySample(*linear, 2, 1, &error, 4.f);
+        REQUIRE(extended);
+        check_levels(*extended, 4.f);
+
+        // The original 2-to-1 point sample selects the second source pixel.
+        auto reduced = renderer->renderDisplaySample(*hdr_source, 1, 1, &error);
+        REQUIRE(reduced);
+        REQUIRE(reduced->descriptor().width == 1);
+        REQUIRE(reduced->descriptor().height == 1);
+        REQUIRE(reduced->descriptor().colors[0].format == ALMetalPixelFormat::rgba8_unorm);
+        REQUIRE(reduced->colorTexture(0)->readback(
+            *device, 0, 0, {}, decimated_pixel.data(), sizeof(decimated_pixel), &error));
+        CHECK(std::abs(decimated_pixel[0] - 137) <= 1); // sRGB(0.25)
+        CHECK(decimated_pixel[1] == 0);
+        CHECK(decimated_pixel[2] == 0);
+        CHECK(std::abs(decimated_pixel[3] - 128) <= 1);
+
+        auto unsupported = make_source(ALMetalPixelFormat::rg16_float, 2, 1,
+                                       levels.data(), 4 * sizeof(_Float16), "Two-channel sample input");
         error.clear();
         CHECK_FALSE(renderer->renderDisplaySample(
-            *hdr_source, 1, 1, &error));
+            *unsupported, 1, 1, &error));
         CHECK(error ==
               "Metal world display sample source is incompatible");
     }
@@ -29158,19 +29271,42 @@ TEST_CASE("almetal: world final presentation owns the complete print chain", "[a
         CHECK_FALSE(renderer->renderPresentationPost(invalid, &error));
         CHECK(error == "Metal world presentation scene is invalid");
 
+        // Reference capture preserves the linear texture bit for bit. Include
+        // adjacent half values above white, dark detail and fractional alpha.
         std::array<std::uint16_t, width * height * 4> half_pixels{};
+        for (std::size_t i = 0; i < half_pixels.size(); i += 4)
+        {
+            half_pixels[i]     = static_cast<std::uint16_t>(0x4400u + i / 4); // 4 and up
+            half_pixels[i + 1] = 0x3c01u; // first half above 1
+            half_pixels[i + 2] = 0x0400u; // minimum positive normal half
+            half_pixels[i + 3] = 0x3500u; // 0.3125
+        }
         auto half_source = make_source(
             ALMetalPixelFormat::rgba16_float, half_pixels.data(),
-            width * 4 * sizeof(std::uint16_t),
-            "Alchemy incompatible final-presentation source");
+            width * 4 * sizeof(std::uint16_t), "Linear reference input");
         invalid = flat_scene;
         invalid.source = half_source.get();
         error.clear();
         CHECK_FALSE(renderer->renderPresentationPost(invalid, &error));
         CHECK(error == "Metal world presentation source is incompatible");
         error.clear();
+        auto half_reference = renderer->capturePresentationReference(*half_source, &error);
+        INFO(error);
+        REQUIRE(half_reference);
+        REQUIRE(half_reference->descriptor().colors[0].format == ALMetalPixelFormat::rgba16_float);
+        REQUIRE(half_reference->descriptor().width == width);
+        REQUIRE(half_reference->descriptor().height == height);
+        decltype(half_pixels) captured{};
+        REQUIRE(half_reference->colorTexture(0)->readback(
+            *device, 0, 0, {}, captured.data(), width * 4 * sizeof(std::uint16_t), &error));
+        CHECK(captured == half_pixels);
+
+        auto unsupported = make_source(
+            ALMetalPixelFormat::rg16_float, half_pixels.data(),
+            width * 2 * sizeof(std::uint16_t), "Two-channel reference input");
+        error.clear();
         CHECK_FALSE(renderer->capturePresentationReference(
-            *half_source, &error));
+            *unsupported, &error));
         CHECK(error ==
               "Metal world presentation-reference source is incompatible");
     }

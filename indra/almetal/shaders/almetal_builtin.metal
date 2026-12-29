@@ -4937,6 +4937,40 @@ fragment float4 almetal_world_atmospheric_haze_fragment(
     return max(float4(color, attenuation.r), float4(0.0));
 }
 
+// A dynamic index into the array can require a thread-local copy of the
+// texture handles on Apple GPUs. Select the handle with a balanced tree of
+// constant subscripts, then sample exactly once with the original derivatives.
+template<uint First, uint Count>
+struct ALMetalTextureSelector
+{
+    template<typename Textures>
+    static texture2d<float> get(thread const Textures& textures, uint index)
+    {
+        constexpr uint span = Count / 2u;
+        return index < First + span
+            ? ALMetalTextureSelector<First, span>::get(textures, index)
+            : ALMetalTextureSelector<First + span, span>::get(textures, index);
+    }
+};
+
+template<uint First>
+struct ALMetalTextureSelector<First, 1>
+{
+    template<typename Textures>
+    static texture2d<float> get(thread const Textures& textures, uint)
+    {
+        return textures[First];
+    }
+};
+
+template<size_t N>
+static texture2d<float> almetal_select_material_texture(
+    thread const array<texture2d<float>, N>& textures, uint index)
+{
+    static_assert(N == 8 || N == 32, "Expected the material or diffuse texture table");
+    return ALMetalTextureSelector<0, N>::get(textures, index);
+}
+
 static float4 almetal_world_pre_water_fullbright_fragment_shade(
     ALMetalWorldShinyVaryings input,
     array<texture2d<float>, 32> diffuse_textures,
@@ -4954,7 +4988,7 @@ static float4 almetal_world_pre_water_fullbright_fragment_shade(
     }
 
     float4 color = input.texture_index < input.texture_count
-        ? diffuse_textures[min(input.texture_index, 31u)].sample(
+        ? almetal_select_material_texture(diffuse_textures, min(input.texture_index, 31u)).sample(
               diffuse_sampler, input.texcoord, bias(material_sampling.x)) * input.color
         : float4(1.0, 0.0, 1.0, 1.0);
     const float minimum_alpha = environment.water_fog.w;
@@ -7213,10 +7247,21 @@ static float almetal_ssr_random(float2 uv)
     return fract(sin(dot(uv, float2(12.9898, 78.233))) * 43758.5453123);
 }
 
+// Only the bounded tile producer can receive this specialization. Its
+// history certificate proves clip W = -Z and independent reverse-Z depth.
+// Centered XY rows must additionally have no cross terms or offsets.
+constant bool almetal_ssr_centered_projection [[function_constant(12)]];
+
+template<bool Centered>
 static float2 almetal_ssr_project(
     float3 position,
     constant ALMetalWorldScreenSpaceReflectionConstants& ssr)
 {
+    if (Centered)
+    {
+        const float2 scale(ssr.projection[0].x, ssr.projection[1].y);
+        return (scale * position.xy) / (-position.z) * 0.5 + 0.5;
+    }
     const float4 projected = ssr.projection * float4(position, 1.0);
     return projected.xy / projected.w * 0.5 + 0.5;
 }
@@ -7228,10 +7273,15 @@ static float2 almetal_ssr_source_uv(float2 gl_uv)
     return gl_uv;
 }
 
+template<bool Centered = false>
 static float almetal_ssr_linear_depth(
     float2 gl_uv, float depth,
     constant ALMetalWorldScreenSpaceReflectionConstants& ssr)
 {
+    if (Centered)
+    {
+        return 1.0 / max(ssr.inverse_projection[2].w * depth, 0.000001);
+    }
     const float ndc_z = ssr.config.x != 0u ? depth : 2.0 * depth - 1.0;
     const float4 position = ssr.inverse_projection *
         float4(gl_uv * 2.0 - 1.0, ndc_z, 1.0);
@@ -7370,7 +7420,7 @@ static bool almetal_ssr_coarse_sample_behind_bound(
     return cutoff + guard < nearest;
 }
 
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static bool almetal_ssr_trace(
     float3 position, float3 reflection,
     float3 source_position_in_history,
@@ -7419,7 +7469,7 @@ static bool almetal_ssr_trace(
                 break;
             }
             const float2 screen_position =
-                almetal_ssr_project(marching_position, ssr);
+                almetal_ssr_project<Centered>(marching_position, ssr);
             if (any(screen_position > 1.0) || any(screen_position < 0.0))
             {
                 break;
@@ -7437,7 +7487,7 @@ static bool almetal_ssr_trace(
             }
             const float raw_depth = scene_depth.sample(
                 depth_sampler, almetal_ssr_source_uv(screen_position)).r;
-            const float depth_from_screen = almetal_ssr_linear_depth(
+            const float depth_from_screen = almetal_ssr_linear_depth<Centered>(
                 screen_position, raw_depth, ssr);
             delta = abs(marching_position.z) - depth_from_screen;
             if (almetal_ssr_sample_matches_receiver_band(
@@ -7485,7 +7535,7 @@ static bool almetal_ssr_trace(
                     break;
                 }
                 const float2 screen_position =
-                    almetal_ssr_project(marching_position, ssr);
+                    almetal_ssr_project<Centered>(marching_position, ssr);
                 if (any(screen_position > 1.0) ||
                     any(screen_position < 0.0))
                 {
@@ -7493,7 +7543,7 @@ static bool almetal_ssr_trace(
                 }
                 const float raw_depth = scene_depth.sample(
                     depth_sampler, almetal_ssr_source_uv(screen_position)).r;
-                const float depth_from_screen = almetal_ssr_linear_depth(
+                const float depth_from_screen = almetal_ssr_linear_depth<Centered>(
                     screen_position, raw_depth, ssr);
                 delta = abs(marching_position.z) - depth_from_screen;
                 if (almetal_ssr_sample_matches_receiver_band(
@@ -7525,7 +7575,7 @@ static bool almetal_ssr_trace(
     return hit;
 }
 
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_sample_ssr_pattern(
     float2 gl_screen_position, float2 rough_sample_seed,
     float3 position, float3 normal,
@@ -7631,7 +7681,7 @@ static float4 almetal_sample_ssr_pattern(
         }
         float4 hit_color = 0.0;
         float hit_depth = 0.0;
-        if (almetal_ssr_trace<UseNearestBound>(
+        if (almetal_ssr_trace<UseNearestBound, Centered>(
                 position, normalize(randomized), source_position_in_history,
                 hit_color, hit_depth,
                 scene_color, scene_depth, color_sampler, depth_sampler,
@@ -7657,7 +7707,7 @@ static float4 almetal_sample_ssr_pattern(
 }
 
 // Ordinary material SSR retains its existing spatially randomized pattern.
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_sample_ssr(
     float2 gl_screen_position, float3 position, float3 normal,
     float3 ray_direction, float glossiness, bool transparent,
@@ -7668,7 +7718,7 @@ static float4 almetal_sample_ssr(
     texture2d<float, access::read> nearest_bounds = {},
     uint2 bound_dimensions = 0u)
 {
-    return almetal_sample_ssr_pattern<UseNearestBound>(
+    return almetal_sample_ssr_pattern<UseNearestBound, Centered>(
         gl_screen_position, gl_screen_position, position, normal,
         ray_direction, glossiness, transparent, scene_color, scene_depth,
         color_sampler, depth_sampler, ssr, float3(0.0), opaque_pbr,
@@ -8726,6 +8776,7 @@ static float almetal_shadow_map_filter(
         screen_position, constant_bias, shadows);
 }
 
+template<bool Compact = false>
 static float almetal_directional_shadow(
     texture2d_array<float> shadow_maps,
     constant ALMetalWorldDirectionalShadowConstants& shadows,
@@ -8756,12 +8807,39 @@ static float almetal_directional_shadow(
     float shadow = 0.0;
     float weight_sum = 0.0;
 
-    if (!two_cascades && source.z < near_split.z)
+    // Keep the split and accumulation expressions shared. Legacy glass
+    // motion keeps reprojection inputs live here, so reuse one filter body
+    // across active cascades instead of carrying four expanded filters.
+    // In the loop variant explicitly fuse each later weighted addition,
+    // preserving the unrolled shader's rounding in transition regions.
+    const bool use3 = !two_cascades && source.z < near_split.z;
+    const bool use2 = !two_cascades && source.z < near_split.y &&
+        source.z > far_split.z;
+    const bool use1 = source.z < near_split.x && source.z > far_split.y;
+    const bool use0 = source.z > far_split.x;
+    float4 visibility = 1.0;
+    if (Compact)
+    {
+        const bool4 active(use0, use1, use2, use3);
+        #pragma clang loop unroll(disable)
+        for (int level = 3; level >= 0; --level)
+        {
+            const uint cascade = uint(level);
+            if (active[cascade] && almetal_shadow_map_built(cascade, shadows))
+                visibility[cascade] = almetal_shadow_map_filter(
+                    shadow_maps, cascade, shadow_position, normal,
+                    position_dx, position_dy,
+                    screen_position, constant_bias, shadows);
+        }
+    }
+
+    if (use3)
     {
         const uint cascade = 3u;
         float weight = 1.0 -
             max(source.z - far_split.z, 0.0) / transition.z;
-        float filtered = almetal_shadow_map_built(cascade, shadows)
+        float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
@@ -8770,50 +8848,55 @@ static float almetal_directional_shadow(
         shadow += mix(filtered, 1.0, to_lit) * weight;
         weight_sum += weight;
     }
-    if (!two_cascades && source.z < near_split.y &&
-        source.z > far_split.z)
+    if (use2)
     {
         const uint cascade = 2u;
         float weight = 1.0;
         weight -= max(source.z - far_split.y, 0.0) / transition.y;
         weight -= max(near_split.z - source.z, 0.0) / transition.z;
-        const float filtered = almetal_shadow_map_built(cascade, shadows)
+        const float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
-    if (source.z < near_split.x && source.z > far_split.y)
+    if (use1)
     {
         const uint cascade = 1u;
         float weight = 1.0;
         weight -= max(source.z - far_split.x, 0.0) / transition.x;
         weight -= max(near_split.y - source.z, 0.0) / transition.y;
-        float filtered = almetal_shadow_map_built(cascade, shadows)
+        float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
         filtered = two_cascades ? mix(filtered, 1.0, to_lit) : filtered;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
-    if (source.z > far_split.x)
+    if (use0)
     {
         const uint cascade = 0u;
         const float weight = 1.0 -
             max(near_split.x - source.z, 0.0) / transition.x;
-        const float filtered = almetal_shadow_map_built(cascade, shadows)
+        const float filtered = Compact ? visibility[cascade] :
+            almetal_shadow_map_built(cascade, shadows)
             ? almetal_shadow_map_filter(
                   shadow_maps, cascade, shadow_position, normal,
                   position_dx, position_dy,
                   screen_position, constant_bias, shadows)
             : 1.0;
-        shadow += filtered * weight;
+        shadow = Compact ? fma(filtered, weight, shadow)
+                         : shadow + filtered * weight;
         weight_sum += weight;
     }
     return shadow / weight_sum;
@@ -8970,6 +9053,10 @@ static float3 almetal_world_water_depth_position(
     return position.xyz / max(position.w, 0.000001);
 }
 
+// Only when the host binds both inactive packs. SSR then returns zero
+// weight and hero finishing returns its input, including at the far rim.
+constant bool almetal_water_probe_only [[function_constant(13)]];
+
 fragment float4 almetal_world_above_water_fragment(
     ALMetalWorldWaterSurfaceVaryings input [[stage_in]],
     constant ALMetalWorldWaterHazeConstants& field [[buffer(0)]],
@@ -8995,6 +9082,8 @@ fragment float4 almetal_world_above_water_fragment(
     sampler probe_sampler [[sampler(2)]],
     sampler depth_sampler [[sampler(3)]])
 {
+    const bool probe_only = is_function_constant_defined(almetal_water_probe_only)
+        ? almetal_water_probe_only : false;
     const bool mirror_clipped =
         water.environment_config.y != 0u &&
         dot(float4(input.eye_position, 1.0),
@@ -9110,7 +9199,7 @@ fragment float4 almetal_world_above_water_fragment(
         reflect(input.eye_position, wave_ibl));
     const float3 dominant = almetal_base_dominant_direction(
         wave_ibl, reflection, water.optics.z);
-    if (water.environment_config.x == 0u)
+    if (!probe_only && water.environment_config.x == 0u)
     {
         // Refraction affects edge fading, not the rough-ray sample pattern.
         // Its moving UV scrambled the hash even for stationary water. Seed from
@@ -9164,7 +9253,7 @@ fragment float4 almetal_world_above_water_fragment(
                 input.eye_position, up, 1.0,
                 reflection_radiance, legacy_environment, probe_sampler,
                 probes, water);
-            if (water.environment_config.x == 0u)
+            if (!probe_only && water.environment_config.x == 0u)
             {
                 const float3 sky_reflection = normalize(
                     reflect(input.eye_position, up));
@@ -9700,6 +9789,7 @@ fragment ALMetalWaterContactOutput almetal_world_pre_water_simple_shadow_candida
 
 
 
+template<bool Motion = false>
 static float4 almetal_world_pre_water_material_shade(
     ALMetalWorldLegacyAlphaVaryings input,
     array<texture2d<float>, 8> diffuse_textures,
@@ -9744,7 +9834,7 @@ static float4 almetal_world_pre_water_material_shade(
     const uint slot = min(material_index, 7u);
     const ALMetalWorldMaterialSlotConstants material =
         constants.slots[slot];
-    float4 diffuse = diffuse_textures[slot].sample(
+    float4 diffuse = almetal_select_material_texture(diffuse_textures, slot).sample(
         material_sampler, input.texcoord, bias(material_sampling.x));
     diffuse.rgb *= input.color.rgb;
 
@@ -9752,7 +9842,7 @@ static float4 almetal_world_pre_water_material_shade(
     float3 normal = normalize(input.normal);
     if (constants.config.z != 0u)
     {
-        const float4 tangent_sample = normal_textures[slot].sample(
+        const float4 tangent_sample = almetal_select_material_texture(normal_textures, slot).sample(
             material_sampler, input.texcoord1, bias(material_sampling.x));
         glossiness *= tangent_sample.a;
         const float3 tangent_normal = tangent_sample.rgb * 2.0 - 1.0;
@@ -9766,7 +9856,7 @@ static float4 almetal_world_pre_water_material_shade(
         almetal_srgb_to_linear(material.specular_color.rgb), 1.0);
     if (constants.config.w != 0u)
     {
-        const float4 specular_sample = specular_textures[slot].sample(
+        const float4 specular_sample = almetal_select_material_texture(specular_textures, slot).sample(
             material_sampler, input.texcoord2, bias(material_sampling.x));
         specular = float4(
             specular_sample.rgb * specular.rgb, specular_sample.a);
@@ -9800,7 +9890,7 @@ static float4 almetal_world_pre_water_material_shade(
     {
         const float2 gl_fragment_position = float2(
             input.position.x, shadows.parameters.w - input.position.y);
-        directional_visibility *= almetal_directional_shadow(
+        directional_visibility *= almetal_directional_shadow<Motion>(
             shadow_maps, shadows, input.eye_position, normal,
             position_dx, position_dy,
             gl_fragment_position / shadows.resolution.zw,
@@ -15146,7 +15236,7 @@ static float4 almetal_world_base_light_geometry(
 }
 
 // Trace and resolve use the same pixel and depth class in one render pass.
-template<bool UseNearestBound = false>
+template<bool UseNearestBound = false, bool Centered = false>
 static float4 almetal_world_ssr_tile_reflection(
     ALMetalWorldLocalLightVaryings input,
     constant ALMetalWorldBaseLightingConstants& constants,
@@ -15194,7 +15284,7 @@ static float4 almetal_world_ssr_tile_reflection(
     // Only the opaque PBR tile producer accelerates individual depth tests.
     const uint2 bound_dimensions = UseNearestBound && pbr
         ? almetal_ssr_nearest_bound_dimensions(ssr_scene_depth, nearest_bounds, ssr) : uint2(0u);
-    return almetal_sample_ssr<UseNearestBound>(
+    return almetal_sample_ssr<UseNearestBound, Centered>(
         gl_fragment_position / ssr.screen.xy,
         position.xyz, normal, gloss_direction, glossiness, false,
         ssr_scene_color, ssr_scene_depth,
@@ -15235,6 +15325,11 @@ fragment ALMetalWorldSSRReflection almetal_world_ssr_tile_bounded_producer_fragm
     sampler brdf_sampler [[sampler(2)]],
     texture2d<float, access::read> nearest_bounds [[texture(13)]])
 {
+    if (is_function_constant_defined(almetal_ssr_centered_projection) && almetal_ssr_centered_projection)
+    {
+        return { almetal_world_ssr_tile_reflection<true, true>(input, constants, ssr, specular_texture, normal_texture,
+            depth_texture, ssr_scene_color, ssr_scene_depth, point_sampler, brdf_sampler, nearest_bounds) };
+    }
     return { almetal_world_ssr_tile_reflection<true>(input, constants, ssr, specular_texture, normal_texture, depth_texture,
         ssr_scene_color, ssr_scene_depth, point_sampler, brdf_sampler, nearest_bounds) };
 }
@@ -18287,11 +18382,30 @@ static float4 almetal_world_reference_linear_sample(
     return mix(mix(a, b, blend.x), mix(c, d, blend.x), blend.y);
 }
 
+// MetalFX Linear can shift even a constant channel. Preserve the local
+// physical range at the same distorted UV before encoded display effects.
+// The four taps use the existing mirror boundary, including the last texel.
+// Within this interval the reconstructed detail is left alone.
+static float3 almetal_spatial_display_range(float3 color, texture2d<float> original,
+                                            sampler mirror_sampler, float2 uv)
+{
+    const float4 r = original.gather(mirror_sampler, uv, int2(0), component::x);
+    const float4 g = original.gather(mirror_sampler, uv, int2(0), component::y);
+    const float4 b = original.gather(mirror_sampler, uv, int2(0), component::z);
+    const float3 lo(min(min(r.x, r.y), min(r.z, r.w)),
+                    min(min(g.x, g.y), min(g.z, g.w)),
+                    min(min(b.x, b.y), min(b.z, b.w)));
+    const float3 hi(max(max(r.x, r.y), max(r.z, r.w)),
+                    max(max(g.x, g.y), max(g.z, g.w)),
+                    max(max(b.x, b.y), max(b.z, b.w)));
+    return clamp(color, lo, hi);
+}
+
 fragment float4 almetal_world_presentation_fragment(
     ALMetalResampleVaryings input [[stage_in]],
     texture2d<float> source [[texture(0)]],
     texture2d<float> reference [[texture(1)]],
-    texture2d<float> cutout_coverage [[texture(2)]],
+    texture2d<float> original [[texture(2)]],
     sampler mirror_sampler [[sampler(0)]],
     constant ALMetalWorldPresentationConstants& constants [[buffer(0)]])
 {
@@ -18321,7 +18435,12 @@ fragment float4 almetal_world_presentation_fragment(
     {
         if (from_reference && constants.edr_output.x <= 0.5)
             color = almetal_world_reference_linear_sample(reference, distorted);
-        if (!from_reference) color.rgb *= constants.edr_output.w;
+        if (!from_reference)
+        {
+            color.rgb *= constants.edr_output.w;
+            if (constants.edr_output.z > 0.5)
+                color.rgb = almetal_spatial_display_range(color.rgb, original, mirror_sampler, distorted);
+        }
         color.rgb = almetal_linear_to_srgb(color.rgb);
     }
     else if (from_reference && constants.edr_output.x > 0.5)
@@ -18361,7 +18480,7 @@ fragment float4 almetal_world_presentation_fragment(
         // Original copyCutoutCoverageToAlpha runs after display, using raw
         // Screen coverage at untransformed final UVs. Filter F16 before the
         // output attachment performs its single alpha quantization.
-        color.a = cutout_coverage.sample(
+        color.a = original.sample(
             mirror_sampler, input.texcoord, level(0.0)).a;
     }
     if (almetal_world_is_linear_display())
@@ -24180,19 +24299,12 @@ fragment ALMetalTemporalBackgroundOutput almetal_temporal_camera_motion_fragment
     return output;
 }
 
-vertex ALMetalTemporalMotionVaryings almetal_temporal_motion_vertex(
-    const device float4* positions [[buffer(0)]],
-    const device float4* normals [[buffer(1)]],
-    const device float2* texcoords [[buffer(2)]],
-    const device uchar4* colors [[buffer(3)]],
-    constant ALMetalTemporalMotionConstants& c [[buffer(4)]],
-    const device float4* current_palette [[buffer(5)]],
-    const device float4* weights [[buffer(6)]],
-    const device float4* previous_palette [[buffer(7)]],
-    const device float4* clothing [[buffer(8)]],
-    const device float* body_weights [[buffer(9)]],
-    constant ALMetalWorldPBRConstants& pbr [[buffer(11)]],
-    uint vertex_id [[vertex_id]])
+static ALMetalTemporalMotionVaryings almetal_temporal_transform_motion(
+    const device float4* positions, const device float4* normals,
+    constant ALMetalTemporalMotionConstants& c,
+    const device float4* current_palette, const device float4* weights,
+    const device float4* previous_palette, const device float4* clothing,
+    const device float* body_weights, uint vertex_id)
 {
     const float4 position = float4(positions[vertex_id].xyz, 1.0);
     float4 current_clip, previous_clip, current_eye;
@@ -24224,7 +24336,7 @@ vertex ALMetalTemporalMotionVaryings almetal_temporal_motion_vertex(
         current_eye = c.current_modelview * position;
         previous_clip = c.previous_mvp * position;
     }
-    ALMetalTemporalMotionVaryings output;
+    ALMetalTemporalMotionVaryings output = {};
     output.current_clip = current_clip;
     output.previous_clip = previous_clip;
     output.eye_position = current_eye.xyz;
@@ -24234,6 +24346,50 @@ vertex ALMetalTemporalMotionVaryings almetal_temporal_motion_vertex(
     current_clip.xy += 2.0 * c.raster.xy / c.extent_bias.xy * current_clip.w;
     current_clip.y = -current_clip.y;
     output.position = c.config.w != 0u ? current_clip : almetal_clip_from_gl(current_clip);
+    return output;
+}
+
+// Do not interpolate material indices, UVs, colors or eye-space attributes
+// when coverage is entirely determined by the stored depth and water mask.
+struct ALMetalTemporalSolidVaryings
+{
+    float4 position [[position, invariant]];
+    float4 current_clip;
+    float4 previous_clip;
+};
+
+vertex ALMetalTemporalSolidVaryings almetal_temporal_solid_motion_vertex(
+    const device float4* positions [[buffer(0)]],
+    const device float4* normals [[buffer(1)]],
+    constant ALMetalTemporalMotionConstants& c [[buffer(4)]],
+    const device float4* current_palette [[buffer(5)]],
+    const device float4* weights [[buffer(6)]],
+    const device float4* previous_palette [[buffer(7)]],
+    const device float4* clothing [[buffer(8)]],
+    const device float* body_weights [[buffer(9)]],
+    uint vertex_id [[vertex_id]])
+{
+    const auto motion = almetal_temporal_transform_motion(
+        positions, normals, c, current_palette, weights, previous_palette, clothing, body_weights, vertex_id);
+    return {motion.position, motion.current_clip, motion.previous_clip};
+}
+
+vertex ALMetalTemporalMotionVaryings almetal_temporal_motion_vertex(
+    const device float4* positions [[buffer(0)]],
+    const device float4* normals [[buffer(1)]],
+    const device float2* texcoords [[buffer(2)]],
+    const device uchar4* colors [[buffer(3)]],
+    constant ALMetalTemporalMotionConstants& c [[buffer(4)]],
+    const device float4* current_palette [[buffer(5)]],
+    const device float4* weights [[buffer(6)]],
+    const device float4* previous_palette [[buffer(7)]],
+    const device float4* clothing [[buffer(8)]],
+    const device float* body_weights [[buffer(9)]],
+    constant ALMetalWorldPBRConstants& pbr [[buffer(11)]],
+    uint vertex_id [[vertex_id]])
+{
+    auto output = almetal_temporal_transform_motion(
+        positions, normals, c, current_palette, weights, previous_palette, clothing, body_weights, vertex_id);
     const bool avatar = (c.coverage.w & 16u) != 0u;
     const uint material_index = c.coverage.x > 1u && !avatar ? uint(max(as_type<int>(positions[vertex_id].w), 0)) : 0u;
     // Material color owners clamp the selector to their populated slot prefix,
@@ -24265,14 +24421,13 @@ static ushort2 almetal_temporal_motion_rg16_bits(float2 value)
 }
 
 static ALMetalTemporalMotionOutput almetal_temporal_resolve_surface(
-    ALMetalTemporalMotionVaryings input, float alpha,
+    ALMetalTemporalMotionVaryings input, bool forward, float alpha,
     float2 underlying_motion, float underlying_reactive, float underlying_depth,
     texture2d<float> opaque_depth_texture,
     texture2d<float> water_depth_texture, texture2d<float> water_coverage_texture,
     constant ALMetalTemporalMotionConstants& c,
     constant ALMetalTemporalReprojectionConstants& view)
 {
-    const bool forward = (c.coverage.w & 8u) != 0u;
     const uint2 pixel = min(uint2(input.position.xy), uint2(c.extent_bias.xy) - 1u);
     const float reference_depth = opaque_depth_texture.read(pixel).x;
     const float depth = input.position.z;
@@ -24359,6 +24514,22 @@ static ALMetalTemporalMotionOutput almetal_temporal_resolve_surface(
     return output;
 }
 
+fragment ALMetalTemporalMotionOutput almetal_temporal_solid_motion_fragment(
+    ALMetalTemporalSolidVaryings input [[stage_in]],
+    texture2d<float> opaque_depth_texture [[texture(33)]],
+    texture2d<float> water_depth_texture [[texture(42)]],
+    texture2d<float> water_coverage_texture [[texture(43)]],
+    constant ALMetalTemporalMotionConstants& c [[buffer(1)]],
+    constant ALMetalTemporalReprojectionConstants& view [[buffer(0)]])
+{
+    ALMetalTemporalMotionVaryings motion = {};
+    motion.position = input.position;
+    motion.current_clip = input.current_clip;
+    motion.previous_clip = input.previous_clip;
+    return almetal_temporal_resolve_surface(motion, false, 1.0, float2(0.0), 0.0, 0.0,
+        opaque_depth_texture, water_depth_texture, water_coverage_texture, c, view);
+}
+
 static ALMetalTemporalMotionOutput almetal_temporal_motion_fragment_shade(
     ALMetalTemporalMotionVaryings input,
     float2 underlying_motion,
@@ -24383,7 +24554,8 @@ static ALMetalTemporalMotionOutput almetal_temporal_motion_fragment_shade(
     const bool alpha_mask = (c.coverage.w & 1u) != 0u;
     const uint material_index = input.material_index;
     float alpha = material_index < c.coverage.x ?
-        textures[material_index].sample(material_sampler, input.texcoord, bias(c.extent_bias.z)).a : 1.0;
+        almetal_select_material_texture(textures, material_index).sample(
+            material_sampler, input.texcoord, bias(c.extent_bias.z)).a : 1.0;
     if (c.coverage.y == 2u) alpha *= input.vertex_alpha;
     if (c.coverage.y == 0u && ((!forward && (c.coverage.w & 2u) != 0u) ||
         ((c.coverage.w & 512u) != 0u && (c.coverage.w & (2u | 64u)) != 0u)))
@@ -24394,7 +24566,7 @@ static ALMetalTemporalMotionOutput almetal_temporal_motion_fragment_shade(
         ? 1.0 / 512.0 : 0.0;
     if ((masked && alpha < threshold - quantization_bias) ||
         ((c.coverage.w & 512u) != 0u && alpha < c.raster.z)) discard_fragment();
-    return almetal_temporal_resolve_surface(input, alpha, underlying_motion,
+    return almetal_temporal_resolve_surface(input, forward, alpha, underlying_motion,
         underlying_reactive, underlying_depth, opaque_depth_texture, water_depth_texture, water_coverage_texture, c, view);
 }
 
@@ -24541,7 +24713,7 @@ static ALMetalTemporalMotionOutput almetal_temporal_legacy_motion_fragment_shade
     color.tangent=input.tangent; color.bitangent=input.bitangent; color.color=input.color;
     color.texcoord=input.texcoord; color.texcoord1=input.texcoord1; color.texcoord2=input.texcoord2;
     color.material_index=input.material_index;
-    const float alpha = almetal_world_pre_water_material_shade(color, diffuse_textures,
+    const float alpha = almetal_world_pre_water_material_shade<true>(color, diffuse_textures,
         normal_textures, specular_textures, reflection_radiance, shadow_maps,
         hero_probe, ssr_scene_color, ssr_scene_depth, reflection_irradiance, legacy_sky,
         material_sampler, probe_sampler, ssr_color_sampler, ssr_depth_sampler, material,
@@ -24549,7 +24721,7 @@ static ALMetalTemporalMotionOutput almetal_temporal_legacy_motion_fragment_shade
     ALMetalTemporalMotionVaryings motion = {};
     motion.position=input.position; motion.current_clip=input.current_clip;
     motion.previous_clip=input.previous_clip; motion.eye_position=input.eye_position;
-    return almetal_temporal_resolve_surface(motion, alpha, underlying_motion,
+    return almetal_temporal_resolve_surface(motion, (c.coverage.w & 8u) != 0u, alpha, underlying_motion,
         underlying_reactive, underlying_depth, opaque_depth_texture, water_depth_texture, water_coverage_texture, c, view);
 }
 
@@ -24648,6 +24820,75 @@ fragment float4 almetal_world_temporal_color_fragment(
     return float4(almetal_world_cas_filter(reconstructed, int2(input.position.xy),
                       alpha_uv_offset.z, alpha_uv_offset.w, true),
                   original.sample(color_sampler, input.texcoord + alpha_uv_offset.xy).a);
+}
+
+// One full-screen triangle, one invocation per output texel. The history
+// texture is private to this stream. No invocation reads a neighbour's state.
+fragment float4 almetal_world_temporal_detail_fragment(
+    ALMetalResampleVaryings input [[stage_in]],
+    texture2d<float> reconstructed [[texture(0)]],
+    texture2d<float> original [[texture(1)]],
+    texture2d<float> motion [[texture(2)]],
+    texture2d<float> reactive [[texture(3)]],
+    texture2d<half, access::read_write> history [[texture(4)]],
+    sampler color_sampler [[sampler(0)]],
+    constant float4& alpha_uv_offset [[buffer(0)]],
+    constant uint& reset [[buffer(1)]])
+{
+    const uint2 pixel = uint2(input.position.xy);
+    const float2 uv = input.texcoord + alpha_uv_offset.xy;
+    const float alpha = original.sample(color_sampler, uv).a;
+    const float3 native = reconstructed.read(pixel).rgb;
+    const float3 sharp = alpha_uv_offset.z == 0.0 ? native :
+        almetal_world_cas_filter(reconstructed, int2(pixel), alpha_uv_offset.z, alpha_uv_offset.w, true);
+
+    // Check both sides of silhouette edges. A moving or reactive contributor
+    // invalidates this output texel even when the nearest sample is clear sky.
+    const float4 mx = motion.gather(color_sampler, uv, int2(0), component::x);
+    const float4 my = motion.gather(color_sampler, uv, int2(0), component::y);
+    const float4 reject = reactive.gather(color_sampler, uv, int2(0), component::x);
+    if (reset || any(reject > 0.0) || any(max(abs(mx), abs(my)) > 1.0 / 1024.0))
+    {
+        history.write(half4(0.0h), pixel);
+        return float4(sharp, alpha);
+    }
+
+    // Subpixel samples are projected onto the unjittered output grid.
+    // A compact parabolic footprint favours samples near the output centre.
+    // Sum their *linear* radiance before display effects. Cap the confidence
+    // so old samples keep retiring even after a long stationary interval.
+    const uint2 size(original.get_width(), original.get_height());
+    const float2 position = uv * float2(size);
+    const uint2 nearest = uint2(clamp(floor(position), float2(0), float2(size - 1)));
+    const float2 delta = position - float2(nearest) - 0.5;
+    // Radius in input pixels. Stay within half an output pixel at 67/75%.
+    constexpr float radius = 0.3;
+    const float weight = saturate(1.0 - dot(delta, delta) / (radius * radius));
+    float4 state = float4(history.read(pixel));
+    if (weight > 0.0)
+    {
+        const float total = state.w + weight;
+        // An invalid input must never poison the next stationary frame.
+        const float3 sample = almetal_world_cas_bounded_hdr(original.read(nearest).rgb, 65504.0);
+        state.rgb = mix(state.rgb, sample, weight / total);
+        state.w = min(total, 6.0);
+    }
+    history.write(half4(state), pixel);
+    // Keep the correction within the local contrast of the current
+    // reconstruction. Flat fields (including cuts and exposure steps) use
+    // current RGB directly. Preserve the existing optional CAS contribution.
+    const int2 p = int2(pixel);
+    const float3 a = almetal_world_cas_load(reconstructed, p + int2(-1, 0));
+    const float3 b = almetal_world_cas_load(reconstructed, p + int2(1, 0));
+    const float3 c = almetal_world_cas_load(reconstructed, p + int2(0, -1));
+    const float3 d = almetal_world_cas_load(reconstructed, p + int2(0, 1));
+    const float3 lo = min(native, min(min(a, b), min(c, d)));
+    const float3 hi = max(native, max(max(a, b), max(c, d)));
+    const float3 span = hi - lo;
+    const float3 detail = clamp(state.rgb, lo - span * 2.0, hi + span * 2.0);
+    // Preserve at least one eighth of current MetalFX even at full confidence.
+    const float blend = 0.875 * smoothstep(0.0, 1.0, state.w);
+    return float4(almetal_world_cas_bounded_hdr(sharp + blend * (detail - native), 65504.0), alpha);
 }
 
 fragment ALMetalTemporalMotionOutput almetal_temporal_impostor_reactive_fragment(

@@ -119,6 +119,12 @@ public:
     ALMetalTemporalScalerStats stats() const noexcept;
 
 private:
+    friend class ALMetalWorldGBufferRenderer;
+    // The world resolve consumes an encoded stream at most once, on its
+    // own command. History is committed by submitted() with native history.
+    const ALMetalTexture* claimDetailHistory(ALMetalCommandBuffer&, const ALMetalTexture& input,
+        const ALMetalTexture& raw, const ALMetalTexture& motion, const ALMetalTexture& reactive,
+        const float* jitter_pixels, bool& reset, std::string* error);
     struct Impl;
     explicit ALMetalTemporalScaler(std::unique_ptr<Impl>);
     std::unique_ptr<Impl> mImpl;

@@ -28,6 +28,7 @@
 #define LL_LLDRAWPOOLWATER_H
 
 #include "lldrawpool.h"
+#include "alwaternormalpair.h"
 
 class LLGLSLShader;
 
@@ -35,9 +36,6 @@ class LLGLSLShader;
 // water or underwater program, after the opaque world and before the alpha that lies above the water.
 class LLDrawPoolWater final : public LLDrawPool
 {
-protected:
-    LLPointer<LLViewerTexture> mWaterNormp[2];
-
 public:
     LLDrawPoolWater();
     ~LLDrawPoolWater() override = default;
@@ -59,10 +57,19 @@ public:
     /// field, environment and texture state.
     void captureMetalReflectionProbe();
 
-    /// The environment's wave normal map `i`: the current one (0) and the next (1), null before either is set.
-    LLViewerTexture* getNormalMap(S32 i) const { return mWaterNormp[i]; }
+    // Resolve the requested textures once, before wave bounds, mirrors and the
+    // main view. Settings can change again between those views.
+    const ALWaterNormalPair<LLPointer<LLViewerTexture>>& prepareNormalMaps(bool need_pixels);
 
 private:
+    LLPointer<LLViewerTexture> mRequestedNormals[2];
+    ALWaterNormalPair<LLPointer<LLViewerTexture>> mNormals;
+    U32 mNormalWaitUpdates = 0;
+    U32 mNormalWaitWithoutMap = 0;
+    U32 mNormalWaitFetching = 0;
+    U32 mNormalWaitQueued = 0;
+    U32 mNormalUploadPromotions = 0;
+
     bool captureMetalWaterSurface(bool direct_probe);
 };
 

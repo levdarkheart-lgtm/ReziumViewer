@@ -133,6 +133,17 @@ namespace
         ALMetalShadowIndirectStats statistics;
     };
 
+    // Validation takes one generation lease per unique backing. Transfer those
+    // leases to a free, completed slot without copying them under the registry
+    // lock. On exit only the retired slot's views (or a failed validation's
+    // partial views) remain in scratch. Keep its capacity for the next packet.
+    struct ValidationViews
+    {
+        std::vector<RP::View>& scratch;
+        void transferTo(std::vector<RP::View>& slot) noexcept { slot.swap(scratch); }
+        ~ValidationViews() { scratch.clear(); }
+    };
+
     bool validateDraws(Pool& pool,
                        std::span<const ALMetalShadowIndirectDraw> draws,
                        std::string* error)
@@ -148,7 +159,6 @@ namespace
         }
         pool.validated_resources.reset(draws.size() * 10);
         pool.validated_handles.clear();
-        pool.validated_views.clear();
         std::array<void*, 3> previous_handles{};
         for (const auto& draw : draws)
         {
@@ -392,6 +402,7 @@ try
         setError(error, "Metal shadow indirect preparation requires completion tracking");
         return nullptr;
     }
+    ValidationViews views{pool.validated_views};
     if (!validateDraws(pool, draws, error))
     {
         if (failure) *failure = ALMetalShadowPrepareFailure::validation;
@@ -430,7 +441,7 @@ try
         if (slot->used) ++pool.statistics.slot_reuses;
         slot->used = true;
         slot->resources = pool.validated_handles;
-        slot->resource_views = pool.validated_views;
+        views.transferTo(slot->resource_views);
         for (std::size_t i = 0; i < draws.size(); ++i)
         {
             const auto& input = pool.scratch[i];
@@ -548,8 +559,7 @@ bool ALMetalShadowIndirectCommands::execute(
     }
     if (prepared.declared_encoder != native)
     {
-        for (const auto& view : prepared.slot->resource_views)
-            if (!encoder.declareResourceUse(view, RP::Access::read, error)) return false;
+        if (!encoder.declareResourceReads(prepared.slot->resource_views, error)) return false;
         if (!encoder.declareResourceUse(prepared.slot->buffer_view, RP::Access::read, error)) return false;
         const auto& resources = prepared.slot->resources;
         const auto* native_resources = reinterpret_cast<
@@ -593,6 +603,7 @@ try
         setError(error, "Metal static shadow preparation requires completion tracking");
         return nullptr;
     }
+    ValidationViews views{pool.validated_views};
     if (!validateDraws(pool, draws, error))
     {
         if (failure) *failure = ALMetalShadowPrepareFailure::validation;
@@ -624,14 +635,14 @@ try
             pool.direct_slots.push_back(slot);
             ++pool.statistics.direct_slot_allocations;
         }
+        slot->resources.reserve(pool.validated_handles.size());
         if (slot->used) ++pool.statistics.direct_slot_reuses;
         slot->used = true;
         // No per-view packet copy or per-draw ARC ownership. Scratch takes
         // the retired array's capacity for the next preparation.
         slot->draws.swap(pool.scratch);
         slot->resources.clear();
-        slot->resource_views = pool.validated_views;
-        slot->resources.reserve(pool.validated_handles.size());
+        views.transferTo(slot->resource_views);
         for (void* handle : pool.validated_handles)
             slot->resources.push_back((__bridge id<MTLBuffer>)handle);
         slot->completion = std::move(completion);
@@ -675,8 +686,7 @@ bool ALMetalShadowIndirectCommands::executeDirect(
     }
     if (prepared.declared_encoder != native)
     {
-        for (const auto& view : prepared.direct_slot->resource_views)
-            if (!encoder.declareResourceUse(view, RP::Access::read, error)) return false;
+        if (!encoder.declareResourceReads(prepared.direct_slot->resource_views, error)) return false;
         prepared.declared_encoder = native;
     }
     id<MTLBuffer> __unsafe_unretained positions = nil;

@@ -611,6 +611,7 @@ TEST_CASE("Memoryless SSR preserves serial main lighting and its published histo
         RestoreTiming() { ALMetalDevice::setCommandTimingEnabled(true); }
         ~RestoreTiming() { ALMetalDevice::setCommandTimingEnabled(old); }
     } restore_timing;
+    std::uintptr_t trace_pipeline = 0;
     const auto render = [&](bool compound, bool reflections)
     {
         base.screen_space_reflections = reflections ? &ssr : nullptr;
@@ -658,12 +659,12 @@ TEST_CASE("Memoryless SSR preserves serial main lighting and its published histo
             const auto* expected_producer = bounded_history
                 ? "almetal_world_ssr_tile_bounded_producer_fragment"
                 : "almetal_world_ssr_tile_producer_fragment";
-            const auto used_producer = std::any_of(passes.begin(), passes.end(), [&](const auto& entry) {
-                return std::any_of(entry.pipelines.begin(), entry.pipelines.end(), [&](const auto& pipeline) {
-                    return pipeline.fragment == expected_producer;
-                });
-            });
-            CHECK(used_producer);
+            trace_pipeline = 0;
+            for (const auto& pass : passes)
+                for (const auto& pipeline : pass.pipelines)
+                    if (pipeline.fragment == expected_producer)
+                        trace_pipeline = pipeline.native_pipeline;
+            REQUIRE(trace_pipeline != 0);
         }
         REQUIRE(output);
         REQUIRE(output->descriptor().color_attachment_count == 1);
@@ -682,6 +683,27 @@ TEST_CASE("Memoryless SSR preserves serial main lighting and its published histo
         const auto chain = render(true, true);
         CHECK(ALMetalDevice::encodedDrawCallCount() - start_chain == serial_draws + 1);
         CHECK(chain == serial);
+    }
+    if (infinite_history && reverse)
+    {
+        // Shift only the retained camera. The depth bound remains legal,
+        // but using the current centered camera would redirect the rays.
+        const auto centered = trace_pipeline;
+        for (unsigned axis : {0u, 1u})
+        {
+            CAPTURE(axis);
+            const float shift = 2.f / (axis == 0 ? TW : TH);
+            ssr.constants.projection[8 + axis] = shift;
+            ssr.constants.inverse_projection[12 + axis] = shift / ssr.constants.projection[5 * axis];
+            const auto shifted = render(false, true);
+            CHECK(shifted != serial);
+            CHECK(render(true, true) == shifted);
+            CHECK(trace_pipeline != centered);
+            ssr.constants.projection[8 + axis] = 0.f;
+            ssr.constants.inverse_projection[12 + axis] = 0.f;
+        }
+        CHECK(render(true, true) == serial);
+        CHECK(trace_pipeline == centered);
     }
     bool reflected_increase = false;
     for (unsigned pixel = 0; pixel < serial.size(); ++pixel)

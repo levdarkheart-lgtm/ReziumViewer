@@ -263,3 +263,80 @@ void setMetalLightScreenRect(
     screen_rect[2] = static_cast<U32>(right - left);
     screen_rect[3] = static_cast<U32>(bottom - top);
 }
+
+// Both local-light shaders reject receivers outside the eye-space sphere.
+// Intersect the existing conservative box with its projected tangent planes.
+// Use the actual inverse bound to the receiver shader: after division by
+// positive W the axis/depth ratio is still (scale * ndc + offset) / forward.
+void tightenMetalLightScreenRect(const F32* position_radius, U32* rect,
+    const LLMatrix4a& inverse, U32 width, U32 height, bool certified)
+{
+    if (!certified || !width || !height || !rect[2] || !rect[3]) return;
+    const auto x = inverse.getColumn<0>();
+    const auto y = inverse.getColumn<1>();
+    const auto z = inverse.getColumn<2>();
+    if (x[1] != 0.f || x[2] != 0.f || y[0] != 0.f || y[2] != 0.f ||
+        z[0] != 0.f || z[1] != 0.f || z[2] != 0.f || z[3] >= 0.f) return;
+    const double forward = -double(z[3]);
+    const double depth = -double(position_radius[2]);
+    const double authored = position_radius[3];
+    for (unsigned i = 0; i != 4; ++i)
+        if (!std::isfinite(position_radius[i])) return;
+    if (authored <= 0.) return;
+
+    // Expand before solving. Keep one more physical pixel at both edges
+    // for interpolation and sample-centre rounding. Degenerate cases always
+    // keep the incoming box, including spheres containing the eye.
+    const double guard = 64. * std::numeric_limits<F32>::epsilon() *
+        std::max({1., std::abs(double(position_radius[0])),
+            std::abs(double(position_radius[1])), std::abs(depth), authored});
+    const double radius = authored + guard;
+    if (depth + radius <= guard) return;
+    const double denominator = (depth - radius) * (depth + radius);
+    const double scales[] = {x[0], y[1]}, offsets[] = {x[3], y[3]};
+    const U32 extents[] = {width, height};
+    U32 narrowed[4];
+    for (unsigned axis = 0; axis < 2; ++axis)
+    {
+        const double center = position_radius[axis];
+        const double scale = scales[axis];
+        const double offset = offsets[axis];
+        const U32 extent = extents[axis];
+        if (!std::isfinite(scale) || !std::isfinite(offset) || !std::isfinite(forward) ||
+            std::abs(scale) < 1.e-6 || std::abs(offset) > 16. * std::abs(scale) ||
+            rect[axis] >= extent || rect[axis + 2] > extent - rect[axis]) return;
+        double low = -1., high = 1.;
+        const auto ndc = [&](double slope) { return (slope * forward - offset) / scale; };
+        if (depth > radius + guard)
+        {
+            // Tangency: (center - slope * depth)^2 = r^2 * (1 + slope^2).
+            const double tangent = radius * std::sqrt(denominator + center * center);
+            const double a = ndc((center * depth - tangent) / denominator);
+            const double b = ndc((center * depth + tangent) / denominator);
+            low = std::min(a, b);
+            high = std::max(a, b);
+        }
+        else if (depth <= radius && std::abs(center) > radius + guard)
+        {
+            // Eye-plane crossing: only the edge facing the axis is finite.
+            // Rationalize its root to avoid dividing by depth^2 - r^2.
+            const double c = std::abs(center);
+            const double divisor = c * depth + radius * std::sqrt(c * c + denominator);
+            if (divisor <= guard * std::max(c, radius)) return;
+            const double slope = ((c - radius) * (c + radius)) / divisor;
+            const double edge = ndc(std::copysign(slope, center));
+            if (center * scale > 0.) low = edge;
+            else high = edge;
+        }
+        if (!std::isfinite(low) || !std::isfinite(high)) return;
+        const auto pixel = [extent](double value)
+        { return (std::clamp(value, -1., 1.) * .5 + .5) * extent; };
+        const U32 left = std::max(rect[axis], U32(std::max(0., std::floor(pixel(low)) - 1.)));
+        const U32 right = std::min(rect[axis] + rect[axis + 2],
+            U32(std::min(double(extent), std::ceil(pixel(high)) + 1.)));
+        if (right <= left) return;
+        narrowed[axis] = left;
+        narrowed[axis + 2] = right - left;
+    }
+    std::copy_n(narrowed, 4, rect);
+}

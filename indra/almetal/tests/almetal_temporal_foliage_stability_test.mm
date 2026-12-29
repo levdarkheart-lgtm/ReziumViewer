@@ -37,7 +37,7 @@ float luminance(const Color& p) { return .2126f*p[0] + .7152f*p[1] + .0722f*p[2]
 
 struct FramePixels
 {
-    std::vector<Color> input, output, native_output;
+    std::vector<Color> input, output, native_output, plain_output;
     std::vector<float> depth, motion_depth, opaque_depth;
     std::vector<std::array<__fp16,2>> motion;
     std::vector<std::uint8_t> reactive;
@@ -119,6 +119,7 @@ struct ScaledFoliageFixture : Fixture
     const float mip_bias = ALRenderResourceInputs::materialMipBias(Mode,InputWidth,OutputWidth,true);
     bool reverse_z = false;
     bool observe_native_output = false;
+    std::unique_ptr<ALMetalRenderTarget> plain;
 
     explicit ScaledFoliageFixture(bool reversed = false) : reverse_z(reversed)
     {
@@ -524,6 +525,11 @@ struct ScaledFoliageFixture : Fixture
         REQUIRE(history.jitterPhaseCount()==ALMetalTemporalWorldHistory::recommendedJitterPhaseCount(InputWidth,InputHeight,OutputWidth,OutputHeight));
         if(frame_index) REQUIRE(pixels.previous_valid==opaque.size()+forward.size());
         std::copy(pixels.jitter.begin(),pixels.jitter.end(),w.gbuffer.temporal_jitter_pixels);
+        if (observe_native_output && !plain)
+        {
+            plain = renderer->prepareTemporalTarget(OutputWidth, OutputHeight, false, &error);
+            REQUIRE(plain);
+        }
         REQUIRE(renderer->beginMainFrameBatch(frame_index+1,"Production stationary foliage Temporal",&error));
         auto color_target=color(w,*hdr,pixels.jitter);
         ALMetalWorldTemporalMotionScene motion_scene;
@@ -550,7 +556,9 @@ struct ScaledFoliageFixture : Fixture
         ALMetalTemporalScalerFrame frame;frame.depth_reversed=reverse_z;frame.reset=history.resetRequired();
         frame.jitter_x=pixels.jitter[0];frame.jitter_y=pixels.jitter[1];ALMetalTemporalScaler::Ticket ticket=0;
         REQUIRE(renderer->encodeTemporalUpscale(*scaler,descriptor,*color_target->colorTexture(0),*motion_target,*raw,frame,ticket,&error)); INFO(error);
-        REQUIRE(renderer->resolveTemporalColor(*color_target,*raw,*resolved,&error,pixels.jitter.data())); INFO(error);
+        REQUIRE(renderer->resolveTemporalColor(*color_target,*raw,*resolved,&error,pixels.jitter.data(),0.f,scaler.get(),motion_target.get())); INFO(error);
+        if (plain)
+            REQUIRE(renderer->resolveTemporalColor(*color_target,*raw,*plain,&error,pixels.jitter.data()));
         REQUIRE(renderer->commitCommandBatch(&error)); INFO(error);
         REQUIRE(scaler->submitted(ticket,&error));REQUIRE(history.commit(frame_index+1,&error));
         pixels.resets=history.stats().resets;
@@ -562,6 +570,7 @@ struct ScaledFoliageFixture : Fixture
         if(observe_native_output)
         {
             REQUIRE(raw->colorTexture(0)->nativeHandle()!=resolved->colorTexture(0)->nativeHandle());
+            pixels.plain_output=readColors(*plain->colorTexture(0),*device,error);
             pixels.native_output=readColors(*raw->colorTexture(0),*device,error);
         }
         pixels.depth.resize(InputWidth*InputHeight);pixels.motion_depth.resize(InputWidth*InputHeight);
@@ -1201,6 +1210,63 @@ TEST_CASE("Temporal67 PBR MASK palm separates background depth from material cov
 
 namespace
 {
+// Reference implementation for the stationary resolve. Use the actual
+// jittered texels and native RGB from each separate MetalFX stream. Keep
+// their unmodified readbacks for exact API parity and the raw measurements.
+struct LinearSampleReference
+{
+    std::vector<Color> history = std::vector<Color>(OutputWidth * OutputHeight);
+    std::vector<Color> apply(const FramePixels& frame, const std::vector<Color>& native, bool reset)
+    {
+        std::vector<Color> image = native;
+        const int w = int(frame.input_width), h = int(frame.input_height);
+        const auto address = [=](int x, int y) {
+            return std::clamp(x,0,w-1) + w * std::clamp(y,0,h-1);
+        };
+        for (int y = 0; y < int(OutputHeight); ++y)
+            for (int x = 0; x < int(OutputWidth); ++x)
+            {
+                const auto p = y * OutputWidth + x;
+                auto& state = history[p];
+                const double u = (x + .5) * w / OutputWidth + frame.jitter[0];
+                const double v = (y + .5) * h / OutputHeight + frame.jitter[1];
+                bool reject = reset;
+                for (int j = 0; j < 2; ++j)
+                    for (int i = 0; i < 2; ++i)
+                    {
+                        const int q = address(int(std::floor(u-.5))+i, int(std::floor(v-.5))+j);
+                        reject |= frame.reactive[q] != 0 || std::abs(float(frame.motion[q][0])) > 1./1024 ||
+                            std::abs(float(frame.motion[q][1])) > 1./1024;
+                    }
+                if (reject) { state = {}; continue; }
+                const int ix = std::clamp(int(std::floor(u)),0,w-1);
+                const int iy = std::clamp(int(std::floor(v)),0,h-1);
+                const auto& sample = frame.input[address(ix,iy)];
+                const double dx = u - ix - .5, dy = v - iy - .5;
+                const double weight = std::max(0., 1. - (dx*dx + dy*dy) / .09);
+                const double total = state[3] + weight;
+                const double t = std::min(1.,total);
+                const double blend = .875 * t * t * (3.-2.*t);
+                for (unsigned c = 0; c < 3; ++c)
+                {
+                    if (weight > 0.)
+                        state[c] = __fp16((state[c]*state[3] + sample[c]*weight) / total);
+                    float lo = native[p][c], hi = lo;
+                    for (auto neighbor : {p - (x>0), p + (x+1<int(OutputWidth)),
+                        p - (y>0 ? OutputWidth : 0u), p + (y+1<int(OutputHeight) ? OutputWidth : 0u)})
+                    {
+                        lo = std::min(lo,native[neighbor][c]);
+                        hi = std::max(hi,native[neighbor][c]);
+                    }
+                    const float limited = std::clamp(state[c],lo-2*(hi-lo),hi+2*(hi-lo));
+                    image[p][c] = __fp16(std::clamp((1.-blend)*native[p][c] + blend*limited,0.,65504.));
+                }
+                state[3] = __fp16(std::min(6.,total));
+            }
+        return image;
+    }
+};
+
 std::vector<Color> directPalmFrame(almetal_test::DirectTemporalFixture& direct,
     const FramePixels& current,unsigned index,std::string& error)
 {
@@ -1225,7 +1291,7 @@ std::vector<Color> directPalmFrame(almetal_test::DirectTemporalFixture& direct,
 }
 }
 
-TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alchemy resolve",
+TEST_CASE("Temporal67 PBR palm isolates native RGB and independently checks the stationary resolve",
           "[metal][temporal][foliage-native-isolation]")
 {
     @autoreleasepool
@@ -1240,7 +1306,11 @@ TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alch
             {InputWidth,InputHeight,OutputWidth,OutputHeight,true},f.error);
         REQUIRE(direct);INFO(f.error);
         constexpr unsigned Stages=3;
-        const std::array<const char*,Stages> names{"native","resolved","direct"};
+        const std::array<const char*,Stages> names{"native+CPU","resolved","direct+CPU"};
+        LinearSampleReference native_model, direct_model;
+        Stability raw_metrics;
+        std::array<std::vector<Color>,Phases> raw_final, raw_initial;
+        std::array<StopQuality,3> raw_stopped{};
         std::array<std::array<std::vector<Color>,Phases>,Stages> initial,stationary_final;
         if(!f.output_dir.empty())
         {
@@ -1253,6 +1323,7 @@ TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alch
         // reference, including all warm-up worlds from the initial reset.
         {
             FoliageFixture independent;independent.usePBRPalm(false);independent.observe_native_output=true;
+            LinearSampleReference native_control, direct_control;
             auto direct_reference=Direct::create((__bridge id<MTLDevice>)independent.device->nativeHandle(),
                 {InputWidth,InputHeight,OutputWidth,OutputHeight,true},independent.error);
             REQUIRE(direct_reference);INFO(independent.error);
@@ -1273,17 +1344,20 @@ TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alch
                 if(reference_frames)reference_frames<<i<<','<<i+1<<','<<current.phase<<','<<current.jitter[0]<<','<<current.jitter[1]<<','<<.05f<<','<<(i==0)<<','<<current.resets<<','<<current.previous_valid<<','<<InputWidth<<','<<InputHeight<<','<<OutputWidth<<','<<OutputHeight<<",0,1\n";
                 if(!f.output_dir.empty())
                 {std::ostringstream label;label<<"reference-world-"<<std::setw(3)<<std::setfill('0')<<i;dumpFrame(f.output_dir,label.str(),current);dumpRaw(f.output_dir/(label.str()+"-direct-output.rgba32f"),direct_output.data(),direct_output.size()*sizeof(Color));}
+                auto native_image = native_control.apply(current, current.native_output, i==0);
+                auto direct_image = direct_control.apply(current, direct_output, i==0);
                 if(i>=WarmFrames)
                 {
-                    stationary_final[0][current.phase]=std::move(current.native_output);
+                    raw_final[current.phase]=std::move(current.native_output);
+                    stationary_final[0][current.phase]=std::move(native_image);
                     stationary_final[1][current.phase]=std::move(current.output);
-                    stationary_final[2][current.phase]=std::move(direct_output);
+                    stationary_final[2][current.phase]=std::move(direct_image);
                 }
             }
         }
         std::array<Stability,Stages> metrics;
         std::array<std::array<StopQuality,3>,Stages> stopped;
-        FramePixels previous;std::vector<Color> previous_direct;
+        FramePixels previous;std::vector<Color> previous_direct, previous_native;
         std::ofstream frames;
         if(!f.output_dir.empty())
         {
@@ -1308,7 +1382,7 @@ TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alch
                 for(unsigned c=0;c<3;++c)
                 {
                     nonfinite+=!std::isfinite(current.native_output[p][c]) || !std::isfinite(current.output[p][c]);
-                    const double error=std::abs(current.output[p][c]-current.native_output[p][c]);
+                    const double error=std::abs(current.plain_output[p][c]-current.native_output[p][c]);
                     frame_rgb+=error!=0;frame_rgb_max=std::max(frame_rgb_max,error);
                     const double direct_error=std::abs(direct_output[p][c]-current.native_output[p][c]);
                     frame_direct_rgb+=direct_error!=0;frame_direct_rgb_max=std::max(frame_direct_rgb_max,direct_error);
@@ -1333,31 +1407,50 @@ TEST_CASE("Temporal67 failing PBR palm separates native reconstruction from Alch
             alpha_expected_max=std::max(alpha_expected_max,frame_expected_max);
             direct_rgb+=frame_direct_rgb;direct_alpha+=frame_direct_alpha;
             direct_rgb_max=std::max(direct_rgb_max,frame_direct_rgb_max);direct_alpha_max=std::max(direct_alpha_max,frame_direct_alpha_max);
+            auto native_image = native_model.apply(current, current.native_output, i==0);
+            auto direct_image = direct_model.apply(current, direct_output, i==0);
+            double reference_error = 0.;
+            for (std::size_t p=0; p<direct_image.size(); ++p)
+                for (unsigned c=0; c<3; ++c)
+                    reference_error += std::abs(direct_image[p][c] - current.output[p][c]);
+            CAPTURE(i);
+            CHECK(reference_error / (3*direct_image.size()) <= 1./1024.);
             if(i>=WarmFrames && i<WarmFrames+StableFrames)
             {
                 FramePixels raw_previous=previous,raw_current=current;
                 raw_previous.output=previous.native_output;raw_current.output=current.native_output;
+                measure(raw_metrics,raw_previous,raw_current,reference,truth,palm);
+                raw_previous.output=previous_native;raw_current.output=native_image;
                 measure(metrics[0],raw_previous,raw_current,reference,truth,palm);
                 measure(metrics[1],previous,current,reference,truth,palm);
-                raw_previous.output=previous_direct;raw_current.output=direct_output;
+                raw_previous.output=previous_direct;raw_current.output=direct_image;
                 measure(metrics[2],raw_previous,raw_current,reference,truth,palm);
                 if(i<WarmFrames+Phases)
-                {initial[0][current.phase]=current.native_output;initial[1][current.phase]=current.output;initial[2][current.phase]=direct_output;}
+                {
+                    raw_initial[current.phase]=current.native_output;
+                    initial[0][current.phase]=native_image;initial[1][current.phase]=current.output;
+                    initial[2][current.phase]=direct_image;
+                }
             }
             const unsigned first_stop=WarmFrames+StableFrames+MovingFrames;
             if(i==first_stop || i==first_stop+Phases-1 || i==total-1)
             {
                 const unsigned sample=i==total-1?2:i==first_stop?0:1;
-                stopped[0][sample]=stopQuality(reference,shifted_reference,initial[0][current.phase],stationary_final[0][current.phase],current.native_output,palm);
+                raw_stopped[sample]=stopQuality(reference,shifted_reference,raw_initial[current.phase],raw_final[current.phase],current.native_output,palm);
+                stopped[0][sample]=stopQuality(reference,shifted_reference,initial[0][current.phase],stationary_final[0][current.phase],native_image,palm);
                 stopped[1][sample]=stopQuality(reference,shifted_reference,initial[1][current.phase],stationary_final[1][current.phase],current.output,palm);
-                stopped[2][sample]=stopQuality(reference,shifted_reference,initial[2][current.phase],stationary_final[2][current.phase],direct_output,palm);
+                stopped[2][sample]=stopQuality(reference,shifted_reference,initial[2][current.phase],stationary_final[2][current.phase],direct_image,palm);
             }
             if(!f.output_dir.empty())
             {std::ostringstream label;label<<"world-"<<std::setw(3)<<std::setfill('0')<<i;dumpFrame(f.output_dir,label.str(),current);dumpRaw(f.output_dir/(label.str()+"-direct-output.rgba32f"),direct_output.data(),direct_output.size()*sizeof(Color));}
             if(frames)frames<<i<<','<<i+1<<','<<current.phase<<','<<current.jitter[0]<<','<<current.jitter[1]<<','<<shift<<','<<(i==0)<<','<<current.resets<<','<<current.previous_valid<<','<<InputWidth<<','<<InputHeight<<','<<OutputWidth<<','<<OutputHeight<<",0,1,"<<frame_rgb<<','<<frame_rgb_max<<','<<frame_alpha<<','<<frame_alpha_max<<','<<frame_expected_max<<','<<frame_direct_rgb<<','<<frame_direct_rgb_max<<','<<frame_direct_alpha<<','<<frame_direct_alpha_max<<'\n';
-            previous=std::move(current);previous_direct=std::move(direct_output);
+            previous=std::move(current);previous_direct=std::move(direct_image);
+            previous_native=std::move(native_image);
         }
-        std::cout<<std::setprecision(17)<<"PBR palm native/resolve worlds="<<total<<", rgb_differences="<<rgb_differences
+        std::cout << "PBR palm raw MetalFX edge change=" << raw_metrics.edge_band_change/raw_metrics.edge_band_pixels
+                  << " recall=" << raw_metrics.minimum_recall << " area=" << raw_metrics.minimum_area
+                  << " stop18=" << raw_stopped[1].phase_matched_error << '\n';
+        std::cout<<std::setprecision(17)<<"PBR palm native/plain resolve worlds="<<total<<", rgb_differences="<<rgb_differences
             <<", rgb_max_error="<<rgb_max<<", alpha_differences="<<alpha_differences<<", alpha_max_error="<<alpha_max
             <<", resolve_alpha_max_error="<<alpha_expected_max<<'\n';
         std::cout<<"PBR palm direct worlds="<<direct->submittedFrames()<<", resets="<<direct->resetFrames()
@@ -1553,7 +1646,7 @@ TEST_CASE("Perspective reverse-Z PBR palm exports shared Aurora and MetalFX qual
             PerspectivePalmFixture independent(true);independent.usePBRPalm(false);independent.observe_native_output=true;
             for(unsigned i=0;i<warm+stable;++i)
             {
-                auto current=independent.render(i,.05f);current.output=current.native_output;
+                auto current=independent.render(i,.05f);
                 REQUIRE(current.phase==i%phases);REQUIRE(current.resets==1);
                 if(!f.output_dir.empty())
                 {std::ostringstream label;label<<"reference-world-"<<std::setw(3)<<std::setfill('0')<<i;dumpFrame(f.output_dir,label.str(),current);}
@@ -1573,7 +1666,7 @@ TEST_CASE("Perspective reverse-Z PBR palm exports shared Aurora and MetalFX qual
         {
             const unsigned moving=i>=first_move?i-first_move+1:0;
             const float shift=.05f*float(std::min(moving,moving_frames))/float(moving_frames);
-            auto current=f.render(i,shift);current.output=current.native_output;REQUIRE(current.phase==i%phases);REQUIRE(current.resets==1);
+            auto current=f.render(i,shift);REQUIRE(current.phase==i%phases);REQUIRE(current.resets==1);
             REQUIRE(f.current_gbuffer->descriptor().width==Width);REQUIRE(f.current_gbuffer->descriptor().height==Height);
             REQUIRE(current.input.size()==Width*Height);REQUIRE(current.motion.size()==Width*Height);
             REQUIRE(current.motion_depth.size()==Width*Height);REQUIRE(current.reactive.size()==Width*Height);

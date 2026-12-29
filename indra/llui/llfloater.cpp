@@ -3780,9 +3780,22 @@ bool LLFloater::initFloaterXML(LLXMLNodePtr node, LLView *parent, const std::str
     {
         params.rect.left.set(0);
     }
-    if (ALViewerTheme::active() && gDirUtilp->getLanguage() == "en" && params.title.isProvided())
+    if (ALViewerTheme::active())
     {
-        params.title = ALViewerTheme::heading(params.title());
+        // Legacy tool palettes such as Build Tools put the toolbar in the
+        // space to the left of Classic's window controls. Studio uses that
+        // edge for its controls. Give the localized short title a full row
+        // and let the existing header stretch keep all content together.
+        if (params.legacy_header_height() > 0 && !params.can_drag_on_left() &&
+            params.show_title() && params.title().empty() && !params.short_title().empty())
+        {
+            params.legacy_header_height = 0;
+            params.title = params.short_title();
+        }
+        if (gDirUtilp->getLanguage() == "en" && params.title.isProvided())
+        {
+            params.title = ALViewerTheme::heading(params.title());
+        }
     }
     params.from_xui = true;
     applyXUILayout(params, parent, parent == gFloaterView ? gFloaterView->getSnapRect() : parent->getLocalRect());

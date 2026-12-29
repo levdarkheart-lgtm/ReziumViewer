@@ -491,6 +491,80 @@ TEST_CASE("almetal: frame capture defaults off and rejects unsafe or colliding o
 // On the validated Xcode26.6/macOS26 host, MTL_SHADER_VALIDATION must be UNSET:
 // native capture start fails with shader validation, but passes with no layers
 // and with MTL_DEBUG_LAYER=1 alone. Validate shaders separately, capture OFF.
+TEST_CASE("almetal: a scene-ready display records once without a benchmark",
+          "[.][almetal][owner-display-gpu]")
+{
+    if (!captureTestRequested()) SKIP("Explicit capture fixture opt-in required");
+    @autoreleasepool
+    {
+        using Capture = ALMetalFrameCapture;
+        Environment environment;
+        REQUIRE(environment.capture == std::optional<std::string>("1"));
+        REQUIRE(setenv(Capture::mode_environment, "display-ready", 1) == 0);
+        std::string error;
+        auto device = ALMetalDevice::create(&error);
+        REQUIRE(device);
+        MTLCaptureManager* manager = [MTLCaptureManager sharedCaptureManager];
+        REQUIRE([manager supportsDestination:MTLCaptureDestinationGPUTraceDocument]);
+        REQUIRE_FALSE(manager.isCapturing);
+        for (const bool conflict : {false, true})
+        {
+            Directory dir;
+            auto invalid = Capture::createIfRequested(*device, &error);
+            REQUIRE(invalid);
+            signalReady(dir);
+            if (conflict) ALMetalDevice::setCommandTimingEnabled(true);
+            else REQUIRE(chmod(dir.ready().c_str(), 0644) == 0);
+            CHECK_FALSE(invalid->advanceDisplayInterval(1, true, &error));
+            ALMetalDevice::setCommandTimingEnabled(false);
+            CHECK(invalid->stats().state == Capture::State::failed);
+            CHECK(invalid->stats().start_attempts == 0);
+            CHECK_FALSE(invalid->advanceDisplayInterval(2, true, &error));
+            CHECK_FALSE(fs::exists(dir.trace()));
+        }
+        Directory dir;
+        auto capture = Capture::createIfRequested(*device, &error);
+        REQUIRE(capture);
+        CHECK(capture->stats().trigger == Capture::Trigger::owner_display);
+        CHECK(capture->stats().ready_marker_required);
+        CHECK_FALSE(capture->beginDisplayInterval(1, &error));
+        for (unsigned frame = 2; frame <= 100; ++frame)
+            REQUIRE(capture->advanceDisplayInterval(frame, true, &error));
+        CHECK(capture->stats().state == Capture::State::waiting_for_ready);
+        signalReady(dir);
+        REQUIRE(capture->advanceDisplayInterval(101, false, &error));
+        REQUIRE_FALSE(manager.isCapturing);
+        REQUIRE(capture->advanceDisplayInterval(102, true, &error));
+        REQUIRE(manager.isCapturing);
+        CHECK(capture->stats().ready_marker_observed);
+        id<MTLDevice> native = (__bridge id<MTLDevice>)device->nativeHandle();
+        auto buffer = [native newBufferWithLength:4 options:MTLResourceStorageModeShared];
+        REQUIRE(buffer);
+        auto command = device->makeCommandBuffer("Owner display fill", &error);
+        REQUIRE(command);
+        auto encoder = [(__bridge id<MTLCommandBuffer>)command->nativeHandle() blitCommandEncoder];
+        REQUIRE(encoder);
+        [encoder fillBuffer:buffer range:NSMakeRange(0,4) value:0x53];
+        [encoder endEncoding];
+        REQUIRE(command->commit(&error));
+        REQUIRE(capture->advanceDisplayInterval(102, true, &error));
+        REQUIRE(capture->advanceDisplayInterval(103, false, &error));
+        CHECK(manager.isCapturing);
+        REQUIRE(capture->advanceDisplayInterval(104, true, &error));
+        REQUIRE_FALSE(manager.isCapturing);
+        REQUIRE(command->waitUntilCompleted(&error));
+        CHECK(*static_cast<const std::uint32_t*>(buffer.contents) == 0x53535353u);
+        CHECK(fs::exists(dir.trace()));
+        REQUIRE(capture->advanceDisplayInterval(105, true, &error));
+        CHECK(capture->stats().start_attempts == 1);
+        const auto output = records(dir);
+        REQUIRE(output.size() == 3);
+        CHECK([output.front()[@"status"] isEqualToString:@"waiting_for_ready"]);
+        CHECK([output.back()[@"quiet_trigger"] isEqualToString:@"owner_display"]);
+        CHECK([output.back()[@"status"] isEqualToString:@"stopped"]);
+    }
+}
+
 TEST_CASE("almetal: opted-in display interval captures a completed clear once",
           "[.][almetal][frame-capture-gpu]")
 {

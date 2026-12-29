@@ -751,7 +751,7 @@ struct WaterFixture : Fixture
             frame.depth_reversed = true; frame.reset = history.resetRequired();
             REQUIRE(renderer->encodeTemporalUpscale(*metalfx, {WW,WH,WOW,WOH}, *final->colorTexture(0),
                 *motion, *metalfx_raw, frame, metalfx_ticket, &error));
-            REQUIRE(renderer->resolveTemporalColor(*final, *metalfx_raw, *output, &error, pixels.jitter.data()));
+            REQUIRE(renderer->resolveTemporalColor(*final, *metalfx_raw, *output, &error, pixels.jitter.data(), 0.f, metalfx.get(), motion.get()));
         }
         else
         {

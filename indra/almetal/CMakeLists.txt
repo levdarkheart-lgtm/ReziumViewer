@@ -492,6 +492,7 @@ if(AL_BUILD_TESTS)
             tests/almetal_function_constants_test.mm
 
             tests/almetal_world_library_test.mm
+            tests/almetal_world_visibility_test.mm
             ${almetal_native_case_fragments}
 
     LIBRARIES almetal alrender llcommon llinventory
@@ -502,9 +503,6 @@ if(AL_BUILD_TESTS)
   set_source_files_properties(tests/almetal_shadow_small_capture_reference.inl
     PROPERTIES HEADER_FILE_ONLY TRUE)
   target_sources(almetal_tests PRIVATE tests/almetal_shadow_small_capture_reference.inl)
-  # This TU owns fixtures and included cases only; it has no direct file-tagged
-  # cases and must not create an empty per-file CTest entry.
-  target_sources(almetal_tests PRIVATE tests/almetal_world_visibility_test.mm)
   # External-input research fixtures are explicitly manual, never an empty default CTest suite.
   # Invoke the hidden .probe-accumulator-* tags with the four documented source/library inputs.
   target_sources(almetal_tests PRIVATE tests/almetal_probe_accumulator_test.mm)

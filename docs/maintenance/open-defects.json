@@ -3029,8 +3029,8 @@
     {
       "id": "PPD-610",
       "title": "Stationary Temporal foliage and grass detail crawls between frames",
-      "status": "investigating",
-      "next_action": "Preserve owner-reported substantial foliage improvement in69516 while correcting the separate glass integration defect PPD619. Keep all original quality failures and Native/Spatial/MetalFX/defaults; broader owner quality acceptance remains open."
+      "status": "ready_for_owner",
+      "next_action": "Review stationary thin foliage, moving subjects and settling in 70507 at 67% and 75%. Preserve the earlier Aurora findings and compare frame cost in the same scene."
     },
     {
       "id": "PPD-611",
@@ -3629,8 +3629,8 @@
     {
       "id": "PPD-800",
       "title": "Vendor HDR Spatial processing changes flat highlight colors",
-      "status": "investigating",
-      "next_action": "Identify vendor HDR reversible-tone precision and qualify a color-correct bounded linear-unit alternative or preconditioning. Preserve direct-vendor controls and actual errors; do not loosen the color oracle merely to pass or declare HDR impossible from this one vendor mode."
+      "status": "ready_for_owner",
+      "next_action": "Review bright uniform colors and fine edges in 70507 with Spatial and HDR enabled. Keep the vendor result separate from the corrected output."
     },
     {
       "id": "PPD-806",
@@ -3827,8 +3827,8 @@
     {
       "id": "PPD-847",
       "title": "HDR negative fixtures expect rejection of accepted native formats",
-      "status": "open",
-      "next_action": "In separately selected maintenance, reconcile the negative inputs with accepted HDR contracts while retaining positive HDR/lifetime coverage. No repair is selected in interpolation or the completed promotions."
+      "status": "ready_for_owner",
+      "next_action": "Review the [HDR test repair and results](work/active/issue-203-hdr.md). Keep the separate Spatial quality failure PPD-800 open."
     },
     {
       "id": "PPD-848",
@@ -4079,8 +4079,8 @@
     {
       "id": "PPD-900",
       "title": "Incomplete water transaction during the 70434 owner session",
-      "status": "open",
-      "next_action": "Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report."
+      "status": "ready_for_owner",
+      "next_action": "Preserve the successful cold arrival. Check a repeat Home round trip on 70515 when available and keep stream latency separate from the corrected world rejection."
     },
     {
       "id": "PPD-901",
@@ -4153,6 +4153,114 @@
       "title": "Timed-out CEF surface sends retain a frame and a destination right",
       "status": "ready_for_owner",
       "next_action": "Check local review 70492 in the original stationary scene over a long session with visible and hidden web media. Track helper and main footprints independently through Quit."
+    },
+    {
+      "id": "PPD-913",
+      "title": "Three world visibility cases lack a CTest entry",
+      "status": "ready_for_owner",
+      "next_action": "Review the [per-file registration and guard results](work/active/issue-203-hdr.md)."
+    },
+    {
+      "id": "PPD-914",
+      "title": "Interpolation pressure tests assume the first drawable was displayed",
+      "status": "ready_for_owner",
+      "next_action": "Review the measured positive reference and ordered presentation results. Retain the foreground requirement."
+    },
+    {
+      "id": "PPD-915",
+      "title": "Graphics preferences fixture cannot reach the HDR display checks",
+      "status": "ready_for_owner",
+      "next_action": "Review the graphics status fixture alongside the HDR output checks."
+    },
+    {
+      "id": "PPD-916",
+      "title": "Studio Build Tools toolbar covers the leading window controls",
+      "status": "ready_for_owner",
+      "next_action": "Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse."
+    },
+    {
+      "id": "PPD-917",
+      "title": "Sky packing test expects a retired Metal constant",
+      "status": "open",
+      "next_action": "In separate test work, verify the live pack limit, backing buffer extent, submitted count and Metal vector stride with positive and failing controls."
+    },
+    {
+      "id": "PPD-918",
+      "title": "Original and interpolated frames slow down facing dense shadow and mirror content",
+      "status": "investigating",
+      "next_action": "Compare equivalent mirror visibility and refresh activity. Isolate remaining shadow submission, main lighting and probe costs with all rendering and display deadlines unchanged."
+    },
+    {
+      "id": "PPD-919",
+      "title": "Decoded textures wait behind a large creation backlog after teleport",
+      "status": "ready_for_owner",
+      "next_action": "Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity."
+    },
+    {
+      "id": "PPD-920",
+      "title": "Shadow packet validation duplicates resource views and retains failed scratch",
+      "status": "ready_for_owner",
+      "next_action": "Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion."
+    },
+    {
+      "id": "PPD-921",
+      "title": "Teleport remains pending until the current region disconnects",
+      "status": "investigating",
+      "next_action": "Trace event polling, dispatch and simulator state. Compare a working trip. Preserve safe disconnect, attachment allowance, user cancellation and late valid handoffs."
+    },
+    {
+      "id": "PPD-922",
+      "title": "Studio teleport ring is displaced and progress is rarely visible",
+      "status": "ready_for_owner",
+      "next_action": "Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals."
+    },
+    {
+      "id": "PPD-923",
+      "title": "Deferred event poll message may outlive the sender object",
+      "status": "ready_for_owner",
+      "next_action": "Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic."
+    },
+    {
+      "id": "PPD-924",
+      "title": "One-frame display capture cannot arm on a deferred presentation path",
+      "status": "ready_for_owner",
+      "next_action": "Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm."
+    },
+    {
+      "id": "PPD-925",
+      "title": "Motion replay spends material work on unmasked opaque draws and ships spilling variants",
+      "status": "investigating",
+      "next_action": "Check the same world view on the candidate. Verify actual motion, legacy glass, pre-water fullbright and above-water probe spill rows with the same variant identities. Inspect water and animated disocclusion edges. Keep the near-depth and full coverage tests."
+    },
+    {
+      "id": "PPD-926",
+      "title": "Bounded screen-space reflection rays repeatedly evaluate known zero projection terms",
+      "status": "investigating",
+      "next_action": "Review 70537 reflection edges and movement in the owner scene. Compare slow and turned views with the same settings. Preserve serial and tile parity checks."
+    },
+    {
+      "id": "PPD-927",
+      "title": "Static shadow packet declarations acquire the registry lock for each validated buffer",
+      "status": "investigating",
+      "next_action": "Check live shadow submission costs with comparable probe activity. Preserve separate packet and scalar evidence."
+    },
+    {
+      "id": "PPD-928",
+      "title": "Overlapping shadow command buffers allocate one lookup node per recorded resource",
+      "status": "investigating",
+      "next_action": "Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks."
+    },
+    {
+      "id": "PPD-929",
+      "title": "Scheduled reflection faces serialize their last sun map with independent scene preparation",
+      "status": "ready_for_owner",
+      "next_action": "Owner review of reflection continuity and pacing on 70545 or its descendant. Preserve all admission and ordering gates."
+    },
+    {
+      "id": "PPD-930",
+      "title": "Repeated allocation-owner searches in source admission and retirement",
+      "status": "ready_for_owner",
+      "next_action": "Owner review of build 70547 or descendant on a dense scene. Preserve the separate PPD-857 fault case."
     }
   ]
 }

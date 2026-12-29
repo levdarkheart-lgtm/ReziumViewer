@@ -230,7 +230,7 @@ struct VisibilityFixture : Fixture
             frame.jitter_x=settings.jitter[0];frame.jitter_y=settings.jitter[1];ALMetalTemporalScaler::Ticket ticket=0;
             REQUIRE(renderer->beginCommandBatch("Perspective alpha actual Temporal output",&error));
             REQUIRE(renderer->encodeTemporalUpscale(*settings.temporal,descriptor,*color->colorTexture(0),*inputs,*raw,frame,ticket,&error));
-            INFO(error);REQUIRE(renderer->resolveTemporalColor(*color,*raw,*resolved,&error,settings.jitter.data()));
+            INFO(error);REQUIRE(renderer->resolveTemporalColor(*color,*raw,*resolved,&error,settings.jitter.data(),0.f,settings.temporal,inputs.get()));
             REQUIRE(renderer->commitCommandBatch(&error));REQUIRE(settings.temporal->submitted(ticket,&error));
             out.reconstructed=colors(*resolved->colorTexture(0));
         }

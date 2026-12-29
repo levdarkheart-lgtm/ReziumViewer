@@ -393,7 +393,11 @@ static void update_tp_display(bool minimized)
     F32 teleport_save_time = teleport_expiry_time();
     F32 teleport_elapsed = gTeleportDisplayTimer.getElapsedTimeF32();
     F32 teleport_percent = teleport_elapsed * (100.f / teleport_save_time);
-    if (gAgent.getTeleportState() != LLAgent::TELEPORT_START && teleport_percent > 100.f)
+    // A completed, cancelled or disconnected trip still needs one display
+    // update to hide the floater. Its old timer no longer owns a deadline.
+    const auto state = gAgent.getTeleportState();
+    if (state != LLAgent::TELEPORT_NONE && state != LLAgent::TELEPORT_START &&
+        teleport_percent > 100.f)
     {
         // Give up.  Don't keep the UI locked forever.
         LL_WARNS("Teleport") << "Giving up on teleport. elapsed time " << teleport_elapsed << " exceeds max time " << teleport_save_time << LL_ENDL;
@@ -433,7 +437,8 @@ static void update_tp_display(bool minimized)
             // of TeleportRequest to the source simulator
             gTeleportDisplayTimer.reset();
             const std::string& msg = LLAgent::sTeleportProgressMessages["requesting"];
-            LL_INFOS("Teleport") << "A teleport request has been sent, setting state to TELEPORT_REQUESTED" << LL_ENDL;
+            LL_INFOS("Teleport") << "A teleport request has been sent, setting state to TELEPORT_REQUESTED"
+                                << ", initial allowance=" << teleport_save_time << "s" << LL_ENDL;
             gAgent.setTeleportState(LLAgent::TELEPORT_REQUESTED);
             gAgent.setTeleportMessage(msg);
             if (!minimized)
@@ -478,6 +483,7 @@ static void update_tp_display(bool minimized)
             {
                 pProgFloater->setProgressCancelButtonVisible(false, LLTrans::getString("Cancel"));
                 pProgFloater->setProgressPercent(75.f);
+                pProgFloater->setProgressString(gAgent.getTeleportMessage());
             }
             break;
 
@@ -684,8 +690,9 @@ static void advance_metal_frame_capture(bool normal_display)
         }
         const auto before = capture->stats().state;
         std::string error;
+        const bool owner_display = capture->stats().trigger == ALMetalFrameCapture::Trigger::owner_display;
         if (!capture->advanceDisplayInterval(gFrameCount,
-                normal_display && world_ready && sMetalBenchmarkCompletedSuccessfully,
+                normal_display && world_ready && (owner_display || sMetalBenchmarkCompletedSuccessfully),
                 &error))
         {
             LL_WARNS("MetalCapture") << error << LL_ENDL;

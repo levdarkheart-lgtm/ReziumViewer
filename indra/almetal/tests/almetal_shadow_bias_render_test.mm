@@ -102,6 +102,7 @@ fragment I14GeometryPixel i14_geometry_fragment(I14GeometryVarying v [[stage_in]
     return { float4(v.eye,p.args.w), float4(normalize(v.normal),dot(facet,p.light.xyz)),
              p.flags.x ? 1.0-depth : depth };
 }
+constant bool i14_motion [[function_constant(31)]];
 static float i14_visibility(texture2d_array<float> maps,
     constant ALMetalWorldDirectionalShadowConstants& shadows,
     constant I14Parameters& p, float3 eye, float3 normal, float2 screen) {
@@ -112,9 +113,11 @@ static float i14_visibility(texture2d_array<float> maps,
     const float3 plane=cross(dx,dy);
     const float along=dot(plane,normal);
     if (along*along<0.25*dot(plane,plane)*dot(normal,normal)) { dx=0; dy=0; }
-    return p.flags.w
-        ? almetal_projector_shadow(maps,shadows,eye,normal,dx,dy,0u,screen)
-        : almetal_directional_shadow(maps,shadows,eye,normal,dx,dy,screen,p.light.xyz);
+    if (p.flags.w)
+        return almetal_projector_shadow(maps,shadows,eye,normal,dx,dy,0u,screen);
+    if (is_function_constant_defined(i14_motion) ? i14_motion : false)
+        return almetal_directional_shadow<true>(maps,shadows,eye,normal,dx,dy,screen,p.light.xyz);
+    return almetal_directional_shadow(maps,shadows,eye,normal,dx,dy,screen,p.light.xyz);
 }
 fragment float4 i14_plane_receiver(float4 at [[position]],
     texture2d_array<float> maps [[texture(0)]],
@@ -169,6 +172,7 @@ struct Fixture
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> plane_map, map, geometry, plane_receiver, sphere_receiver;
+    id<MTLRenderPipelineState> motion_receiver = nil;
     id<MTLRenderPipelineState> original_plane_receiver = nil, original_sphere_receiver = nil;
     id<MTLDepthStencilState> less, greater;
     explicit Fixture(bool with_original_reference = false)
@@ -219,7 +223,7 @@ struct Fixture
         greater=[device newDepthStencilStateWithDescriptor:depth]; REQUIRE(greater);
     }
     id<MTLRenderPipelineState> pipeline(const char* vertex,const char* fragment,
-        std::initializer_list<MTLPixelFormat> colors,bool depth)
+        std::initializer_list<MTLPixelFormat> colors,bool depth,bool motion=false)
     {
         auto native=(__bridge id<MTLLibrary>)library->nativeHandle();
         MTLRenderPipelineDescriptor* pd=[[MTLRenderPipelineDescriptor alloc] init];
@@ -227,6 +231,8 @@ struct Fixture
         // The real shadow helper references optional function constants. Match
         // the production loader even when no specialization values are selected.
         MTLFunctionConstantValues* values=[[MTLFunctionConstantValues alloc] init];
+        if (motion)
+            [values setConstantValue:&motion type:MTLDataTypeBool atIndex:31];
         NSError* specialization_error=nil;
         pd.fragmentFunction=[native newFunctionWithName:[NSString stringWithUTF8String:fragment]
             constantValues:values error:&specialization_error];
@@ -291,11 +297,13 @@ struct Fixture
         complete(command); return image;
     }
     std::vector<Pixel> receive(Parameters p,const ALMetalWorldDirectionalShadowConstants& shadows,
-        id<MTLTexture> maps,id<MTLTexture> positions=nil,id<MTLTexture> normals=nil,bool original=false)
+        id<MTLTexture> maps,id<MTLTexture> positions=nil,id<MTLTexture> normals=nil,bool original=false,bool motion=false)
     {
         auto output=texture(unsigned(p.args[1]),MTLPixelFormatRGBA32Float);
         auto command=[queue commandBuffer]; auto encoder=[command renderCommandEncoderWithDescriptor:pass(output)]; REQUIRE(encoder);
-        const auto program=positions ? (original ? original_sphere_receiver : sphere_receiver)
+        if (motion && !motion_receiver)
+            motion_receiver=pipeline("i14_fullscreen","i14_sphere_receiver",{MTLPixelFormatRGBA32Float},false,true);
+        const auto program=motion ? motion_receiver : positions ? (original ? original_sphere_receiver : sphere_receiver)
                                      : (original ? original_plane_receiver : plane_receiver);
         REQUIRE(program); [encoder setRenderPipelineState:program];
         [encoder setFragmentTexture:maps atIndex:0];
@@ -642,6 +650,11 @@ TEST_CASE("almetal: differing shadow footprints retain smooth receivers across c
                 const auto pixels=f.receive(p,shadows,geometry.maps,geometry.positions,geometry.normals);
                 const auto c=classify(pixels,true);
                 CAPTURE(reverse,contact,cascades,first_split,quality,c.dark_lit,c.lit,c.light_occluded,c.occluded);
+                // The compact loop used for legacy glass motion must match
+                // color even inside overlaps and when sampling raw PCSS depth.
+                const auto replay=f.receive(p,shadows,geometry.maps,geometry.positions,geometry.normals,false,true);
+                REQUIRE(replay.size()==pixels.size());
+                CHECK(std::memcmp(replay.data(),pixels.data(),pixels.size()*sizeof(Pixel))==0);
                 CHECK(c.nonfinite==0); CHECK(c.range==0); CHECK(c.lit>30000);
                 if (quality>=2) CHECK(c.dark_lit*200<c.lit);
                 else

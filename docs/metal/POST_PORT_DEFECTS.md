@@ -53,7 +53,7 @@ Their successful tests/measurements in retained histories do not claim installat
 on the usual branch. PPD-583 records that explicit tooling exclusion; accepted
 Maintenance69445/Scheduling69450 closures and all historical failures remain.
 
-<!-- next-defect-id: PPD-913 -->
+<!-- next-defect-id: PPD-931 -->
 
 ## PPD-001 — Projector preflight can block the entire world frame
 
@@ -3638,6 +3638,8 @@ Contracts include cylindrical/mirrored/creased normals, S/T seams, caps, zero-ar
 
 - 2026-11-18 owner69264 Home+club live retest source25faff/exe46fb9270 completes normalrequestQuit→Goodbye and PIDabsence (OSexitcodeunknown). No pipeline/almetalworld warningrows; all136matched main/probe shadowcensus rows have failed_views0/all8CPUstages0. This supports startup/preflight repair behavior through TP; no blanket hero/mirror visual/general closure or FPS attribution.
 
+
+- 2026-12-28 · The [70520 arrival](work/active/issue-207-frame.md) rejected one hero face at the shared PBR terrain failure line before post-deferred publication. A completed cube also published that second. No corresponding recurring face rejection during the later slow samples. The exact operand remains unknown.
 
 ## PPD-126 — Shutdown reports one remaining volume and LOD reference
 
@@ -15098,14 +15100,14 @@ or claim a runtime speedup from correcting conservative accounting alone.
 
 ## PPD-610 — Stationary Temporal foliage and grass detail crawls between frames
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Temporal image quality
 - Discovered: 2026-11-25
 - Original reference: Original Alchemy1eb44bb alpha-tested tree/grass/material color/depth coverage is the compatibility reference; Temporal jitter/reconstruction/history is new. Native and Spatial remain independent controls.
 - Evidence: [Temporal implementation and corrective investigation](research/metalfx-temporal-20261125.md). Owner Untitled.mov SHA6065598f44f2cbce37ae1693bb716ff4718402a38a4effb1cf075a4bde82da99 and failed69503 review are retained. Actual front-yard draw/face records identify PBR MASK palms/dense leaves and generic/PBR BLEND grass; static camera/poses, near-zero unjittered motion and broad rejection are directly observed.
-- Next action: Preserve owner-reported substantial foliage improvement in69516 while correcting the separate glass integration defect PPD619. Keep all original quality failures and Native/Spatial/MetalFX/defaults; broader owner quality acceptance remains open.
-- Verification: [Native prototype](research/aurora-native-temporal-20261126.md) matches all195,084,288retainedAuroraOFF RGB components across468main+414mature worlds. Frozen area.821401<.85 and18/36own-reference errors.015886/.012319>1/255 stillfail. Actualtarget native graph inclopaque preservation/adapters/displaydepth/glow costs10.926median/12.392p95ms; no viewerFPS claim. Correctness and port parity justify only an experimental owner review, not closure of the original live complaint. Earlier quality/cost populations remain in the [evaluation](research/aurora-reconstruction-evaluation-20261126.md).
+- Next action: Review stationary thin foliage, moving subjects and settling in 70507 at 67% and 75%. Preserve the earlier Aurora findings and compare frame cost in the same scene.
+- Verification: The [issue 204](work/active/issue-204-metal.md) MetalFX resolve passed the unchanged coverage, edge and settling limits on M1 Max. Minimum palm area rose from 0.71677 raw to 0.95976 resolved at 67%. The independent raw invocation remains identical to the vendor intermediate. Earlier measurements follow. [Native prototype](research/aurora-native-temporal-20261126.md) matches all195,084,288retainedAuroraOFF RGB components across468main+414mature worlds. Frozen area.821401<.85 and18/36own-reference errors.015886/.012319>1/255 stillfail. Actualtarget native graph inclopaque preservation/adapters/displaydepth/glow costs10.926median/12.392p95ms; no viewerFPS claim. Correctness and port parity justify only an experimental owner review, not closure of the original live complaint. Earlier quality/cost populations remain in the [evaluation](research/aurora-reconstruction-evaluation-20261126.md).
 - Owner verification: pending
 - Push approval: granted
 
@@ -15157,6 +15159,8 @@ or claim a runtime speedup from correcting conservative accounting alone.
 - 2026-11-26 cost/response decision: exact retained own-mature/Native/residue errors distinguish slowdetail recovery from persistenttrailing; originalquality bounds unchanged. SharedC targetinputs, optimizedGPUresident360warm/360sample bracket onM1Max passes validation separately. First3-world stage spans include prior-world WARwaits; one declared quiescent correction yields~11msOFF vs~4.14msMetalFX,controls stable. Source/API guard prevents unsupportednativeencoderinspection; supportedstagequeries observe FSR terminals withoutshaderchanges. Complete shader/conversion graph timed;208Bparametertransfer separatelybounded with64actualAPI samples. Worth only a separately scoped optional native67%OFFprototype to judge actualscene benefit at measuredpremium. No prototype implementation, production change, login,package orFPSclaim. Source/evidence publication authorized on evaluationbranch only.
 
 - 2026-11-26 native prototype authorized: isolated `codex/aurora-native-temporal-20261126` starts at318f0ac8b6. Owner requests optional67%AuroraOFF main-world implementation, nativeMetal only, preserving existinghistory/visibility/ownership fixes and defaults. Port/reference quality parity and transaction correctness precede packaging. Originalarea/settling failures remain; no live scene orFPSclaim.
+- 2026-12-28 · The [issue 203 Metal run](work/active/issue-203-hdr.md) retained the same 54 foliage quality failures across five cases before and after the HDR test changes.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) MetalFX resolve passed the unchanged coverage, edge and settling limits on M1 Max. Minimum palm area rose from 0.71677 raw to 0.95976 resolved at 67%. The independent raw invocation remains identical to the vendor intermediate.
 
 ## PPD-611 — Equivalent immutable material republication can invalidate Temporal poses
 
@@ -18210,6 +18214,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 - 2026-12-12: Owner completes full-frame performance in Xcode35892/replay36237 on the same saved capture. Direct inspection reads55.86ms shader total,100shader/76encoder rows, all45main draw weights, source call tree and registers; current controls showMaximum/Overlapping. Base shader14.37ms and probe helper69.74% are established. Earlier bounded85% waits did not prove that the full frame could never finish; no Apple-tool cause/fix or matched configuration comparison follows. Optional all-workload Draw Counters continues separately; Save stays disabled in two export paths. UI readings are retained locally and user session remains open. Missing attribution is superseded, historical failures retained; hot spill cells remain unknown. [Completed profile report](work/active/main-69883-profile-20261212.md).
 
 - 2026-12-12: Owner reports Draw Counters finished; direct UI inspection confirms populated GPU Commands rows with no pending progress label. All45 main lighting rows are retained; their three-decimal costs sum46.330% and agree with earlier weights. Four of33 PBR alpha draws hold8.849% of total shader allocation, about98.3% of that pipeline's rounded9.00%; exact alpha API/material joins remain missing. Hardware rows have zero-invocation/nonzero-ALU and other inconsistencies, so no exact aggregate counter budget is claimed. CSV/embedded Save stays disabled after valid names and alternate directories; scoped read-only backing-file search finds no completed payload to copy. Private readings/audits preserve useful results, original capture remains intact and owner session stays open.
+- 2026-12-28 · Xcode 27.3 on macOS 27.3.1 reached 85% again on the saved [70534 frame](work/active/issue-207-frame.md). The owner had completed a successful profile of this same frame between stalled attempts. Stop GPU workload returned to Replay, the restored session ended and the active helper exited. The successful readings were retained. No renderer change is attributed to the tooling stall.
 
 ## PPD-741 — Home HUD-report retry session crashes while binding a shadow pipeline
 
@@ -18303,6 +18308,7 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 ### History
 
 - 2026-12-02: Retain the confirmed saved-data Xcode crash separately before any proposed repair. A bounded primary release-note/forum search finds no exact acknowledged match or advertised fix. Offline embedded-data viewing is Apple-supported; its saved line-data warning is not evidence this workflow is unsupported. Fresh live retry succeeds with unchanged tool/OS/26.0source-recording library. No Feedback/raw trace upload, renderer fix or global profiler-reliability claim.
+- 2026-12-28 · Separate Xcode failure during live synthetic shader analysis, same M1 Max on macOS 27.3.1 and Xcode 27.3. Opening shader details during collection coincided with SIGSEGV in GTAGX2ShaderProfilerResult MCA binary lookup. The private IPS is distinct from the original saved import signature. Waiting in Summary until completion allowed the retry to display shader rows. [70536](work/active/issue-207-frame.md).
 
 ## PPD-745 — Viewer exits during scene-ready selected capture after ordinary CLI frame
 
@@ -19554,16 +19560,16 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 
 ## PPD-800 — Vendor HDR Spatial processing changes flat highlight colors
 
-- Status: investigating
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Issue61 Spatial HDR color fidelity
 - Discovered: 2026-12-07
 - Original reference: New explicit MetalFX HDR wrapper and direct-vendor control on physical Apple Silicon/macOS27.2.1; no production viewer is running this path yet.
 - Evidence: [Full compatibility contract](work/active/issue-61-hdr-feature-compatibility.md), private full-hdr-baseline-red.log and full-hdr-red-identity.json. Three Spatial cases pass, including wrapper/direct native HDR parity; flat-color preservation fails36,864 component assertions, e.g pure blue4 becomes3.8984375 instead of staying within the declared0.4% fidelity limit.; [follow-up issue88](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/88).
-- Next action: Identify vendor HDR reversible-tone precision and qualify a color-correct bounded linear-unit alternative or preconditioning. Preserve direct-vendor controls and actual errors; do not loosen the color oracle merely to pass or declare HDR impossible from this one vendor mode.
-- Verification: Actual GPU/API/Shader-validated numerical result, not a live viewer regression. The wrapper matches direct vendor output, so its parity alone is insufficient quality proof. Alternative processing has now been measured privately; fixed64 Linear lowers worst tested highlight loss to about0.65% but still fails the original criterion. Root integration is functional source, not a qualified viewer result.
+- Next action: Review bright uniform colors and fine edges in 70507 with Spatial and HDR enabled. Keep the vendor result separate from the corrected output.
+- Verification: The [issue 204](work/active/issue-204-metal.md) final linear presentation passes the original 0.4% or 0.004 RGB criterion. All 2,640 uncorrected misses remain visible in the raw measurement. Odd and even ramp controls pass. Earlier measurements follow. Actual GPU/API/Shader-validated numerical result, not a live viewer regression. The wrapper matches direct vendor output, so its parity alone is insufficient quality proof. Alternative processing has now been measured privately; fixed64 Linear lowers worst tested highlight loss to about0.65% but still fails the original criterion. Root integration is functional source, not a qualified viewer result.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
@@ -19575,7 +19581,8 @@ pointer, measured CPU-information error on the current M1 Max, or onboarding blo
 - 2026-12-07: Functional fixed64Linear path now executes in actual full-quality Home HDR. Separate encoded-domain analysis of retained outputs passes all50constant cases, with white encoded error.0025801 versus ordinary SDR Perceptual.0029297. This contextualizes but does not replace the unchanged failed physical-RGB target, establish JND/visual invisibility, close the record or grant push approval. Owner display/quality review remains pending.
 
 - 2026-12-07: Open follow-up issue88 preserves this unresolved scope after accepted HDR/terrain PR87 merge. No fix or successful corrective retest is claimed.
-
+- 2026-12-28 · The [issue 203 GPU run](work/active/issue-203-hdr.md) reproduced the strict flat-color failure on both the original and updated tests. All 2,640 failing comparisons matched. No tolerance changed.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) final linear presentation passes the original 0.4% or 0.004 RGB criterion. All 2,640 uncorrected misses remain visible in the raw measurement. Odd and even ramp controls pass.
 
 ## PPD-801 — EDR headroom changes leave retained display color in an old transform
 
@@ -20613,20 +20620,22 @@ The following811–824 histories are carried forward from published issue68/PR93
 
 ## PPD-847 — HDR negative fixtures expect rejection of accepted native formats
 
-- Status: open
+- Status: ready_for_owner
 - Confirmation: reproduced
 - Owner: Baseline native fixture maintenance
 - Discovered: 2026-12-15
 - Original reference: Issue127 source39dcd1c729 qualification reports four negative cases/eight assertions expecting RGBA16F rejection from glow combine, display sampling and presentation-reference capture.
 - Evidence: [Issue127 production qualification](work/active/issue-127-apple-gpu-arrays.md), preserved current/earlier raw test logs and source-identical main4198 owner/test files.
-- Next action: In separately selected maintenance, reconcile the negative inputs with accepted HDR contracts while retaining positive HDR/lifetime coverage. No repair is selected in interpolation or the completed promotions.
+- Next action: Review the [HDR test repair and results](work/active/issue-203-hdr.md). Keep the separate Spatial quality failure PPD-800 open.
 - Verification: Earlier almetal_tests binary SHA2563282b5eff8cbf459efa1a4f7f06b6068621911dbfd9d9b586d3e2fa8cb1e4b2a reproduces exactly the same four cases/eight failures with Metal API/GPU validation. Main explicitly permits these HDR formats; the failing capture uses a texture copy rather than promoted shader math. No assertions were relaxed.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
 - 2026-12-15: Preserved as independent baseline debt during issue127, before any future repair. Recorded locally after ordered production promotions; not included in the already dispatched Alpha18 source.
+- 2026-12-28 · The [issue 203](work/active/issue-203-hdr.md) baseline also reproduced a fifth obsolete rejection in the developer buffer test. Its supported RGBA16F output submitted a command, violating all three negative assertions. Check normalized visualization in linear storage and retain rejection without submission for unsupported outputs.
+- 2026-12-28 · Local 71320d7933 exercises actual output, cancellation and five invalid RG16F calls. All affected groups passed under API and GPU validation. The five faulty controls failed. No renderer behavior changed.
 
 ## PPD-848 — Self-contained function-constant rejection expectations fail on current host
 
@@ -21802,21 +21811,24 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 
 ## PPD-900 — Incomplete water transaction during the 70434 owner session
 
-- Status: open
-- Confirmation: reported
+- Status: ready_for_owner
+- Confirmation: reproduced
 - Owner: Native world water submission
 - Discovered: 2026-12-27
 - Original reference: Separate observation during the issue 200 viewer log watch. No matching owner report of a visible defect.
 - Evidence: [Issue 200](work/active/issue-200-studio.md). At 20:06:09 UTC the 70434 main-world post-deferred warning identifies first incomplete line 8590. The water validation branch has multiple predicates. Separate hero-probe retries preceded the message.
-- Next action: Identify the failed predicate and presentation outcome on recurrence. Keep this independent of the earlier grading report.
-- Verification: Log and source review only. No causal link to the appearance of the coat, the sky or grading.
+- Next action: Preserve the successful cold arrival. Check a repeat Home round trip on 70515 when available and keep stream latency separate from the corrected world rejection.
+- Verification: Owner reported no freeze on a cold 70515 visit. Across 136 water updates with pending textures, zero lacked a usable map. All 331 UI updates over arrival selected fresh world outputs. Warm revisit on this build remains outstanding.
 - Owner verification: pending
-- Push approval: not_granted
+- Push approval: granted
 
 ### History
 
 - 2026-12-27 · Recorded during private session review. No change to world readiness or water rendering.
 - 2026-12-27 · The 70469 owner log again shows the water branch at line 8590, including the 100th main-world warning at 22:50:24 UTC. No visible symptom or causal connection to chat confirmed.
+- 2026-12-28 · [Issue 206](work/active/issue-206-water.md) reproduced the owner-visible stall on 70511. The UI selected the old world 111 more times and a cleared backing 45 times before fresh output resumed after 9.63 seconds. Both main and reflection passes rejected the water surface.
+- 2026-12-28 · [Issue 206](work/active/issue-206-water.md) · 70515 at 7346a0131c separates water requests from maps published at field update. Metal pixel comparison, cancellation and lease readback passed. No shader or quality setting changes. Cold owner retest pending. PPD-917 records an independent sky test failure.
+- 2026-12-28 · The [70515 live test](work/active/issue-206-water.md) exercised the repair under actual upload pressure. Owner reported no freeze. A later direction-dependent FPS difference occurred with no water rejection and empty sampled texture queues. No per-asset latency attribution.
 
 ## PPD-901 — AgX white point offers inactive values and rounds its own default
 
@@ -22038,3 +22050,343 @@ reported name flicker repaired by PPD851, not a new positional-smoothing claim.
 - 2026-12-28 · Owner quit at 08:51. Log retained through stopped with the final file verified. The main process stayed within 17.95–19.47 GB in 2,848 measurements. No active replacement host appeared in 390 subsequent child censuses. PPD remains open for production repair.
 - 2026-12-28 · Local 70492 keeps accelerated paint enabled and releases both returned rights on failed delivery. The original eight-second stall left 68 frame-sized objects after resumption. The repair left one. See issue 201 notes for the longer controlled run, negative controls and separate PPD-847 GPU failures. Owner verification remains open.
 - 2026-12-28 · The owner authorized pushing and merging the combined 70492 code and starting the public alpha workflow. Keep real-session verification open. See the [integration notes](work/active/issue-201-memory.md).
+
+## PPD-913 — Three world visibility cases lack a CTest entry
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: almetal test registration
+- Discovered: 2026-12-28
+- Original reference: Full GPU regression for [issue 203](work/active/issue-203-hdr.md), related to PPD-479.
+- Evidence: The [baseline run](work/active/issue-203-hdr.md) of almetal_tests/stray_cases found three direct almetal_world_visibility_test.mm cases. The binary passed 617 assertions but the guard requires no unowned cases. The CMake comment predates the direct cases.
+- Next action: Review the [per-file registration and guard results](work/active/issue-203-hdr.md).
+- Verification: Local 71320d7933 passed 617 assertions across all three direct cases. The original included fragment groups and the empty stray guard passed.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from the unchanged executable before the registration repair.
+- 2026-12-28 · The source file now appears in the normal test list. No case filter changed.
+
+## PPD-914 — Interpolation pressure tests assume the first drawable was displayed
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Standalone Metal surface tests
+- Discovered: 2026-12-28
+- Original reference: Standalone pressure test in issue 67 and the foreground run in issue 203. The user requested investigation of the three remaining results on 28 December.
+- Evidence: [Metal suite follow-up](work/active/issue-204-metal.md). Three visible-window sections fail the positive reference timestamp before interpolation starts. The ordinary FPS fixture uses a separate mapping frame.
+- Next action: Review the measured positive reference and ordered presentation results. Retain the foreground requirement.
+- Verification: A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. Seven cases initially skipped while locked. With verified layer mapping, all 19 cases passed three consecutive foreground runs with no skips.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from the [issue 203 foreground result](work/active/issue-203-hdr.md) before changing this fixture. A locked screen cannot establish presentation.
+- 2026-12-28 · A foreground [issue 204](work/active/issue-204-metal.md) relink passed both original failures. Seven cases initially skipped while locked. With verified layer mapping, all 19 cases passed three consecutive foreground runs with no skips.
+- 2026-12-28 · The second drawable also returned native time zero on an unlocked window. Require a positive mapping callback within three seconds and a separate, strictly later positive reference in one attempt. Both files passed three times with API and shader validation. See [issue 204](work/active/issue-204-metal.md).
+
+## PPD-915 — Graphics preferences fixture cannot reach the HDR display checks
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Graphics preferences CPU fixture
+- Discovered: 2026-12-28
+- Original reference: The viewer has read probe copy status in its advanced graphics draw method since 1bec8acc3d. The isolated test has no corresponding input.
+- Evidence: [Issue 204 validation](work/active/issue-204-metal.md). The generator emits identical C++ on main 55b890b790 and f7e4bcbcbf. Both fail at the ALProbeMips namespace alias before any display checks run.
+- Next action: Review the graphics status fixture alongside the HDR output checks.
+- Verification: The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from supplemental CPU validation. The graphics settings and packaging checks passed before the compile failure.
+- 2026-12-28 · The [issue 204](work/active/issue-204-metal.md) fixture now supplies controlled probe status to the unmodified production draw method. Graphics packaging and all 1,388 ASan and UBSan checks passed.
+
+## PPD-916 — Studio Build Tools toolbar covers the leading window controls
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio floater layout
+- Discovered: 2026-12-28
+- Original reference: Owner screenshot of the Build Tools edit mode at 17:22 UTC. Classic places the frame controls on the right.
+- Evidence: [Issue 205](work/active/issue-205-build-tools.md). The Focus button covers parts of the leading window controls. The original XML claims 18 points of header space above the content, despite starting the toolbar just four points below its own top.
+- Next action: Review Edit mode in the local viewer in Graphite and Midnight. Confirm the title, toolbar, window buttons and restored palette after collapse.
+- Verification: The previous layout reproduces Focus overlapping Close at four scales in both Studio palettes. The fixed appearance, overlay and Studio resource checks passed. A separate local layout probe passed all 36 language and skin pairs. In-world appearance remains unverified.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from the owner crop before editing the UI. The older root-only window probe omitted toolbar children.
+- 2026-12-28 · 373a4292cb reserves a 25-point title row for Studio palettes with only a short title. Focus starts at 29 points from the top in Studio, and at the original 11 points in Classic. See [the layout and regression checks](work/active/issue-205-build-tools.md).
+
+## PPD-917 — Sky packing test expects a retired Metal constant
+
+- Status: open
+- Confirmation: reproduced
+- Owner: Sky layer contract tests
+- Discovered: 2026-12-28
+- Original reference: Broader CPU checks during [Issue 206](work/active/issue-206-water.md) on 70514.
+- Evidence: The sky array test in indra/alrender/tests/alskylayers_test.cpp at lines 301 and 305 expects SKY_MAX_METEORS. See the [Issue 206 results](work/active/issue-206-water.md). The Metal source has only SKY_METEOR_VECTORS since 24de2b2e99 removed the unused constant during PPD-548. The mismatch is present at origin/main 55b890b790.
+- Next action: In separate test work, verify the live pack limit, backing buffer extent, submitted count and Metal vector stride with positive and failing controls.
+- Verification: The test reports one of two expected constants. The shader takes a pointer and a runtime count. No assertion, threshold or shader was changed for the water repair.
+- Owner verification: pending
+- Push approval: not_granted
+
+### History
+
+- 2026-12-28 · Reproduced on 70514 and 70515 while testing the water fix. This check is independent of normal map selection. Preserve the existing failure until the replacement verifies the active contract.
+
+## PPD-918 — Original and interpolated frames slow down facing dense shadow and mirror content
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Native scene submission and presentation
+- Discovered: 2026-12-28
+- Original reference: Owner reported 10 to 12 FPS facing one direction on 70515.
+- Evidence: [Issue 207](work/active/issue-207-frame.md) and [two steady directions](work/active/issue-206-water.md). The slow direction averaged 9.55 original FPS versus 12.98 at the same location.
+- Next action: Compare equivalent mirror visibility and refresh activity. Isolate remaining shadow submission, main lighting and probe costs with all rendering and display deadlines unchanged.
+- Verification: Owner held two views with 315 and 338 fresh outputs. Main shadow owner medians were 30.86 and 14.35 ms of CPU time. Counts and overlapping command spans alone cannot establish GPU costs.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from the owner comparison before implementation. This is separate from the teleport freeze.
+- 2026-12-28 · The slow held direction had 684,442 capacity evictions across 300 frame IDs. The second trace included active hero faces and 29.58 ms of combined sky and lighting GPU work per main encoder. [70520](work/active/issue-207-frame.md) addresses repeated material and shadow work, light bounds and unusable display copies. Preserve the interrupted recording and recovered retry separately. The final focused checks passed after the fixture correction. No matched post-change FPS measurement yet.
+- 2026-12-28 · Owner returned with 70520. Slow direction and turned snapshot means were 11.07 and 13.15 original FPS. Main post encoder starts were a median 95.09 ms apart with a hero face in the interval versus 66.07 without. Sun shadow generation occurred on 2,208 of 4,109 sampled main stacks. Correlated work and partial intervals prevent causal subtraction. Slowdown persists.
+- 2026-12-28 · The 70534 owner profile separates 385 main draws. Bounded screen-space reflections lead at 18.68% of reported profile samples. Point lights have 10.42%, unshadowed projectors 6.09% and two shadowed projectors 4.76%. This frame includes regular probe work and no hero invocation. Motion has 11.89% across the encoder. See [measurements and limitations](work/active/issue-207-frame.md).
+- 2026-12-28 · Held views on [70537](work/active/issue-207-frame.md) averaged 11.93 original and 16.83 displayed vs 12.73 and 20.13 turned, four one-second snapshots per direction. Excluded post-test movement. Main admission waits stayed flat. History-only intervals appear in both views. The slowdown remains open.
+- 2026-12-28 · The [70537 trace](work/active/issue-207-frame.md) has 34 complete intervals with 84.60 ms median spacing, 54.72 ms median viewer GPU activity, 29.36 ms shadow CPU encoding and no hero face. A slow interval does not require a mirror refresh. Tracked packet declaration overhead in PPD-927. Live 70541 comparison pending.
+- 2026-12-28 · [70541 held views](work/active/issue-207-frame.md) averaged 12.15 original and 17.21 displayed FPS in the slow direction, 13.96 and 22.91 turned. Main admission waits stayed flat. The mirror loop advanced much more often than on 70537. No controlled speedup established.
+- 2026-12-28 · In the [70541 trace](work/active/issue-207-frame.md), 19 of 22 main post intervals with hero encoders exceeded 98 ms. None of six without did. Median spacing 106.82 vs 82.77 ms. See PPD-928 for the overlapping CPU work.
+- 2026-12-28 · The [70543 slow view](work/active/issue-207-frame.md) averaged 13.64 original and 20.14 displayed FPS over four snapshots. Much less mirror activity than 70541. Hold admission waits stayed flat. No speedup claim.
+- 2026-12-28 · Both [70543 follow-up intervals](work/active/issue-207-frame.md) had slow frames without hero updates. Ordinary face sun shadows account for much of the main-thread difference. See PPD-929.
+- 2026-12-28 · The [70545 route](work/active/issue-207-frame.md) showed lower probe owner time in approximate workload pairs. Ordinary-log means were lower for both views on 70545 with different mirror activation. Keep PPD-918 open. See PPD-929 and PPD-930.
+- 2026-12-29 · [70547](work/active/issue-207-frame.md) verified both views twice. Ordinary entrance 13.93 original / 23.62 displayed, reverse 14.07 / 23.57 FPS across five and four snapshots. Capture work on large ordinary faces still dominates long intervals. No uniform FPS gain established.
+
+## PPD-919 — Decoded textures wait behind a large creation backlog after teleport
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Texture scheduling and publication
+- Discovered: 2026-12-28
+- Original reference: Owner requested investigation into late world textures after completing the 70515 cold visit.
+- Evidence: [Issue 207](work/active/issue-207-frame.md) and [arrival timeline](work/active/issue-206-water.md). All 32 native upload slots were occupied and a sample showed 3,537 pending creations.
+- Next action: Repeat the cold arrival on 70520 with the normal profile. Compare fetching, queued and promoted updates, ordinary queue progress, native admission and continuity.
+- Verification: The normal pair waited for 136 field updates. No water rejection. Individual request stage timings remain unknown.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Recorded before intervention. This queue drained. It was empty at the later camera comparison samples.
+- 2026-12-28 · [70520](work/active/issue-207-frame.md) gives decoded water inputs bounded service behind the current head. The queue under synthetic contention drained. The focused native and CPU checks passed. Compare stage counts and actual readiness on the next cold trip. This does not resolve network failures.
+- 2026-12-28 · 70520 and 70524 recorded 38 and 58 pending field updates with no missing usable map. Each recorded one queued promotion. The later camera samples had an empty creation queue. Workload and network differences preclude causal comparison.
+
+## PPD-920 — Shadow packet validation duplicates resource views and retains failed scratch
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Native shadow preparation and resource lifetime
+- Discovered: 2026-12-28
+- Original reference: Owner follow-up on sustained low frame rate in PPD-918. See also PPD-435.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). 70520 CPU samples in prepareDirect include resource-view copy, assignment and destruction. Both shadow paths copy the pooled validated views into the chosen slot. A late validation error returns with earlier views still in the pool.
+- Next action: Prove alias counts on success and rejection. Transfer validated ownership exactly once, release temporary aliases on unwind, preserve slot leases and command completion.
+- Verification: Native regression, scalar versus packet draws, cancellation and repeated slot reuse passed on M1 Max.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from the owner-authorized 70520 recording and matching source before repair. This is bounded duplicate work and delayed release. No evidence of unbounded growth or that this alone explains the frame interval.
+- 2026-12-28 · [Shadow ownership](work/active/issue-207-frame.md) ff51d46913 transfers validated views by swap and clears retired or rejected views. Six failures on the old owner, five consecutive green runs after the repair. No quality, admission or timing changes.
+
+## PPD-921 — Teleport remains pending until the current region disconnects
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Simulator handoff and viewer teleport state
+- Discovered: 2026-12-28
+- Original reference: Owner reported a freeze on outbound teleport in preview 70520.
+- Evidence: [Issue 208](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/208). The 20:43:46 UTC request reached REQUESTED. World submissions continued. No logged destination circuit or arrival preceded current region removal at 20:44:38. A 51.37 second warning used the base 15 second allowance after disconnect.
+- Next action: Trace event polling, dispatch and simulator state. Compare a working trip. Preserve safe disconnect, attachment allowance, user cancellation and late valid handoffs.
+- Verification: Log verified through normal Quit. No server attribution or verified fix.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · The matching event poll POST timed out at 30 second intervals. Source treats sufficiently long idle timeouts as reissue. The active timeout also depends on avatar attachments. No timeout or circuit change inferred from these lines alone.
+- 2026-12-28 · [Handoff evidence](work/active/issue-208-handoff.md) shows a validated source progress message before disconnect. 71c598abc0 retires stale state and adds stage observations. No attribution of the missing destination signal or change to simulator policy.
+
+## PPD-922 — Studio teleport ring is displaced and progress is rarely visible
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Studio progress view and presentation
+- Discovered: 2026-12-28
+- Original reference: Owner screenshot and report from preview 70520 during the PPD-921 trip.
+- Evidence: [Studio travel](work/active/issue-200-teleport.md). The progress arc overlaps the bottom left of the capsule and misses the navigation glyph. The owner rarely sees the progress view on ordinary trips.
+- Next action: Trace visibility across fast, local, delayed, cancelled and failed trips. Center the indicator and preserve the Studio design, Classic, authorization and fast arrivals.
+- Verification: Alignment visible in owner evidence. Missing-display cause remains open.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered separately from network and simulator behavior before repair. No synthetic minimum delay requested.
+- 2026-12-28 · [Studio travel](work/active/issue-200-teleport.md) 6fe8a2e5f6 aligns the ring in scaled UI coordinates and restores active updates. 71c598abc0 supplies arrival text. Real fast, local and delayed behavior still needs review.
+
+## PPD-923 — Deferred event poll message may outlive the sender object
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Event poll main-loop dispatch
+- Discovered: 2026-12-28
+- Original reference: Read-only review of the handoff evidence in [Issue 208](https://github.com/levdarkheart-lgtm/ReziumViewer/issues/208).
+- Evidence: [Handoff evidence](work/active/issue-208-handoff.md). LLEventPollImpl::eventPollCoro posts a main-loop closure capturing raw this. Destroying the region can stop the poll before dispatch. The closure deep copies the body but reads sender state through the former owner.
+- Next action: Preserve valid message delivery, sender identity and shutdown safety. Exercise deferred delivery after poll retirement and disconnect without real network traffic.
+- Verification: Source-only risk. No evidence that this caused the PPD-921 handoff failure.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered separately before implementation. The observed trip reached simulator progress. A missing final handoff remains a distinct question.
+- 2026-12-28 · [Handoff evidence](work/active/issue-208-handoff.md) 71c598abc0 retains the original sender in queued work and avoids dispatch into a disconnected viewer. The focused deferred-delivery and teardown checks pass.
+
+## PPD-924 — One-frame display capture cannot arm on a deferred presentation path
+
+- Status: ready_for_owner
+- Confirmation: reproduced
+- Owner: Metal diagnostic capture
+- Discovered: 2026-12-28
+- Original reference: Owner-authorized 70524 display interval in the PPD-918 scene.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). The benchmark-dependent controller remained waiting for disarm through Quit. The working viewer submitted fresh content for queued presentation. The strict benchmark requires a direct drawable submission during that same display invocation.
+- Next action: Keep exact benchmark and selected-pass semantics. Support a bounded, deliberate scene-ready display trigger outside the benchmark, verify fresh device commands, safe marker handling, cancellation and no rearm.
+- Verification: No frame from 70524. Timing stream survived.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered after one authorized session ended cleanly without a start attempt. The shutter must remain closed until the owner is ready. Keep capture off on ordinary launches.
+- 2026-12-28 · [Display cue](INSTRUMENTATION.md) cc587ba77a requires an explicit mode, private directory and valid ready file. A synthetic GPU fixture recorded exactly one interval without a benchmark. Ordinary display and selected-pass rules are unchanged.
+- 2026-12-28 · 70534 recorded one deliberate interval between displays 725 and 726, with one attempt, one frame in package metadata and completed Xcode replay on the same M1 Max. No change to benchmark rules.
+
+## PPD-925 — Motion replay spends material work on unmasked opaque draws and ships spilling variants
+
+- Status: investigating
+- Confirmation: reproduced
+- Owner: Metal motion and material shaders
+- Discovered: 2026-12-28
+- Original reference: Owner inspection of the completed 70534 profile in the PPD-918 scene.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). Xcode reports 32 bytes spilled on each of the generic and legacy motion fragments. 915 of 1,565 indexed motion draws are unmasked opaque surfaces drawn through the general path. This includes diffuse binds, alpha sampling code and the forward blend resolver. The motion encoder has 44,226,944 reported fragment invocations. Spill traffic and the cost of each branch are not isolated.
+- Next action: Check the same world view on the candidate. Verify actual motion, legacy glass, pre-water fullbright and above-water probe spill rows with the same variant identities. Inspect water and animated disocclusion edges. Keep the near-depth and full coverage tests.
+- Verification: Owner profile and saved command constants agree. PPD-343 still applies to missing values.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from actual captured shader variants and buffer offsets before renderer changes. The #180 winner-only proposal fails the near-equal depth requirement and is excluded here.
+- 2026-12-28 · Source f6a9561859 moves solid geometry to material-independent motion. A balanced constant-index texture selection replaces dynamic indexing in remaining coverage and shared color helpers. Synthetic profile shows 34 registers and 0 spilled bytes for solid and 79 and 0 for general versus 82 and 32 previously. All three added tests passed 647 assertions with validation. The viewer variants and the other three positive shader rows still require a matching frame.
+- 2026-12-28 · Measured the remaining variants with generated inputs. Fullbright already has zero spill after f6a9561859. Source 0e3d876666 specializes only absent reflection sources on probe water and uses one shadow filter body with fused overlap accumulation for legacy motion. Xcode reports 0 spilled bytes on all three selected fragments. Rejected several other zero-spill candidates on byte mismatches. [Controls, negative results and scope](work/active/issue-207-frame.md). New matched world profile and owner check pending.
+
+## PPD-926 — Bounded screen-space reflection rays repeatedly evaluate known zero projection terms
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal main lighting and history projection
+- Discovered: 2026-12-28
+- Original reference: The completed 70534 profile for PPD-918. The bounded producer took the largest individual shader share at 18.68%.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). The bound history already certifies independent axial depth and homogeneous W. The captured projection additionally has zero XY cross terms, offsets and translations. The general arithmetic executes inside both search loops.
+- Next action: Review 70537 reflection edges and movement in the owner scene. Compare slow and turned views with the same settings. Preserve serial and tile parity checks.
+- Verification: Private M1 Max screening on 2592 × 1626 frozen inputs compares the same bounded pass before, during and after a candidate. The centered variant matched both HDR outputs. A variant including projection offsets in the reduced expression changed 506 pixels on one input and is excluded.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered after private experiments and before viewer changes. This is separate from changing the ray pattern or resolution.
+- 2026-12-28 · The [centered projection candidate](work/active/issue-207-frame.md) in c3f43e2144 passed exact rendered checks on 31 ordered states with the captured input families, including three shifted projections using the existing pipeline. The selected renderer test proved actual pipeline selection, restoration and parity with serial lighting. Medians were lower in both private command comparisons. No whole-frame performance conclusion.
+
+## PPD-927 — Static shadow packet declarations acquire the registry lock for each validated buffer
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal shadow packets and resource plan
+- Discovered: 2026-12-28
+- Original reference: Owner follow-up on PPD-918 after the 70537 held views.
+- Evidence: [Issue 207](work/active/issue-207-frame.md). In the 70537 trace, worker samples in executeDirect include Command::use and a neighboring declaration path frequently returns from the registry lock. Both packet modes walk already contiguous validated views with separate registry acquisition for every element. Thousands of distinct position and index buffers in captured shadow passes limit the benefit of a last-used cache.
+- Next action: Check live shadow submission costs with comparable probe activity. Preserve separate packet and scalar evidence.
+- Verification: Production-plan grouped reads passed 32 assertions and a standalone harness covered 273 allocation failures. The [isolated comparison](work/active/issue-207-frame.md) favored grouping in 12 of 12 pairs with one and four workers. No live speedup established.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from source and the 70537 Metal System Trace before the resource-plan change. Distinct from PPD-920, which removes temporary alias copies.
+- 2026-12-28 · Source e43df74320 bounds packet declaration groups to 32 entries. Original per-view checks, prefix ownership, retirement and failure handling remain in force. The earlier supporting trace did not isolate lock wait time.
+- 2026-12-28 · The [70541 trace](work/active/issue-207-frame.md) shows the grouped path in executeDirect. Scalar read and vertex use, validation and native draws still account for substantial worker activity. The recording cannot separate lock wait time from executing code. See PPD-928.
+
+## PPD-928 — Overlapping shadow command buffers allocate one lookup node per recorded resource
+
+- Status: investigating
+- Confirmation: source_confirmed
+- Owner: Metal resource plan
+- Discovered: 2026-12-28
+- Original reference: Owner slow-view follow-up to PPD-918 and PPD-927. Prior [issue 139](work/active/issue-139-shadow-cpu.md) improved serial use and explicitly excluded overlap-heavy commands from its timing evidence.
+- Evidence: [70541 trace](work/active/issue-207-frame.md). Worker stacks include allocation in the hash insertion path and reconstruction of the command index during useCached. The first overlap can allocate a node for every recorded use under the registry mutex. Later distinct resources extend that map until retirement.
+- Next action: Compare live use costs during matched active mirror updates. Keep the four-worker retry and retirement checks.
+- Verification: [Local comparison](work/active/issue-207-frame.md) improved all three overlapping four-worker medians. No benefit established for disjoint buffers. All injected allocation faults and four ThreadSanitizer workloads passed.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from source and the 70541 trace before changing the lookup. No change to resource limits or quality authorized.
+- 2026-12-28 · Source 5074e734bb keeps exact backing and generation keys in a flat index and publishes it only after rebuilding all rows. Native lease ownership, retirement and synchronization unchanged. The four-worker test passed 21 standalone runs.
+- 2026-12-28 · The 70543 [review build and held view](work/active/issue-207-frame.md) passed 38 focused test groups. No main command failures in the hold. Live benefit remains unquantified because refresh work differed.
+
+## PPD-929 — Scheduled reflection faces serialize their last sun map with independent scene preparation
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Metal streamed shadow submission
+- Discovered: 2026-12-28
+- Original reference: Owner requested two more recordings of the PPD-918 view on 70543 after a visitor entered the first interval.
+- Evidence: [Two matching traces](work/active/issue-207-frame.md). Even independently owned ordinary face commands are denied the private encoder. The owner encodes the final cascade before sorting and assembling the same face's G-buffer inputs.
+- Next action: Owner review of reflection continuity and pacing on 70545 or its descendant. Preserve all admission and ordering gates.
+- Verification: [70545 checks](work/active/issue-207-frame.md) passed 50 focused entries. The live route showed 750 recorded large final probe cascades encoded and submitted on the worker. Overall speedup remains unproved.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from two 70543 exports and source before editing the renderer. Preserve PPD-101, PPD-103 and PPD-855 ordering and admission contracts.
+- 2026-12-28 · 38bd3f4e36 limits deferred joins to the same eligible face and restores full settlement before G-buffer submission. Both test sessions reached the destination and quit normally. No change to rendering or update policy.
+
+## PPD-930 — Repeated allocation-owner searches in source admission and retirement
+
+- Status: ready_for_owner
+- Confirmation: source_confirmed
+- Owner: Native source residency
+- Discovered: 2026-12-28
+- Original reference: PPD-918 entrance scene and PPD-929 capture costs. Preserve PPD-295 and PPD-857 evidence and all residency limits.
+- Evidence: [70545 timing log](work/active/issue-207-frame.md) shows over two million successful source admissions. ALNativeSourceWorkingSet searches the ordered resource map during validation, incremental charge calculation, revalidation, accounting and retirement.
+- Next action: Owner review of build 70547 or descendant on a dense scene. Preserve the separate PPD-857 fault case.
+- Verification: [70547 evidence](work/active/issue-207-frame.md). All 105 isolated pairs matched results and improved elapsed time, 600,000 operations matched at every checkpoint, 470 allocation fault retries passed, 31 sanitizer cases passed, 74 focused groups passed. Overall FPS benefit remains unproved.
+- Owner verification: pending
+- Push approval: granted
+
+### History
+
+- 2026-12-28 · Registered from source, live residency counts and prior publication samples before implementation. This investigation changes neither the resident set policy nor its bounds.
+- 2026-12-28 · Source 1705de022a reuses ordered map nodes, refreshing staged lookups after every capacity withdrawal. Each resource slot adds eight bytes of metadata. Original admission and retirement limits preserved.
+- 2026-12-29 · Two fullscreen normal-profile trips with fixed viewpoints finished through normal Quit. Observed 2,911,355 residency attempts including 2,261,306 successes and zero exceptions during the timing run. The owner has not reviewed this change.

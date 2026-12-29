@@ -94,6 +94,8 @@ struct ALMetalTemporalScaler::Impl
         // Internal callers without a display-exposure policy use an explicit
         // unity hint. Scene color stays in its original HDR domain either way.
         std::unique_ptr<ALMetalTexture> unit_exposure;
+        std::unique_ptr<ALMetalTexture> detail_history;
+        bool detail_valid = false;
     };
     id<MTLDevice> device = nil;
     id<MTLCommandQueue> queue = nil;
@@ -105,6 +107,10 @@ struct ALMetalTemporalScaler::Impl
     Failure last_failure = Failure::none;
     bool needs_reset = true;
     Ticket next_ticket = 1, encoded_ticket = 0;
+    bool detail_claimed = false, encoded_reset = false;
+    float jitter_x = 0.f, jitter_y = 0.f;
+    // Opaque identities only. The command keeps the backing resources alive.
+    const void *input_id = nullptr, *raw_id = nullptr, *motion_id = nullptr, *reactive_id = nullptr;
     std::shared_ptr<const ALMetalCommandCompletion> encoded_completion;
     // Existing main-group admission bounds outstanding commands. Tokens are
     // retired on the CPU owner without imposing another frame-admission limit.
@@ -282,6 +288,18 @@ bool ALMetalTemporalScaler::prepare(const ALMetalTemporalScalerDescriptor& desc,
         const __fp16 one = 1.f;
         [(__bridge id<MTLTexture>)entry->unit_exposure->nativeHandle()
             replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&one bytesPerRow:sizeof(one)];
+        if (desc.reactive_mask)
+        {
+            ALMetalTextureDescriptor history;
+            history.width = desc.output_width;
+            history.height = desc.output_height;
+            history.format = ALMetalPixelFormat::rgba16_float;
+            history.usage = ALMetalTextureUsage::shader_read | ALMetalTextureUsage::shader_write;
+            history.label = "Temporal stationary linear samples";
+            entry->detail_history = ALMetalTexture::create(*impl.typed_device, history, error);
+            if (!entry->detail_history)
+                return impl.fail(Failure::creation_failed, "Could not allocate Temporal sample history", error);
+        }
         impl.current = std::move(entry);
         impl.invalidate();
         ++impl.counters.creation_successes;
@@ -378,11 +396,38 @@ bool ALMetalTemporalScaler::encode(ALMetalCommandBuffer& command,
     impl.encoded_ticket = impl.next_ticket++;
     if (!impl.next_ticket) ++impl.next_ticket;
     impl.encoded_completion = completion;
+    impl.detail_claimed = false;
+    impl.encoded_reset = reset;
+    impl.jitter_x = frame.jitter_x;
+    impl.jitter_y = frame.jitter_y;
+    impl.input_id = input.color->nativeHandle();
+    impl.raw_id = output_handle;
+    impl.motion_id = input.motion->nativeHandle();
+    impl.reactive_id = desc.reactive_mask ? input.reactive->nativeHandle() : nullptr;
     ticket = impl.encoded_ticket;
     ++impl.counters.encoded_calls;
     if (reset) ++impl.counters.reset_calls;
     impl.last_failure = Failure::none;
     return true;
+}
+
+const ALMetalTexture* ALMetalTemporalScaler::claimDetailHistory(ALMetalCommandBuffer& command,
+    const ALMetalTexture& input, const ALMetalTexture& raw, const ALMetalTexture& motion,
+    const ALMetalTexture& reactive, const float* jitter_pixels, bool& reset, std::string* error)
+{
+    auto& impl = *mImpl;
+    if (!impl.encoded_ticket || impl.detail_claimed || !impl.current->detail_history ||
+        command.completionToken() != impl.encoded_completion ||
+        input.nativeHandle() != impl.input_id || raw.nativeHandle() != impl.raw_id ||
+        motion.nativeHandle() != impl.motion_id || reactive.nativeHandle() != impl.reactive_id ||
+        !jitter_pixels || jitter_pixels[0] != impl.jitter_x || jitter_pixels[1] != impl.jitter_y)
+    {
+        impl.fail(Failure::invalid_transaction, "Temporal resolve does not match its encoded world", error);
+        return nullptr;
+    }
+    reset = impl.encoded_reset || !impl.current->detail_valid;
+    impl.detail_claimed = true;
+    return impl.current->detail_history.get();
 }
 
 bool ALMetalTemporalScaler::submitted(Ticket ticket, std::string* error)
@@ -396,6 +441,7 @@ bool ALMetalTemporalScaler::submitted(Ticket ticket, std::string* error)
         return impl.fail(Failure::invalid_transaction, "Temporal history cannot advance before actual command submission", error);
     impl.submitted.push_back(std::move(impl.encoded_completion));
     impl.encoded_ticket = 0;
+    impl.current->detail_valid = impl.detail_claimed;
     impl.needs_reset = false;
     impl.counters.history_valid = true;
     ++impl.counters.submitted_calls;

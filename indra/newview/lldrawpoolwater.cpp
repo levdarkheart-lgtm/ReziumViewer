@@ -61,11 +61,94 @@ LLDrawPoolWater::LLDrawPoolWater() : LLDrawPool(POOL_WATER)
 
 void LLDrawPoolWater::setNormalMaps(const LLUUID& normalMapId, const LLUUID& nextNormalMapId)
 {
-    LLSettingsWater::ptr_t pwater = LLEnvironment::instance().getCurrentWater();
-    mWaterNormp[0] = LLViewerTextureManager::getFetchedTexture(!normalMapId.isNull() ? normalMapId : pwater->GetDefaultWaterNormalAssetId());
-    mWaterNormp[1] = LLViewerTextureManager::getFetchedTexture(!nextNormalMapId.isNull() ? nextNormalMapId : (!normalMapId.isNull() ? normalMapId : pwater->GetDefaultWaterNormalAssetId()));
-    mWaterNormp[0]->addTextureStats(1024.f*1024.f);
-    mWaterNormp[1]->addTextureStats(1024.f*1024.f);
+    const LLUUID current = normalMapId.isNull() ? LLSettingsWater::GetDefaultWaterNormalAssetId() : normalMapId;
+    mRequestedNormals[0] = LLViewerTextureManager::getFetchedTexture(current);
+    mRequestedNormals[1] = nextNormalMapId.isNull() || nextNormalMapId == current
+        ? mRequestedNormals[0].get() : LLViewerTextureManager::getFetchedTexture(nextNormalMapId);
+    mRequestedNormals[0]->addTextureStats(1024.f * 1024.f);
+    mRequestedNormals[1]->addTextureStats(1024.f * 1024.f);
+}
+
+const ALWaterNormalPair<LLPointer<LLViewerTexture>>& LLDrawPoolWater::prepareNormalMaps(bool need_pixels)
+{
+    const auto water = LLEnvironment::instance().getCurrentWater();
+    const auto resident = [](const LLPointer<LLViewerTexture>& map)
+    {
+        const auto* image = map ? map->getGLTexture() : nullptr;
+        return image && image->getMetalTexture();
+    };
+
+    // Water is procedural, so there is no face to drive the texture request.
+    // Keep requests alive even when we are drawing the previous pair. Ask for
+    // the original pixels before decode so the height/mean bake can reuse them.
+    LLViewerFetchedTexture* pending[2]{};
+    bool fetching = false, queued = false;
+    for (unsigned i = 0; i != 2; ++i)
+    {
+        const auto& map = mRequestedNormals[i];
+        if (!map || (i && map == mRequestedNormals[0]))
+        {
+            continue;
+        }
+        map->addTextureStats(1024.f * 1024.f);
+        if (!resident(map) && !map->isMissingAsset())
+        {
+            if (auto* fetched = LLViewerTextureManager::staticCastToFetchedTexture(map.get()))
+            {
+                if (need_pixels) fetched->forceToSaveRawImage(0);
+                fetching |= fetched->isFetching();
+                queued |= fetched->mCreatePending;
+                pending[i] = fetched;
+            }
+        }
+    }
+
+    if (pending[0] || pending[1])
+    {
+        mNormalUploadPromotions += gTextureList.prioritizeWaterNormals(pending[0], pending[1]);
+    }
+    mNormals.update(mRequestedNormals[0], mRequestedNormals[1],
+                    water ? static_cast<F32>(water->getBlendFactor()) : 0.f, resident);
+    if (!mNormals.current)
+    {
+        // First login can have no preceding water. The standard water normal
+        // is already prefetched by the texture list. Never bind a placeholder.
+        LLPointer<LLViewerTexture> standard = LLViewerTextureManager::findFetchedTexture(
+            LLSettingsWater::GetDefaultWaterNormalAssetId(), TEX_LIST_STANDARD);
+        if (resident(standard))
+        {
+            mNormals = {standard, standard, 0.f};
+        }
+    }
+
+    // A cold transition and a cache hit can look identical. Summarize a
+    // sustained wait once on recovery, without recording location or asset IDs.
+    if (mRequestedNormals[0] &&
+        (mNormals.current != mRequestedNormals[0] || mNormals.next != mRequestedNormals[1]))
+    {
+        ++mNormalWaitUpdates;
+        if (fetching) ++mNormalWaitFetching;
+        if (queued) ++mNormalWaitQueued;
+        if (!mNormals.current)
+        {
+            ++mNormalWaitWithoutMap;
+        }
+    }
+    else if (mNormalWaitUpdates)
+    {
+        if (mNormalWaitUpdates > 1)
+        {
+            LL_INFOS("Water") << "Water normals ready after " << mNormalWaitUpdates
+                              << " field updates with pending textures, "
+                              << mNormalWaitWithoutMap << " without a usable map, "
+                              << mNormalWaitFetching << " fetching, "
+                              << mNormalWaitQueued << " queued, "
+                              << mNormalUploadPromotions << " queued uploads promoted" << LL_ENDL;
+        }
+        mNormalWaitUpdates = mNormalWaitWithoutMap = 0;
+        mNormalWaitFetching = mNormalWaitQueued = mNormalUploadPromotions = 0;
+    }
+    return mNormals;
 }
 
 void LLDrawPoolWater::prerender()
@@ -102,26 +185,8 @@ bool LLDrawPoolWater::captureMetalWaterSurface(bool direct_probe)
         return false;
     }
 
-    LLViewerTexture* tex_a = mWaterNormp[0];
-    LLViewerTexture* tex_b = mWaterNormp[1];
-    F32 blend_factor = static_cast<F32>(pwater->getBlendFactor());
-    LLViewerTexture* bound_a = nullptr;
-    LLViewerTexture* bound_b = nullptr;
-    if (tex_a && (!tex_b || tex_a == tex_b))
-    {
-        bound_a = tex_a;
-        blend_factor = 0.f;
-    }
-    else if (tex_b && !tex_a)
-    {
-        bound_a = tex_b;
-        blend_factor = 0.f;
-    }
-    else if (tex_b != tex_a)
-    {
-        bound_a = tex_a;
-        bound_b = tex_b;
-    }
+    LLViewerTexture* bound_a = mNormals.current.get();
+    LLViewerTexture* bound_b = mNormals.next == mNormals.current ? nullptr : mNormals.next.get();
     if (!bound_a)
     {
         return false;
@@ -235,7 +300,7 @@ bool LLDrawPoolWater::captureMetalWaterSurface(bool direct_probe)
     metal_water.rim[3] = rim_hi.mV[VY];
     std::memcpy(metal_water.light_direction, light_dir.mV,
                 sizeof(F32) * 3);
-    metal_water.parameters[0] = blend_factor;
+    metal_water.parameters[0] = mNormals.blend;
     metal_water.parameters[1] = underwater
         ? pwater->getScaleBelow() : pwater->getScaleAbove();
     metal_water.parameters[2] = 1.f;

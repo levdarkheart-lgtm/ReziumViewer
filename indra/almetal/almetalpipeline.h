@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -454,6 +455,8 @@ public:
     // Metal useResource/useResources and preserve the existing binding cache.
     bool declareResourceUse(const ALMetalResourcePlanning::View&, ALMetalResourcePlanning::Access,
                             std::string* error = nullptr);
+    bool declareResourceReads(std::span<const ALMetalResourcePlanning::View>,
+                              std::string* error = nullptr);
     void* nativeHandleForDeclaredResources() const noexcept;
     // Unknown/legacy native closures remain explicitly opaque and prevent
     // optimistic pool reuse until commit.

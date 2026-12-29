@@ -156,6 +156,51 @@ TEST_CASE("CPU writes exclude opaque native work through submission and terminal
     CHECK(view.canWriteFromCPU());
 }
 
+TEST_CASE("Packet reads preserve command ownership across groups and late rejection",
+          "[metal-resource-plan]")
+{
+    RP::Plan plan, other;
+    std::vector<RP::View> packet;
+    for (unsigned i = 0; i < 69; ++i) packet.push_back(plan.allocate(owned()));
+    packet.push_back(packet.front());
+    const auto command = plan.command();
+    CHECK_FALSE(command->useReads(packet));
+    const auto pass = command->beginPass(RP::Pass::render);
+    REQUIRE(pass);
+    REQUIRE(command->useReads(packet));
+    CHECK(command->stats().resources == 69);
+    CHECK(command->stats().read_resources == 69);
+    REQUIRE(command->use(packet.front(), RP::Access::write));
+    REQUIRE(command->useReads(packet));
+    CHECK(command->stats().write_resources == 1);
+    CHECK(plan.stats().uncommitted_uses == 69);
+    REQUIRE(command->endPass(pass));
+    CHECK_FALSE(command->useReads(packet));
+    REQUIRE(command->prepareSubmit());
+    REQUIRE(command->submitted(1));
+    CHECK_FALSE(command->useReads(packet));
+    CHECK(plan.stats().submitted_uses == 69);
+    CHECK_FALSE(packet.back().canWriteFromCPU());
+    command->retire(RP::Outcome::completed);
+    CHECK(plan.stats().submitted_uses == 0);
+    CHECK(packet[1].canWriteFromCPU());
+
+    for (bool foreign : {false, true})
+    {
+        const auto rejected = plan.command();
+        REQUIRE(rejected->beginPass(RP::Pass::render));
+        packet[65] = foreign ? other.allocate(owned()) : RP::View{};
+        CHECK_FALSE(rejected->useReads(packet));
+        CHECK(rejected->stats().resources == 65);
+        CHECK(plan.stats().uncommitted_uses == 65);
+        CHECK(other.stats().uncommitted_uses == 0);
+        rejected->invalidate();
+        CHECK_FALSE(rejected->useReads(packet));
+        rejected->retire(RP::Outcome::abandoned);
+        CHECK(plan.stats().uncommitted_uses == 0);
+    }
+}
+
 TEST_CASE("Resource pass uses deduplicate backing while preserving read write and generation scopes",
           "[metal-resource-plan]")
 {
@@ -487,6 +532,76 @@ TEST_CASE("Interleaved command uses survive growth and retire exact backing owne
     CHECK(plan.stats().backing_creations == plan.stats().backing_retirements);
 }
 
+TEST_CASE("Four shadow encoders retain exact uses across late overlap and index growth",
+          "[metal-resource-plan][resource-use-interleaving]")
+{
+    constexpr unsigned workers = 4, prefix = 97, count = 4099;
+    RP::Plan plan;
+    std::vector<RP::View> views;
+    views.reserve(count);
+    for (unsigned i = 0; i < count; ++i) views.push_back(plan.allocate(owned()));
+    const auto all = std::span<const RP::View>(views);
+    std::vector<std::shared_ptr<RP::Command>> commands;
+    std::vector<std::uint64_t> passes;
+    for (unsigned worker = 0; worker < workers; ++worker)
+    {
+        auto command = plan.command();
+        passes.push_back(command->beginPass(RP::Pass::render));
+        REQUIRE(passes.back());
+        REQUIRE(command->useReads(all.subspan(worker * prefix, prefix)));
+        commands.push_back(std::move(command));
+    }
+    // Start with disjoint prefixes. Each owner then visits the whole packet
+    // and upgrades a different stripe, while all four commands stay open.
+    std::atomic<bool> accepted{true};
+    {
+        std::vector<std::jthread> encoders;
+        for (unsigned worker = 0; worker < workers; ++worker)
+        {
+            encoders.emplace_back([&, worker] {
+                auto& command = *commands[worker];
+                if (!command.useReads(all)) accepted = false;
+                RP::Command::UseCache cache;
+                for (unsigned i = worker; i < count; i += workers)
+                    if (command.useCached(all[i], RP::Access::write, cache) == RP::Command::UseResult::failed)
+                        accepted = false;
+                if (!command.endPass(passes[worker])) accepted = false;
+            });
+        }
+    }
+    REQUIRE(accepted.load());
+    CHECK(plan.stats().uncommitted_uses == workers * count);
+    for (unsigned worker = 0; worker < workers; ++worker)
+    {
+        const auto stats = commands[worker]->stats();
+        CHECK(stats.resources == count);
+        CHECK(stats.read_resources == count);
+        CHECK(stats.write_resources == (count + workers - 1 - worker) / workers);
+    }
+    // A canceled writer releases only its stripe. The other writers still
+    // prevent synchronous reads until their own actual submission.
+    commands[2]->retire(RP::Outcome::abandoned);
+    CHECK(plan.stats().uncommitted_uses == (workers - 1) * count);
+    for (unsigned i = 0; i < count; ++i)
+        REQUIRE(all[i].canReadAfterQueueBarrier() == (i % workers == 2));
+    std::uint64_t serial = 0;
+    for (unsigned worker : {3u, 0u, 1u})
+    {
+        REQUIRE(commands[worker]->prepareSubmit());
+        REQUIRE(commands[worker]->submitted(++serial));
+    }
+    CHECK(plan.stats().uncommitted_uses == 0);
+    CHECK(plan.stats().submitted_uses == (workers - 1) * count);
+    views.clear();
+    commands[0]->retire(RP::Outcome::completed);
+    commands[3]->retire(RP::Outcome::error);
+    CHECK(plan.stats().owned_backings == count);
+    commands[1]->retire(RP::Outcome::completed);
+    CHECK(plan.stats().owned_backings == 0);
+    CHECK(plan.stats().submitted_uses == 0);
+    CHECK(plan.stats().active_commands == 0);
+}
+
 TEST_CASE("Interleaved generation uses preserve old readers across retirement and resubmission",
           "[metal-resource-plan][resource-use-interleaving]")
 {
@@ -545,4 +660,41 @@ TEST_CASE("Interleaved generation uses preserve old readers across retirement an
     CHECK(plan.stats().abandoned_commands == 1);
     CHECK(plan.stats().errored_commands == 1);
     CHECK(plan.stats().backing_creations == plan.stats().backing_retirements);
+}
+
+TEST_CASE("Repeated shadow attribute and padding declarations preserve exact access",
+          "[metal-resource-plan][PPD-435]")
+{
+    using Result = RP::Command::UseResult;
+    RP::Plan plan;
+    int id = 0;
+    auto buffer = plan.allocate(owned(), {}, &id);
+    auto command = plan.command();
+    RP::Command::UseCache cache;
+    const auto pass = command->beginPass(RP::Pass::render);
+    REQUIRE(pass);
+    CHECK(command->useCached(buffer, RP::Access::read, cache) == Result::recorded);
+    CHECK(command->stats().write_resources == 0);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    for (unsigned slot = 1; slot < 32; ++slot)
+        CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::cached);
+    CHECK(command->stats().resources == 1);
+    CHECK(command->stats().read_resources == 1);
+    CHECK(command->stats().write_resources == 1);
+    CHECK(plan.stats().uncommitted_uses == 1);
+    CHECK_FALSE(buffer.issueGeneration(command));
+    CHECK(command->useCached(buffer, static_cast<RP::Access>(0), cache) == Result::failed);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    REQUIRE(command->endPass(pass));
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::failed);
+    REQUIRE(buffer.issueGeneration(command));
+    const auto next = command->beginPass(RP::Pass::render);
+    REQUIRE(next);
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::recorded);
+    CHECK(command->stats().write_resources == 2);
+    command->invalidate();
+    CHECK(command->useCached(buffer, RP::Access::read_write, cache) == Result::failed);
+    command->retire(RP::Outcome::abandoned);
+    CHECK(plan.stats().uncommitted_uses == 0);
+    CHECK(buffer.canWriteFromCPU());
 }

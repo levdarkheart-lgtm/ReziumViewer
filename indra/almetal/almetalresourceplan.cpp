@@ -4,6 +4,7 @@
  */
 #include "almetalresourceplan.h"
 #include <algorithm>
+#include <boost/unordered/unordered_flat_map.hpp>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -138,6 +139,13 @@ bool View::canReadAfterQueueBarrier() const noexcept
         mAllocation->mUncommittedWrites == 0 &&
         mAllocation->mState->stats.opaque_uncommitted_commands == 0;
 }
+// Overlapping shadow encoders can share thousands of buffers. Keep only
+// stable row numbers here. The append-only use vector owns the leases.
+struct Command::UseIndex
+{
+    boost::unordered_flat_map<Key, std::uint32_t, Hash> rows;
+};
+
 Command::Command(std::shared_ptr<State> state) : mState(std::move(state))
 {
     std::lock_guard lock(mState->mutex);
@@ -174,6 +182,26 @@ bool Command::use(const View& view, Access access)
     std::lock_guard lock(mState->mutex);
     return useLocked(view, bits);
 }
+bool Command::useReads(std::span<const View> views)
+{
+    // Share a registry acquisition across neighboring packet entries. Bound
+    // the critical section so concurrent encoders and completion callbacks
+    // can progress even when a cascade contains thousands of distinct buffers.
+    constexpr std::size_t group_size = 32;
+    while (!views.empty())
+    {
+        const auto group = views.first(std::min(views.size(), group_size));
+        std::lock_guard lock(mState->mutex);
+        for (const auto& view : group)
+        {
+            if (!view.mAllocation || view.mAllocation->mState != mState ||
+                !useLocked(view, static_cast<unsigned>(Access::read)))
+                return false;
+        }
+        views = views.subspan(group.size());
+    }
+    return true;
+}
 bool Command::useLocked(const View& view, unsigned bits)
 {
     if (!mStats.valid || mStats.retired || mSubmitting || mStats.submitted || !mActivePass ||
@@ -190,14 +218,18 @@ bool Command::useLocked(const View& view, unsigned bits)
         bool known = false;
         if (allocation.mUncommitted != 0)
         {
-            if (!mIndexed)
+            if (!mIndex)
             {
-                mIndex.reserve(mUses.size() + 1);
+                // Publish only a complete index. A failed allocation leaves
+                // all previous uses intact and a retry can rebuild from them.
+                auto pending = std::make_unique<UseIndex>();
+                pending->rows.reserve(mUses.size() + 1);
                 for (std::uint32_t i = 0; i < mUses.size(); ++i)
-                    mIndex.emplace(Key{mUses[i].allocation->identity(), mUses[i].generation}, i);
-                mIndexed = true;
+                    pending->rows.emplace(Key{mUses[i].allocation->identity(), mUses[i].generation}, i);
+                mIndex = std::move(pending);
             }
-            if (const auto at = mIndex.find(Key{view.identity(), view.mGeneration}); at != mIndex.end())
+            if (const auto at = mIndex->rows.find(Key{view.identity(), view.mGeneration});
+                at != mIndex->rows.end())
             { index = at->second; known = true; }
         }
         if (!known)
@@ -205,9 +237,9 @@ bool Command::useLocked(const View& view, unsigned bits)
             if (mUses.size() >= std::numeric_limits<std::uint32_t>::max()) return false;
             index = static_cast<std::uint32_t>(mUses.size());
             mUses.emplace_back(view.mAllocation, view.mGeneration, mActivePass);
-            if (mIndexed)
+            if (mIndex)
             {
-                try { mIndex.emplace(Key{view.identity(), view.mGeneration}, index); }
+                try { mIndex->rows.emplace(Key{view.identity(), view.mGeneration}, index); }
                 catch (...) { mUses.pop_back(); throw; }
             }
             inserted = true;
@@ -237,25 +269,29 @@ void Command::advanceReadEpoch() noexcept
     mReadEpoch.store(epoch && epoch != std::numeric_limits<std::uint64_t>::max() ? epoch + 1 : 0,
                      std::memory_order_release);
 }
-Command::ReadUseResult Command::useCachedRead(const View& view, ReadUseCache& cache)
+Command::UseResult Command::useCached(const View& view, Access access, UseCache& cache)
 {
-    if (!view.mAllocation || view.mAllocation->mState != mState)
-    { cache = {}; return ReadUseResult::failed; }
+    const auto bits = static_cast<unsigned>(access);
+    if (!view.mAllocation || view.mAllocation->mState != mState || !bits || (bits & ~3u))
+    { cache = {}; return UseResult::failed; }
     const auto epoch = mReadEpoch.load(std::memory_order_acquire);
-    if (epoch && cache.epoch == epoch &&
+    // A generation cannot advance during this active pass. Only identical
+    // access can bypass the registry. In particular a read cannot conceal
+    // the first uncommitted write on another slot of this backing.
+    if (epoch && cache.epoch == epoch && cache.access == bits &&
         cache.command == mIdentity && cache.generation == view.mGeneration &&
         cache.allocation == view.mAllocation.get() &&
         !cache.registry.owner_before(mState) && !mState.owner_before(cache.registry))
-        return ReadUseResult::cached;
+        return UseResult::cached;
     std::lock_guard lock(mState->mutex);
-    if (!useLocked(view, static_cast<unsigned>(Access::read)))
-    { cache = {}; return ReadUseResult::failed; }
+    if (!useLocked(view, bits))
+    { cache = {}; return UseResult::failed; }
     if (cache.command != mIdentity || cache.registry.owner_before(mState) || mState.owner_before(cache.registry))
         cache.registry = mState;
     cache.allocation = view.mAllocation.get(); cache.command = mIdentity;
-    cache.generation = view.mGeneration;
+    cache.generation = view.mGeneration; cache.access = bits;
     cache.epoch = mReadEpoch.load(std::memory_order_relaxed);
-    return ReadUseResult::recorded;
+    return UseResult::recorded;
 }
 void Command::markOpaque() noexcept
 {

@@ -112,7 +112,7 @@ struct Fixture
         if (!eventually([&] {
             pump();
             return surface->presentationVisibility().visible;
-        })) SKIP("Contained pressure Surface is not actually visible");
+        })) SKIP("Contained pressure Surface is not actually visible: " << windowMetadata("occluded"));
 
         ALMetalTextureDescriptor texture;
         texture.width = width; texture.height = height;
@@ -218,10 +218,37 @@ struct Fixture
         // a shown window and offscreen interpolation seeds do not establish
         // that baseline. Require this owned Surface's real Off presentation
         // before any Bridge seed or deferred pressure admission.
+        // A visible NSWindow need not have reached scanout. Both the first
+        // and second drawable have returned zero from Metal on a cold host.
+        // Establish mapping from a real display callback within the usual
+        // fixture deadline. Never retry the separate measured reference.
+        const auto deadline = std::chrono::steady_clock::now() + 3s;
+        double mapped = 0.;
+        unsigned attempts = 0;
+        do
+        {
+            CAPTURE(attempts);
+            REQUIRE(std::chrono::steady_clock::now() < deadline);
+            REQUIRE(surface->presentationVisibility().visible);
+            mapped = presentObservedFrame(true);
+            ++attempts;
+        } while (mapped == 0.);
+        CAPTURE(attempts, mapped);
+        REQUIRE(mapped > 0.);
+        const auto reference = presentObservedFrame(false);
+        REQUIRE(reference > 0.);
+        REQUIRE(reference > mapped);
+    }
+
+    double presentObservedFrame(bool mapping)
+    {
+        CAPTURE(mapping);
         struct ReferenceObservation
         {
             std::mutex mutex;
             unsigned callbacks = 0;
+            unsigned native_callbacks = 0;
+            double native_time = 0.;
             double presented_time = 0.;
         };
         auto observed = std::make_shared<ReferenceObservation>();
@@ -242,6 +269,12 @@ struct Fixture
         auto encoder = ALMetalRenderEncoder::begin(*command, *pass,
             "Pressure reference Off clear", &error);
         REQUIRE(encoder); REQUIRE(encoder->end(&error)); encoder.reset(); pass.reset();
+        id<MTLDrawable> native = (__bridge id<MTLDrawable>)drawable->nativeHandle();
+        [native addPresentedHandler:^(id<MTLDrawable> value) {
+            std::lock_guard lock(observed->mutex);
+            ++observed->native_callbacks;
+            observed->native_time = value.presentedTime;
+        }];
         REQUIRE(surface->present(*command, *drawable, &error, 0.,
             [observed](double time) {
                 std::lock_guard lock(observed->mutex);
@@ -254,13 +287,17 @@ struct Fixture
         drawable.reset();
         REQUIRE(eventually([&] {
             pump();
-            std::lock_guard lock(observed->mutex); return observed->callbacks == 1;
+            std::lock_guard lock(observed->mutex);
+            return observed->callbacks && observed->native_callbacks;
         }));
         INFO(windowMetadata("after-reference-callback"));
         std::lock_guard lock(observed->mutex);
         REQUIRE(observed->callbacks == 1);
+        REQUIRE(observed->native_callbacks == 1);
         REQUIRE(std::isfinite(observed->presented_time));
-        REQUIRE(observed->presented_time > 0.);
+        REQUIRE(observed->presented_time == observed->native_time);
+        REQUIRE(observed->native_time >= 0.);
+        return observed->presented_time;
     }
 };
 
@@ -412,7 +449,8 @@ struct Worlds
         auto result = backing.find(changed); REQUIRE(result); return result;
     }
     void seed(ALMetalFrameInterpolationBridge& bridge,
-              ALMetalFrameInterpolationDisposition disposition = ALMetalFrameInterpolationDisposition::real_packet)
+              ALMetalFrameInterpolationDisposition disposition = ALMetalFrameInterpolationDisposition::real_packet,
+              const ALMetalInterpolationUIReplay* replay = nullptr)
     {
         for (unsigned source = 1; source <= 2; ++source)
         {
@@ -420,7 +458,7 @@ struct Worlds
             REQUIRE(producer); f.writeUI(*producer, source);
             auto real = packet(source, source, source - 1, 1. + source * .02, source == 1);
             real.disposition = disposition;
-            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &real, &f.error));
+            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &real, &f.error, true, nullptr, replay));
             CHECK(bridge.generated() == nullptr);
             REQUIRE(producer->commit(&f.error)); bridge.settle(true);
             REQUIRE(producer->waitUntilCompleted(&f.error));
@@ -472,7 +510,7 @@ TEST_CASE("Interpolation pressure cannot cancel compatible real display producer
                     {}, 0., [journal, burst, slot](const ALMetalSurfacePairEvent& event) {
                         std::lock_guard lock(journal->mutex);
                         journal->events.push_back({burst, slot, event});
-                    }, bridge.presentedHandler(false), ticket, &f.error);
+                    }, bridge.presentedHandler(false), ticket, &f.error, bridge.presentationSchedule());
                 REQUIRE(result == (slot < 2 ? ALMetalDeferredPresenter::Result::queued
                                             : ALMetalDeferredPresenter::Result::skipped));
                 completions[slot] = producer->completionToken(); REQUIRE(completions[slot]);
@@ -481,8 +519,13 @@ TEST_CASE("Interpolation pressure cannot cancel compatible real display producer
             }
             CHECK(f.surface->info().generation == generation);
             CHECK(f.surface->deferredPresentationStats().queued == stats.queued + 2);
-            CHECK(f.surface->deferredPresentationStats().skipped == stats.skipped + 1);
-            CHECK(f.surface->deferredPresentationStats().copy_submitted == stats.copy_submitted);
+            // Surface can refuse the third reservation before the presenter
+            // sees it. Both accepted reads may submit in producer order, but
+            // the GPU gate must prevent either from completing or presenting.
+            CHECK_FALSE(f.surface->deferredPresentationHasCapacity());
+            CHECK(f.surface->deferredPresentationStats().pending_slots == 2);
+            CHECK(f.surface->deferredPresentationStats().real_copy_completed == stats.real_copy_completed);
+            CHECK(f.surface->deferredPresentationStats().copy_completed == stats.copy_completed);
             CHECK(journal->snapshot().size() == prior);
 
             gate.release();
@@ -491,11 +534,13 @@ TEST_CASE("Interpolation pressure cannot cancel compatible real display producer
                 REQUIRE(eventually([&] { return completion->isComplete(); }));
                 REQUIRE(completion->status() == ALMetalCommandStatus::completed);
             }
-            // On the old source, the later Bridge pressure packets invalidate
-            // both queued epochs. Their producers succeed, but copies stay at
-            // zero and this unchanged production-path oracle fails.
+            // The producer and its two ordered reads must all retire. No
+            // copy may be created for the rejected reservation.
             REQUIRE(eventually([&] {
-                return f.surface->deferredPresentationStats().copy_completed == stats.copy_completed + 2;
+                const auto now = f.surface->deferredPresentationStats();
+                return now.copy_completed == stats.copy_completed + 2 &&
+                    now.copy_submitted == stats.copy_submitted + 2 &&
+                    now.real_copy_completed == stats.real_copy_completed + 2;
             }));
             REQUIRE(eventually([&] {
                 f.pump();
@@ -555,7 +600,7 @@ TEST_CASE("Interpolation pressure cannot cancel compatible real display producer
                         std::lock_guard lock(journal->mutex);
                         journal->events.push_back({burst, recovery + 2, event});
                     }, generated ? std::function<void(double)>{} : bridge.presentedHandler(false),
-                    ticket, &f.error) == ALMetalDeferredPresenter::Result::queued);
+                    ticket, &f.error, bridge.presentationSchedule()) == ALMetalDeferredPresenter::Result::queued);
                 REQUIRE(producer->commit(&f.error)); ticket.submitted(); bridge.settle(true); ++motion_world;
                 REQUIRE(producer->waitUntilCompleted(&f.error));
                 CHECK(bridge.status().generated_encoded == before.generated_encoded + 1);
@@ -609,7 +654,8 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
     {
         using namespace interpolation_pressure;
         const bool camera_cut = GENERATE(false, true);
-        CAPTURE(camera_cut);
+        const bool copy_in_flight = GENERATE(false, true);
+        CAPTURE(camera_cut, copy_in_flight);
         Fixture f;
         Worlds worlds(f, 4);
         ALMetalFrameInterpolationBridge bridge(*f.device);
@@ -626,10 +672,22 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
         REQUIRE(f.surface->deferPresentation(*f.device, *producer, *f.ui, {}, 0.,
             [journal, marker](const ALMetalSurfacePairEvent& event) {
                 std::lock_guard lock(journal->mutex); journal->events.push_back({0, 0, event});
-            }, bridge.presentedHandler(false), ticket, &f.error) == ALMetalDeferredPresenter::Result::queued);
+            }, bridge.presentedHandler(false), ticket, &f.error, bridge.presentationSchedule()) == ALMetalDeferredPresenter::Result::queued);
         marker.reset();
         auto completion = producer->completionToken(); REQUIRE(completion);
-        REQUIRE(producer->commit(&f.error)); ticket.submitted(); bridge.settle(true);
+        REQUIRE(producer->commit(&f.error));
+        // Hold publication until invalidation, or prove that the queued
+        // read was submitted before invalidation. The GPU stays gated in
+        // both cases, so neither result depends on worker timing.
+        if (copy_in_flight)
+        {
+            ticket.submitted();
+            REQUIRE(eventually([&] {
+                f.pump();
+                return f.surface->deferredPresentationStats().real_copy_submitted == 1;
+            }));
+        }
+        bridge.settle(true);
         const auto generation = f.surface->info().generation;
         std::unique_ptr<ALMetalCommandBuffer> cut_producer;
         if (camera_cut)
@@ -647,15 +705,28 @@ TEST_CASE("Hard Surface generations and explicit camera cuts still reject gated 
             REQUIRE(f.surface->resize(Fixture::width + 8, Fixture::height, &f.error));
             REQUIRE(f.surface->info().generation != generation);
         }
+        if (!copy_in_flight) ticket.submitted();
         CHECK_FALSE(retired.expired()); CHECK_FALSE(completion->isComplete());
+        CHECK(f.surface->deferredPresentationStats().real_copy_completed == 0);
+        CHECK(journal->snapshot().empty());
         gate.release();
         REQUIRE(eventually([&] { return completion->isComplete(); }));
         REQUIRE(completion->status() == ALMetalCommandStatus::completed);
         if (cut_producer) REQUIRE(cut_producer->waitUntilCompleted(&f.error));
         REQUIRE(eventually([&] { return retired.expired(); }));
         f.pump();
-        CHECK(f.surface->deferredPresentationStats().copy_submitted == 0);
-        CHECK(journal->snapshot().empty());
+        // An already submitted copy can finish after invalidation. The
+        // stale frame must never be issued or presented on the new epoch.
+        const auto final_stats = f.surface->deferredPresentationStats();
+        CHECK(final_stats.copy_submitted == (copy_in_flight ? 1u : 0u));
+        CHECK(final_stats.real_copy_completed == final_stats.copy_submitted);
+        const auto events = journal->snapshot();
+        REQUIRE(events.size() == (copy_in_flight ? 1u : 0u));
+        for (const auto& entry : events)
+        {
+            CHECK(entry.event.kind == ALMetalSurfacePairEventKind::cancelled);
+            CHECK(entry.event.old_epoch);
+        }
         CHECK(bridge.status().real_presented == 0);
         f.surface->stopDeferredPresentation();
     }
@@ -1148,5 +1219,64 @@ TEST_CASE("Late snapshots retain the actual FX predecessor and ordered copy read
         REQUIRE(eventually([&] { f.surface->pumpPresentationHandoff(); return first_lease.expired(); }));
         // This component qualifies source/copy ownership, not native positive
         // timestamps or visible cadence. Their unchanged oracles remain separate.
+    }
+}
+
+TEST_CASE("Deferred ordered UI drops an impossible replay without breaking FX continuity",
+          "[surface-resource-platform][interpolation-history-recovery]")
+{
+    @autoreleasepool
+    {
+        using namespace interpolation_pressure;
+        Fixture f(false);
+        Worlds worlds(f, 4);
+        ALMetalFrameInterpolationBridge bridge(*f.device);
+        ALMetalInterpolationUIReplay replay;
+        replay.lifetime = std::make_shared<int>(1);
+        // Keep composited_ui false from the first seed. Changing the native
+        // FX descriptor would start a fresh history at the long frame.
+        worlds.seed(bridge, ALMetalFrameInterpolationDisposition::spatial_real_packet, &replay);
+        for (unsigned source : {3u, 4u})
+        {
+            auto producer = f.device->makeCommandBuffer("Ordered UI late replay history", &f.error);
+            REQUIRE(producer);
+            f.writeUI(*producer, source);
+            ALMetalDeferredPresenter::Ticket ticket;
+            REQUIRE(f.surface->prepareDeferredRealPresentation(*f.device, *producer, *f.ui, ticket, &f.error)
+                == ALMetalDeferredPresenter::Result::queued);
+            auto packet = worlds.packet(source, source, source - 1, source == 3 ? 1.20 : 1.22);
+            packet.disposition = ALMetalFrameInterpolationDisposition::spatial_real_packet;
+            packet.camera.delta_seconds = source == 3 ? .16f : .02f;
+            REQUIRE(bridge.encode(*f.surface, *producer, *f.ui, &packet, &f.error, true, &ticket, &replay));
+            REQUIRE(bridge.presentationOwner());
+            const auto schedule = bridge.presentationSchedule();
+            CHECK(schedule.previous_encoded_source_frame == source - 1);
+            if (source == 4)
+            {
+                // A short interval after the real-only issue is eligible
+                // immediately. Never submit the unfinished test UI.
+                REQUIRE(bridge.generated());
+                REQUIRE(bridge.generatedOwner());
+                CHECK(std::abs(bridge.halfInterval() - .01) < 1.e-6);
+                bridge.settle(false);
+                break;
+            }
+            CHECK_FALSE(bridge.generated());
+            CHECK_FALSE(bridge.generatedOwner());
+            REQUIRE(f.surface->deferPresentation(*f.device, *producer, *f.ui, {}, 0.,
+                {}, {}, ticket, &f.error, schedule) == ALMetalDeferredPresenter::Result::queued);
+            REQUIRE(producer->commit(&f.error));
+            ticket.submitted();
+            bridge.settle(true, nullptr, true);
+            REQUIRE(producer->waitUntilCompleted(&f.error));
+            CHECK(bridge.status().generated_encoded == 1);
+            CHECK(bridge.status().generated_withheld == 1);
+            CHECK(bridge.status().generated_submitted == 0);
+            REQUIRE(eventually([&] { f.surface->pumpPresentationHandoff();
+                return f.surface->deferredPresentationStats().real_copy_completed == 1; }));
+            CHECK(f.surface->deferredPresentationStats().generated_copy_submitted == 0);
+        }
+        f.surface->cancelPendingPairs("Ordered UI replay verification complete");
+        f.surface->stopDeferredPresentation();
     }
 }

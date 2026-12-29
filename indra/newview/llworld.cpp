@@ -1085,7 +1085,12 @@ void process_disable_simulator(LLMessageSystem *mesgsys, void **user_data)
 
     LLHost host = mesgsys->getSender();
 
-    //LL_INFOS() << "Disabling simulator with message from " << host << LL_ENDL;
+    if (gAgent.getTeleportState() != LLAgent::TELEPORT_NONE &&
+        gAgent.getRegion() && gAgent.getRegion()->getHost() == host)
+    {
+        LL_WARNS("Teleport") << "Received DisableSimulator for the current region during "
+                             << gAgent.getTeleportStateName() << LL_ENDL;
+    }
     LLWorld::getInstance()->removeRegion(host);
 
     mesgsys->disableCircuit(host);

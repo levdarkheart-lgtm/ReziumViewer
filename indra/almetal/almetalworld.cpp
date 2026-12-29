@@ -253,6 +253,8 @@ namespace
     // Matches almetal_directional_shadow_high in the same module. Other
     // qualities retain the generic shader and its runtime filter selection.
     constexpr std::uint32_t high_shadow_function_constant = 3;
+    constexpr std::uint32_t centered_ssr_projection_constant = 12;
+    constexpr std::uint32_t water_probe_only_constant = 13;
     constexpr std::uint32_t automatic_probe_spheres_constant = 9;
     constexpr const char* automatic_probe_spheres_constant_name =
         "almetal_automatic_probe_spheres";
@@ -1625,6 +1627,15 @@ namespace
             inverse[6] == 0.f && inverse[7] == 0.f &&
             inverse[10] == 0.f && inverse[11] > 0.f &&
             inverse[14] == -1.f && inverse[15] == 0.f;
+    }
+
+    // Called only for a history admitted by supportsSSRDepthBounds. The
+    // stored projection, not the current camera, determines the march.
+    bool hasCenteredSSRProjection(const ALMetalWorldScreenSpaceReflectionConstants& history)
+    {
+        const auto* p = history.projection;
+        return p[1] == 0.f && p[4] == 0.f && p[8] == 0.f && p[9] == 0.f &&
+            p[12] == 0.f && p[13] == 0.f;
     }
 
     const char* invalidDirectionalShadowsReason(
@@ -3211,8 +3222,10 @@ struct ALMetalWorldGBufferRenderer::Impl
     std::array<MaterialRiggedPipelines, 2> material_pipelines;
     std::array<MaterialRiggedPipelines, 2> pbr_pipelines;
     std::unique_ptr<ALMetalRenderPipeline> temporal_resolve_pipeline;
+    std::unique_ptr<ALMetalRenderPipeline> temporal_detail_pipeline;
     std::shared_ptr<ALMetalRenderPipeline> temporal_motion_background, temporal_motion_reactive_background, temporal_motion_impostor;
     std::shared_ptr<ALMetalRenderPipeline> temporal_opaque_depth_copy;
+    std::shared_ptr<ALMetalRenderPipeline> temporal_motion_solid;
     std::array<std::shared_ptr<ALMetalRenderPipeline>, 2> temporal_motion_geometry, temporal_motion_legacy_geometry;
     std::unique_ptr<ALMetalDepthStencilState> temporal_motion_seed_depth, temporal_motion_overlay_depth;
     ALMetalWorldAnimatedStats animated_stats;
@@ -3427,10 +3440,12 @@ struct ALMetalWorldGBufferRenderer::Impl
         underwater_wave_water_pipelines;
     std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
         above_water_wave_water_pipelines;
-    std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
-        probe_above_water_flat_pipelines;
-    std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>
-        probe_above_water_wave_pipelines;
+    // HDR x absence of both optional reflection sources. The nested arrays
+    // are traversed by the same transactional shader reload as other PSOs.
+    using ProbeWaterPipelines =
+        std::array<std::array<std::unique_ptr<ALMetalRenderPipeline>, 2>, 2>;
+    ProbeWaterPipelines probe_above_water_flat_pipelines;
+    ProbeWaterPipelines probe_above_water_wave_pipelines;
     std::array<std::array<OpaqueForwardRiggedPipelines, 2>, 2>
         pre_water_fullbright_pipelines;
     std::array<std::array<
@@ -3511,7 +3526,8 @@ struct ALMetalWorldGBufferRenderer::Impl
         automatic_traversal_candidate_base_pipelines;
     struct SSRTileLightingPipelines
     {
-        std::unique_ptr<ALMetalRenderPipeline> trace, bounded_trace, base, prepared, sky, points, projectors, high_projectors;
+        std::unique_ptr<ALMetalRenderPipeline> trace, bounded_trace, centered_trace;
+        std::unique_ptr<ALMetalRenderPipeline> base, prepared, sky, points, projectors, high_projectors;
         std::unique_ptr<ALMetalRenderPipeline> unshadowed_projectors, high_unshadowed_projectors;
         std::unique_ptr<ALMetalRenderPipeline> automatic_base, automatic_prepared;
         std::unique_ptr<ALMetalRenderPipeline> direct_prepared, automatic_direct_prepared;
@@ -3632,10 +3648,10 @@ struct ALMetalWorldGBufferRenderer::Impl
     }
 
     ALMetalRenderPipeline* probeAboveWaterPipeline(
-        bool hdr, bool waves, std::string* error)
+        bool hdr, bool waves, bool probe_only, std::string* error)
     {
         auto& cached = (waves ? probe_above_water_wave_pipelines
-                              : probe_above_water_flat_pipelines)[hdr ? 1u : 0u];
+                              : probe_above_water_flat_pipelines)[hdr ? 1u : 0u][probe_only ? 1u : 0u];
         if (!cached)
         {
             const auto* runtime = (waves ? above_water_wave_water_pipelines
@@ -3646,7 +3662,6 @@ struct ALMetalWorldGBufferRenderer::Impl
                 return nullptr;
             }
             // Copy every actual format/blend/tessellation/entry-point field.
-            // Only immutable shadow filtering mode differs from the runtime PSO.
             auto descriptor = runtime->descriptor();
             // Stored pipeline metadata deliberately omits its library pointer.
             descriptor.library = library.get();
@@ -3654,6 +3669,13 @@ struct ALMetalWorldGBufferRenderer::Impl
             descriptor.label = waves
                 ? "Alchemy world probe single-tap wave above-water pipeline"
                 : "Alchemy world probe single-tap flat above-water pipeline";
+            if (probe_only && library->hasBoolFunctionConstant(
+                    descriptor.fragment_function, water_probe_only_constant,
+                    "almetal_water_probe_only"))
+            {
+                descriptor.fragment_bool_constants.push_back({water_probe_only_constant, true});
+                descriptor.label += " (probe radiance only)";
+            }
             cached = ALMetalRenderPipeline::create(*device, descriptor, error);
         }
         return cached.get();
@@ -4242,6 +4264,8 @@ ALMetalWorldGBufferRenderer::stageShaderReload(
                           next.spatial_presentation_pipeline) ||
         !rebuild_optional(rebuild_optional, mImpl->temporal_resolve_pipeline,
                           next.temporal_resolve_pipeline) ||
+        !rebuild_optional(rebuild_optional, mImpl->temporal_detail_pipeline,
+                          next.temporal_detail_pipeline) ||
         !rebuild_optional(rebuild_optional, mImpl->temporal_water_inputs_pipeline,
                           next.temporal_water_inputs_pipeline)) return {};
     if (!rebuild_optional(rebuild_optional, mImpl->edr_display_post_pipelines, next.edr_display_post_pipelines) ||
@@ -8980,6 +9004,16 @@ ALMetalWorldGBufferRenderer::create(const ALMetalDevice& device,
             if (impl->ssr_depth_bounds)
                 tile.bounded_trace = tile_pipeline(*impl->base_light_pipelines[hdr],
                     "almetal_world_ssr_tile_bounded_producer_fragment", true);
+            if (tile.bounded_trace && impl->library->hasBoolFunctionConstant(
+                    tile.bounded_trace->descriptor().fragment_function,
+                    centered_ssr_projection_constant, "almetal_ssr_centered_projection"))
+            {
+                auto descriptor = tile.bounded_trace->descriptor();
+                descriptor.library = impl->library.get();
+                descriptor.fragment_bool_constants.push_back({centered_ssr_projection_constant, true});
+                descriptor.label += " (centered history)";
+                tile.centered_trace = ALMetalRenderPipeline::create(device, descriptor, &optional_error);
+            }
             tile.base = tile_pipeline(*impl->base_light_pipelines[hdr],
                 "almetal_world_ssr_tile_base_fragment");
             tile.automatic_base = tile_pipeline(*impl->base_light_pipelines[hdr],
@@ -12677,6 +12711,10 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
             ? mImpl->ssr_tile_lighting[format].points
             : (with_depth ? mImpl->main_local_light_pipelines[format]
                           : mImpl->local_light_accumulation_pipelines[format]);
+        // Slot 1 is immutable throughout each run of equal-size batches.
+        // Slot 0 still tracks the exact light, in original blend order.
+        std::size_t bound_count = 0;
+        encoded = encoded && encoder.setPipeline(*pipeline, error);
         const auto draw_lights =
             [&](std::size_t first, std::size_t count,
                 const ALMetalScissorRect& light_scissor)
@@ -12685,7 +12723,13 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
                 {
                     return;
                 }
-                constants.config[0] = static_cast<std::uint32_t>(count);
+                if (bound_count != count)
+                {
+                    constants.config[0] = static_cast<std::uint32_t>(count);
+                    encoded = encoder.setFragmentBytes(1, &constants, sizeof(constants), error);
+                    if (!encoded) return;
+                    bound_count = count;
+                }
                 if (depth_experiment)
                 {
                     double bound = 1.0;
@@ -12707,12 +12751,9 @@ bool ALMetalWorldGBufferRenderer::encodeLocalLighting(
                 }
                 encoded = encoded &&
                     encoder.setScissor(light_scissor, error) &&
-                    encoder.setPipeline(*pipeline, error) &&
                     encoder.setFragmentBuffer(
                         0, *lights.buffer,
                         lights.offset + first * sizeof(ALMetalWorldLocalLight), error) &&
-                    encoder.setFragmentBytes(
-                        1, &constants, sizeof(constants), error) &&
                     encoder.draw(
                         ALMetalPrimitiveType::triangle, 0, 3, 1, error);
             };
@@ -15538,10 +15579,13 @@ ALMetalWorldGBufferRenderer::renderPresentationPost(
             0, mImpl->linear_mirror_sampler.get(), error) &&
         encoder->setFragmentBytes(
             0, &constants, sizeof(constants), error);
-    if (encoded && scene.cutout_coverage_texture)
+    // Spatial and cutout are mutually exclusive. EDR needs the original
+    // display RGB to bound the scaled color. Bind a valid texture for the
+    // shared EDR pipeline even on the native (unscaled) branch.
+    if (encoded && (scene.edr_output || scene.cutout_coverage_texture))
     {
-        encoded = encoder->setFragmentTexture(
-            2, scene.cutout_coverage_texture, error);
+        encoded = encoder->setFragmentTexture(2, scene.cutout_coverage_texture
+            ? scene.cutout_coverage_texture : scene.source->colorTexture(0), error);
     }
     encoded = encoded &&
         encoder->draw(ALMetalPrimitiveType::triangle, 0, 3, 1, error);
@@ -22261,9 +22305,12 @@ ALMetalWorldGBufferRenderer::renderOpaquePostDeferred(
                  ALMetalWorldDirectionalShadowConstants::probe_single_tap) != 0u;
             if (probe_water_shadow)
             {
-                flat_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, false, error);
+                // Match the exact inactive constants bound below. A shadow flag
+                // alone proves nothing about hero radiance or scene history.
+                const bool probe_only = !scene.hero_probe && !scene.screen_space_reflections;
+                flat_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, false, probe_only, error);
                 if (water.waves)
-                    wave_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, true, error);
+                    wave_water_pipeline = mImpl->probeAboveWaterPipeline(scene.hdr, true, probe_only, error);
                 if (!flat_water_pipeline || (water.waves && !wave_water_pipeline))
                     return fail_command();
             }
@@ -22388,8 +22435,12 @@ ALMetalWorldGBufferRenderer::renderOpaquePostDeferred(
                 if (!selected_water_shadow_pso) return;
                 std::size_t constant_state = 0;
                 for (const auto& value : pipeline.descriptor().fragment_bool_constants)
+                {
                     if (value.index == probe_shadow_function_constant)
                         constant_state = value.value ? 2u : 1u;
+                    if (value.index == water_probe_only_constant && value.value)
+                        ++selected_water_shadow_pso->probe_only_draws;
+                }
                 ++selected_water_shadow_pso->draws[(waves ? 3u : 0u) + constant_state];
             };
             const auto draw_water_field = [&]()
@@ -27273,6 +27324,12 @@ ALMetalWorldGBufferRenderer::renderBaseLightingInternal(
         scene.screen_space_reflections
             ? scene.screen_space_reflections->constants
             : mImpl->inactive_ssr_constants;
+    const auto* trace_pipeline = ssr_tile.trace.get();
+    if (depth_bounds)
+    {
+        trace_pipeline = ssr_tile.centered_trace && hasCenteredSSRProjection(ssr_constants)
+            ? ssr_tile.centered_trace.get() : ssr_tile.bounded_trace.get();
+    }
     const bool reverse_z = scene.constants.config[0] != 0;
     const ALMetalDepthStencilState* geometry_depth = reverse_z
         ? mImpl->reverse_coverage_depth.get()
@@ -27313,7 +27370,7 @@ ALMetalWorldGBufferRenderer::renderBaseLightingInternal(
         encoder->setDepthStencilState(geometry_depth, error) &&
         encoder->setVertexBytes(
             0, &scene.constants, sizeof(scene.constants), error) &&
-        encoder->setPipeline(*(use_ssr_tile ? (depth_bounds ? ssr_tile.bounded_trace.get() : ssr_tile.trace.get())
+        encoder->setPipeline(*(use_ssr_tile ? trace_pipeline
             : (candidate_binding.masks ? candidate_pipeline : base_pipeline)), error) &&
         encoder->setFragmentBytes(
             0, &scene.constants, sizeof(scene.constants), error) &&
